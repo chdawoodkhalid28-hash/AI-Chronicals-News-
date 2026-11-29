@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ALLOWED_DECISIONS, isValidId, sanitizeItem, validateItem } from "../api/admin/queue-core.js";
+import { ALLOWED_DECISIONS, canCreateRecord, isValidId, sanitizeItem, validateItem } from "../api/admin/queue-core.js";
 
 function validItem() {
   return {
@@ -46,4 +46,13 @@ test("clamps completed departments and normalizes unknown decisions", () => {
   assert.equal(safe.completedDepartments, 26);
   assert.equal(safe.decision, "PENDING_ADMIN_REVIEW");
   assert.equal(ALLOWED_DECISIONS.has("APPROVED_BY_ADMIN — NOT PUBLISHED"), true);
+});
+
+test("enforces queue capacity while allowing updates to existing records", () => {
+  const items = Array.from({ length: 20 }, (_, index) => ({ id: `run-${index}` }));
+  assert.equal(canCreateRecord(items, "run-new"), false);
+  assert.equal(canCreateRecord(items, "run-4"), true);
+  assert.equal(canCreateRecord(items.slice(0, 19), "run-new"), true);
+  assert.equal(canCreateRecord(null, "run-new"), false);
+  assert.equal(canCreateRecord(items, "run-new", 0), false);
 });
