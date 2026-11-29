@@ -1,5 +1,106 @@
 import { timingSafeEqual } from "node:crypto";
 
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
+  const left = Buffer.from(a), right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+function uniqueSources(items, brief) {
+  const seen = new Set();
+  return items.filter(item => item?.url && /^https:\/\//i.test(item.url))
+    .map(item => ({ title: String(item.title || "Web source").slice(0, 240), url: item.url, excerpt: brief.slice(0, 5000) }))
+    .filter(item => { if (seen.has(item.url)) return false; seen.add(item.url); return true; })
+    .slice(0, 8);
+}
+
+async function researchWithOpenAI(instruction, language) {
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: process.env.OPENAI_SEARCH_MODEL || "gpt-5-search-api",
+      web_search_options: { search_context_size: "high" },
+      temperature: 0.2,
+      messages: [
+        { role: "system", content: "You are Buland, research agent for AI Chronicals News. Use live web search; prioritize primary and official sources. Write in " + (language === "en" ? "English" : "clear Pakistani Urdu") + ". Separate confirmed facts, attributed claims and unknowns. Include dates. Never invent facts, quotes, titles or URLs. Return a research brief, not a publishable article." },
+        { role: "user", content: instruction }
+      ]
+    }),
+    signal: AbortSignal.timeout(45000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data?.error?.message || "OpenAI search service error");
+    error.status = response.status;
+    throw error;
+  }
+  const message = data.choices?.[0]?.message;
+  const brief = typeof message?.content === "string" ? message.content.trim() : "";
+  if (!brief) throw new Error("OpenAI returned an empty research brief");
+  const citations = (message.annotations || []).filter(x => x?.url_citation).map(x => ({
+    title: x.url_citation.title, url: x.url_citation.url
+  }));
+  return { brief, sources: uniqueSources(citations, brief), provider: "openai" };
+}
+
+async function researchWithGemini(instruction, language) {
+  const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+  if (!key) {
+    const error = new Error("Gemini fallback is not configured. Add GEMINI_API_KEY to Vercel Environment Variables.");
+    error.status = 503;
+    throw error;
+  }
+
+  // The retired 2.5 default is remapped so a stale Vercel variable cannot break fallback.
+  const configuredModel = (process.env.GEMINI_MODEL || "").trim();
+  const model = !configuredModel || configuredModel === "gemini-2.5-flash"
+    ? "gemini-3.8-flash"
+    : configuredModel;
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": key
+    },
+    body: JSON.stringify({
+      model,
+      store: false,
+      input: [
+        "You are Buland, research agent for AI Chronicals News. Use Google Search grounding. Prioritize primary and official sources. Write in " +
+        (language === "en" ? "English" : "clear Pakistani Urdu") +
+        ". Separate confirmed facts, attributed claims and unknowns. Include dates. Never invent facts, quotations, source titles or URLs. Return a concise research brief, not a publishable article.",
+        "",
+        "Research request:",
+        instruction
+      ].join("\n"),
+      tools: [{ type: "google_search" }]
+    }),
+    signal: AbortSignal.timeout(60000)
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data?.error?.message || "Gemini Interactions API search service error");
+    error.status = response.status;
+    throw error;
+  }
+
+  const outputSteps = Array.isArray(data.steps) ? data.steps.filter(step => step?.type === "model_output") : [];
+  const textBlocks = outputSteps.flatMap(step => Array.isArray(step.content) ? step.content : [])
+    .filter(block => block?.type === "text" && typeof block.text === "string");
+  const brief = textBlocks.map(block => block.text).join("\n").trim();
+  const citations = textBlocks.flatMap(block => Array.isArray(block.annotations) ? block.annotations : [])
+    .filter(annotation => annotation?.type === "url_citation")
+    .map(annotation => ({ title: annotation.title, url: annotation.url }));
+
+  if (data.status && data.status !== "completed") {
+    throw new Error("Gemini interaction did not complete (status: " + data.status + ")");
+  }
+  if (!brief) throw new Error("Gemini Interactions API returned an empty research brief");
+  return { brief, sources: uniqueSources(citations, brief), provider: "gemini" };
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") {
@@ -8,81 +109,49 @@ export default async function handler(req, res) {
   }
   const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
   const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  const safeEqual = (a, b) => {
-    if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
-    const left = Buffer.from(a), right = Buffer.from(b);
-    return left.length === right.length && timingSafeEqual(left, right);
-  };
   if (!safeEqual(supplied, expected)) return res.status(401).json({ error: "Admin authentication failed" });
-  if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: "OPENAI_API_KEY is not configured" });
 
   const body = req.body || {};
   const instruction = typeof body.instruction === "string" ? body.instruction.trim() : "";
   const language = body.language === "en" ? "en" : "ur";
-  if (instruction.length < 8 || instruction.length > 3000) {
-    return res.status(400).json({ error: "Instruction must contain 8 to 3000 characters" });
+  if (instruction.length < 8 || instruction.length > 3000) return res.status(400).json({ error: "Instruction must contain 8 to 3000 characters" });
+
+  let result;
+  let openAIError = null;
+  if (process.env.OPENAI_API_KEY) {
+    try {
+      result = await researchWithOpenAI(instruction, language);
+    } catch (error) {
+      openAIError = error;
+      const quotaExhausted = error.status === 429 || /no credits|insufficient_quota|quota.*exceeded|billing/i.test(error.message || "");
+      if (!quotaExhausted) return res.status(error.status && error.status < 500 ? error.status : 502).json({
+        error: "Buland web research failed", detail: error.message, provider: "openai"
+      });
+    }
   }
 
-  try {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + process.env.OPENAI_API_KEY,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: "gpt-5-search-api",
-        web_search_options: { search_context_size: "high" },
-        temperature: 0.2,
-        messages: [
-          {
-            role: "system",
-            content: "You are Buland, the autonomous research and assignment agent for AI Chronicals News. Research the user's news instruction using live web search. Prioritize primary sources, official statements, reputable newsrooms, and direct documents. Produce a concise factual research brief in " + (language === "en" ? "English" : "clear Pakistani Urdu") + ". Separate confirmed facts from claims and uncertainty. Include dates and context. Do not invent facts, quotations, source titles, or URLs. Do not write as if a claim is verified merely because one page reports it. Your report will be supplied to 26 newsroom review agents. Return only the research brief, not a finished publishable article."
-          },
-          { role: "user", content: instruction }
-        ]
-      })
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      return res.status(502).json({
-        error: "Buland web research failed",
-        detail: data.error && data.error.message ? data.error.message : "Search service error"
+  if (!result) {
+    try {
+      result = await researchWithGemini(instruction, language);
+    } catch (error) {
+      return res.status(error.status || 502).json({
+        error: "Buland research providers unavailable",
+        detail: error.message,
+        openAI: openAIError ? "quota exhausted or unavailable" : "not configured",
+        fallbackProvider: "gemini"
       });
     }
-    const message = data.choices && data.choices[0] && data.choices[0].message;
-    const brief = message && typeof message.content === "string" ? message.content.trim() : "";
-    const annotations = message && Array.isArray(message.annotations) ? message.annotations : [];
-    const seen = new Set();
-    const sources = annotations
-      .filter((item) => item && item.url_citation && /^https:\/\//i.test(item.url_citation.url || ""))
-      .map((item) => ({
-        title: String(item.url_citation.title || "Web source").slice(0, 240),
-        url: item.url_citation.url,
-        excerpt: brief.slice(0, 5000)
-      }))
-      .filter((item) => {
-        if (seen.has(item.url)) return false;
-        seen.add(item.url);
-        return true;
-      })
-      .slice(0, 8);
-    if (!brief) return res.status(502).json({ error: "Buland returned an empty research brief" });
-    if (!sources.length) {
-      return res.status(422).json({
-        error: "Buland could not return citable HTTPS sources. Try a more specific instruction.",
-        researchBrief: brief
-      });
-    }
-    return res.status(200).json({
-      ok: true,
-      agent: "Buland",
-      researchBrief: brief,
-      sources,
-      sourceCount: sources.length,
-      nextStep: "26 department agents can now prepare and review an unpublished draft."
-    });
-  } catch (error) {
-    return res.status(500).json({ error: "Buland research execution failed", detail: error.message });
   }
+
+  if (!result.sources.length) return res.status(422).json({
+    error: "Buland could not return citable HTTPS sources. Research is held for retry.",
+    provider: result.provider,
+    researchBrief: result.brief
+  });
+
+  return res.status(200).json({
+    ok: true, agent: "Buland", provider: result.provider, fallbackUsed: result.provider === "gemini",
+    researchBrief: result.brief, sources: result.sources, sourceCount: result.sources.length,
+    nextStep: "26 department agents can now prepare and review an unpublished draft."
+  });
 }
