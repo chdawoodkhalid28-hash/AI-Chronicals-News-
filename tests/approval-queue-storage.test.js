@@ -169,3 +169,53 @@ test("approval queue rejects invalid PATCH decisions and malformed DELETE IDs be
   assert.equal(deleteRes.statusCode, 400);
   assert.equal(calls, 0);
 });
+
+
+test("approval queue rejects a new record when 20 records already exist", async () => {
+  process.env.ADMIN_PASSWORD = "queue-test-password";
+  process.env.SUPABASE_URL = "https://test-project.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY1 = "sb_secret_test-key";
+  const rows = Array.from({ length: 20 }, (_, index) => ({ record: validItem(`run-test-${index}`) }));
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify(rows), { status: 200 });
+  };
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { authorization: "Bearer queue-test-password" },
+    query: {},
+    body: { item: validItem("run-new-record") }
+  }, res);
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.body.maxRecords, 20);
+  assert.equal(res.body.publication, "DISABLED");
+  assert.equal(calls.length, 1);
+});
+
+test("approval queue permits updating an existing record when at capacity", async () => {
+  process.env.ADMIN_PASSWORD = "queue-test-password";
+  process.env.SUPABASE_URL = "https://test-project.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY1 = "sb_secret_test-key";
+  const rows = Array.from({ length: 20 }, (_, index) => ({ record: validItem(`run-test-${index}`) }));
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url: String(url), options });
+    if (!options.method || options.method === "GET") {
+      return new Response(JSON.stringify(rows), { status: 200 });
+    }
+    return new Response(JSON.stringify([{ id: "run-test-7" }]), { status: 201 });
+  };
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { authorization: "Bearer queue-test-password" },
+    query: {},
+    body: { item: validItem("run-test-7") }
+  }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.item.id, "run-test-7");
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].options.method, "POST");
+});
