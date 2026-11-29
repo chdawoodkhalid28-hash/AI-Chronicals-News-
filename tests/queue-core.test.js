@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ALLOWED_DECISIONS, isValidId, sanitizeItem, validateItem } from "../api/admin/queue-core.js";
+import { ALLOWED_DECISIONS, canCreateRecord, isValidId, sanitizeItem, validateItem } from "../api/admin/queue-core.js";
 
 function validItem() {
   return {
