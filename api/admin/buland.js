@@ -116,20 +116,23 @@ export default async function handler(req, res) {
   const language = body.language === "en" ? "en" : "ur";
   if (instruction.length < 8 || instruction.length > 3000) return res.status(400).json({ error: "Instruction must contain 8 to 3000 characters" });
 
-  let result;
+  let result = null;
   let openAIError = null;
   if (process.env.OPENAI_API_KEY) {
     try {
-      result = await researchWithOpenAI(instruction, language);
+      const openAIResult = await researchWithOpenAI(instruction, language);
+      if (openAIResult.sources.length) {
+        result = openAIResult;
+      } else {
+        openAIError = new Error("OpenAI returned no verifiable HTTPS citations");
+      }
     } catch (error) {
       openAIError = error;
-      const quotaExhausted = error.status === 429 || /no credits|insufficient_quota|quota.*exceeded|billing/i.test(error.message || "");
-      if (!quotaExhausted) return res.status(error.status && error.status < 500 ? error.status : 502).json({
-        error: "Buland web research failed", detail: error.message, provider: "openai"
-      });
     }
   }
 
+  // Fail over on provider errors, timeouts, quota failures, and citation-free results.
+  // Gemini must produce its own grounded citations or the run remains held.
   if (!result) {
     try {
       result = await researchWithGemini(instruction, language);
@@ -137,7 +140,7 @@ export default async function handler(req, res) {
       return res.status(error.status || 502).json({
         error: "Buland research providers unavailable",
         detail: error.message,
-        openAI: openAIError ? "quota exhausted or unavailable" : "not configured",
+        openAI: openAIError ? "failed; Gemini fallback attempted" : "not configured",
         fallbackProvider: "gemini"
       });
     }
