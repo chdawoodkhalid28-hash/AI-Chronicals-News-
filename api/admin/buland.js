@@ -51,31 +51,54 @@ async function researchWithGemini(instruction, language) {
     error.status = 503;
     throw error;
   }
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
-  const response = await fetch(url, {
+
+  // The retired 2.5 default is remapped so a stale Vercel variable cannot break fallback.
+  const configuredModel = (process.env.GEMINI_MODEL || "").trim();
+  const model = !configuredModel || configuredModel === "gemini-2.5-flash"
+    ? "gemini-3.8-flash"
+    : configuredModel;
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": key
+    },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: "You are Buland, research agent for AI Chronicals News. Use Google Search grounding. Prioritize primary and official sources. Write in " + (language === "en" ? "English" : "clear Pakistani Urdu") + ". Separate confirmed facts, attributed claims and unknowns. Include dates. Never invent facts, quotes, titles or URLs. Return a research brief, not a publishable article." }] },
-      contents: [{ role: "user", parts: [{ text: instruction }] }],
-      tools: [{ google_search: {} }],
-      generationConfig: { temperature: 0.2, maxOutputTokens: 5000 }
+      model,
+      store: false,
+      input: [
+        "You are Buland, research agent for AI Chronicals News. Use Google Search grounding. Prioritize primary and official sources. Write in " +
+        (language === "en" ? "English" : "clear Pakistani Urdu") +
+        ". Separate confirmed facts, attributed claims and unknowns. Include dates. Never invent facts, quotations, source titles or URLs. Return a concise research brief, not a publishable article.",
+        "",
+        "Research request:",
+        instruction
+      ].join("\n"),
+      tools: [{ type: "google_search" }]
     }),
-    signal: AbortSignal.timeout(55000)
+    signal: AbortSignal.timeout(60000)
   });
+
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(data?.error?.message || "Gemini search service error");
+    const error = new Error(data?.error?.message || "Gemini Interactions API search service error");
     error.status = response.status;
     throw error;
   }
-  const candidate = data.candidates?.[0];
-  const brief = (candidate?.content?.parts || []).map(x => typeof x.text === "string" ? x.text : "").join("\n").trim();
-  const chunks = candidate?.groundingMetadata?.groundingChunks || [];
-  const sources = uniqueSources(chunks.filter(x => x?.web?.uri).map(x => ({ title: x.web.title, url: x.web.uri })), brief);
-  if (!brief) throw new Error("Gemini returned an empty research brief");
-  return { brief, sources, provider: "gemini" };
+
+  const outputSteps = Array.isArray(data.steps) ? data.steps.filter(step => step?.type === "model_output") : [];
+  const textBlocks = outputSteps.flatMap(step => Array.isArray(step.content) ? step.content : [])
+    .filter(block => block?.type === "text" && typeof block.text === "string");
+  const brief = textBlocks.map(block => block.text).join("\n").trim();
+  const citations = textBlocks.flatMap(block => Array.isArray(block.annotations) ? block.annotations : [])
+    .filter(annotation => annotation?.type === "url_citation")
+    .map(annotation => ({ title: annotation.title, url: annotation.url }));
+
+  if (data.status && data.status !== "completed") {
+    throw new Error("Gemini interaction did not complete (status: " + data.status + ")");
+  }
+  if (!brief) throw new Error("Gemini Interactions API returned an empty research brief");
+  return { brief, sources: uniqueSources(citations, brief), provider: "gemini" };
 }
 
 export default async function handler(req, res) {
