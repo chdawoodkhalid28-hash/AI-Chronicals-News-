@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { ALLOWED_DECISIONS, isValidId, sanitizeItem, validateItem } from "./queue-core.js";
+import { ALLOWED_DECISIONS, canCreateRecord, isValidId, sanitizeItem, validateItem } from "./queue-core.js";
 import { handleNewsRequest } from "../../lib/news-handler.js";
 import { supabaseRequest } from "../../lib/supabase-rest.js";
 
@@ -72,6 +72,14 @@ export default async function handler(req, res) {
       const item = req.body && req.body.item;
       if (!validateItem(item)) return res.status(400).json({ error: "Invalid approval queue record" });
       const safeItem = sanitizeItem(item);
+      const existingItems = await readAllRecords();
+      if (!canCreateRecord(existingItems, safeItem.id, MAX_RECORDS)) {
+        return res.status(409).json({
+          error: "Approval queue is full",
+          maxRecords: MAX_RECORDS,
+          publication: "DISABLED"
+        });
+      }
       await writeRecord(safeItem);
       return res.status(200).json({ ok: true, item: safeItem, publication: "DISABLED" });
     }
