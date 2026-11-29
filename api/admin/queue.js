@@ -37,7 +37,7 @@ async function readAllRecords() {
     .filter(item => item && validateItem(item))
     .map(sanitizeItem)
     .sort((a, b) => String(b.savedAt || "").localeCompare(String(a.savedAt || "")))
-    .slice(0, MAX_RECORDS);
+    ;
 }
 
 async function deleteRecord(id) {
