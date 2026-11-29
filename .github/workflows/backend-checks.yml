@@ -3,18 +3,26 @@ name: Backend source checks
 on:
   push:
     branches:
+      - main
       - ai-newsroom-foundation
   pull_request:
     branches:
+      - main
       - ai-newsroom-foundation
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: backend-checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend-source-checks:
     name: Validate backend JavaScript
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
