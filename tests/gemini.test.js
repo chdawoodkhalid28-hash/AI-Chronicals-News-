@@ -61,22 +61,34 @@ test("text-only Gemini generation falls back after a primary-model timeout", asy
   assert.equal(result.text, "FALLBACK_OK");
 });
 
-test("grounded Gemini research never falls back to an ungrounded text model", async () => {
+test("grounded Gemini research retries on the fallback model with Google Search still enabled", async () => {
   process.env.GEMINI_API_KEY = "test-only-gemini-key";
   const calls = [];
-  globalThis.fetch = async url => {
-    calls.push(String(url));
-    const error = new Error("The operation was aborted due to timeout");
-    error.name = "TimeoutError";
-    throw error;
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url: String(url), body: JSON.parse(options.body) });
+    if (calls.length === 1) {
+      return new Response(JSON.stringify({ error: { message: "quota exceeded" } }), { status: 429 });
+    }
+    return new Response(JSON.stringify({
+      candidates: [{
+        content: { parts: [{ text: "Grounded research brief" }] },
+        groundingMetadata: {
+          groundingChunks: [{ web: { uri: "https://example.com/source", title: "Example source" } }]
+        }
+      }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
   };
 
-  await assert.rejects(
-    () => generateGeminiResearch("research", { timeoutMs: 10 }),
-    error => error.name === "TimeoutError"
-  );
-  assert.equal(calls.length, 1);
-  assert.ok(calls[0].endsWith("/models/gemini-3.8-flash:generateContent"));
+  const result = await generateGeminiResearch("research", { timeoutMs: 10 });
+
+  assert.equal(calls.length, 2);
+  assert.ok(calls[0].url.endsWith("/models/gemini-3.8-flash:generateContent"));
+  assert.ok(calls[1].url.endsWith("/models/gemini-3.5-flash-lite:generateContent"));
+  assert.deepEqual(calls[0].body.tools, [{ google_search: {} }]);
+  assert.deepEqual(calls[1].body.tools, [{ google_search: {} }]);
+  assert.equal(result.model, "gemini-3.5-flash-lite");
+  assert.equal(result.text, "Grounded research brief");
+  assert.deepEqual(result.sources, [{ title: "Example source", url: "https://example.com/source" }]);
 });
 
 test("Gemini fails safely when no API key is configured", async () => {
