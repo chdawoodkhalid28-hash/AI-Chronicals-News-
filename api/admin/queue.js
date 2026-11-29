@@ -83,6 +83,15 @@ export default async function handler(req, res) {
       const item = req.body && req.body.item;
       if (!validateItem(item)) return res.status(400).json({ error: "Invalid approval queue record" });
       const safeItem = sanitizeItem(item);
+      const existingItems = await readAllRecords();
+      const isUpdate = existingItems.some(existing => existing.id === safeItem.id);
+      if (!isUpdate && existingItems.length >= MAX_RECORDS) {
+        return res.status(409).json({
+          error: "Approval queue is full",
+          maxRecords: MAX_RECORDS,
+          publication: "DISABLED"
+        });
+      }
       await writeRecord(safeItem);
       return res.status(200).json({ ok: true, item: safeItem, publication: "DISABLED" });
     }
