@@ -17,7 +17,8 @@ export default function handler(req, res) {
       geminiKeyConfigured: Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY),
       bulandResearchFallback: "openai-search-then-gemini-google-search",
       blobTokenConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
-      approvalQueuePersistence: process.env.BLOB_READ_WRITE_TOKEN ? "private-vercel-blob-with-local-browser-fallback" : "browser-local-only"
+      approvalQueuePersistence: process.env.BLOB_READ_WRITE_TOKEN ? "private-vercel-blob-configured-unverified" : "browser-local-only",
+      approvalQueueStorageConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN)
     },
     publishing: "disabled-pending-admin-approval",
     checkedAt: new Date().toISOString()
