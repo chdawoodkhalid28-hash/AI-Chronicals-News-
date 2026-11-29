@@ -21,6 +21,11 @@ export function validateItem(item) {
   return true;
 }
 
+export function canCreateRecord(items, id, maxRecords = 20) {
+  if (!Array.isArray(items) || typeof id !== "string" || !Number.isInteger(maxRecords) || maxRecords < 1) return false;
+  return items.some(item => item?.id === id) || items.length < maxRecords;
+}
+
 export function sanitizeItem(item) {
   const payload = JSON.parse(JSON.stringify(item.payload));
   payload.executionSummary.publication = "DISABLED";
