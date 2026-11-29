@@ -40,3 +40,8 @@ export function sanitizeItem(item) {
   }
   return safeItem;
 }
+
+export function canCreateRecord(items, id, maxRecords = 20) {
+  if (!Array.isArray(items) || typeof id !== "string" || !Number.isInteger(maxRecords) || maxRecords < 1) return false;
+  return items.some(item => item?.id === id) || items.length < maxRecords;
+}
