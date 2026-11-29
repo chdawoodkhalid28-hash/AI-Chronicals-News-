@@ -4,7 +4,7 @@ create or replace function public.enforce_approval_queue_capacity()
 returns trigger
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = pg_catalog, public, pg_temp
 as $$
 begin
   perform pg_advisory_xact_lock(8421, 20);
