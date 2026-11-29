@@ -22,10 +22,11 @@
 The backend accepts `SUPABASE_SERVICE_ROLE_KEY1` first and falls back to `SUPABASE_SERVICE_ROLE_KEY`. For a modern `sb_secret_` key, it sends the key in the `apikey` header; for a legacy service_role JWT it also sends the Bearer authorization header. Do not create another key or share the value in chat.
 
 ## Apply private storage migrations
-Run these three files in order in Supabase SQL Editor. Each should be run in its own New Query:
+Run these four files in order in Supabase SQL Editor. Each should be run in its own New Query:
 1. [202611240001_private_media_bucket.sql](../supabase/migrations/202611240001_private_media_bucket.sql) — creates the private media bucket.
 2. [202611240002_private_approval_queue.sql](../supabase/migrations/202611240002_private_approval_queue.sql) — creates the RLS-protected admin approval queue table.
 3. [202611240003_private_department_knowledge.sql](../supabase/migrations/202611240003_private_department_knowledge.sql) — creates the private department knowledge/evaluation store.
+4. [202611290001_approval_queue_capacity_guard.sql](../supabase/migrations/202611290001_approval_queue_capacity_guard.sql) — enforces the 20-record cap atomically, including concurrent inserts; updates to existing records remain allowed.
 
 ## Private media bucket
 - The first migration creates or enforces a private `newsroom-private-media` bucket with a 10 MiB file limit and an image MIME allow-list.
