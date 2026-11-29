@@ -211,7 +211,7 @@ return async function handler(req, res) {
     }
     const image = data && data.data && data.data[0] && data.data[0].b64_json;
     if (!image) throw new Error("Image provider returned no image data");
-    const asset = await persistGeneratedImage({
+    const asset = await persistImage({
       imageData: image,
       headline,
       director: route.director,
