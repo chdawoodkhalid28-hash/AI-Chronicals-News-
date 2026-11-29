@@ -1,6 +1,6 @@
 import { del, get, list, put } from "@vercel/blob";
 import { timingSafeEqual } from "node:crypto";
-import { ALLOWED_DECISIONS, isValidId, sanitizeItem, validateItem } from "./queue-core.js";
+import { ALLOWED_DECISIONS, canCreateRecord, isValidId, sanitizeItem, validateItem } from "./queue-core.js";
 
 const PREFIX = "approval-queue/";
 const MAX_RECORDS = 20;
@@ -84,8 +84,7 @@ export default async function handler(req, res) {
       if (!validateItem(item)) return res.status(400).json({ error: "Invalid approval queue record" });
       const safeItem = sanitizeItem(item);
       const existingItems = await readAllRecords();
-      const isUpdate = existingItems.some(existing => existing.id === safeItem.id);
-      if (!isUpdate && existingItems.length >= MAX_RECORDS) {
+      if (!canCreateRecord(existingItems, safeItem.id, MAX_RECORDS)) {
         return res.status(409).json({
           error: "Approval queue is full",
           maxRecords: MAX_RECORDS,
