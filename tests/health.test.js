@@ -40,6 +40,13 @@ test("health does not claim Blob queue persistence is verified from token presen
   assert.equal(JSON.stringify(res.body).includes("test-blob-token"), false);
 });
 
+test("health reports website publishing enabled with admin approval while video generation stays disabled", async () => {
+  const res = responseRecorder();
+  await handler({ method: "GET", query: {} }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.publishing, "website-enabled-admin-approval-required-video-disabled");
+});
+
 test("Supabase probe refuses to run when database credentials are missing", async () => {
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
