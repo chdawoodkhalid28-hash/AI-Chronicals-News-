@@ -155,4 +155,3 @@ Departments:
     return res.status(500).json({ error: "Draft generation failed", detail: error.message });
   }
 }
-}
