@@ -108,7 +108,7 @@ async function openAIChat(body) {
   }
 
   // Gemini is a text-generation fallback only. It must never impersonate web search.
-  if (!body.web_search_options && process.env.GEMINI_API_KEY) {
+  if (process.env.GEMINI_API_KEY) {
     const { generateGeminiText } = await import("../../lib/gemini.js");
     const prompt = (body.messages || [])
       .map(message => String(message.role || "user").toUpperCase() + ": " + String(message.content || ""))
@@ -117,13 +117,20 @@ async function openAIChat(body) {
     const fallback = await generateGeminiText(
       "You are a newsroom specialist. Return a careful, structured response. Do not invent sources or citations. Mark uncertain claims for human verification.\n\n" + prompt,
       {
+        googleSearch: Boolean(body.web_search_options),
         maxOutputTokens: 2048,
         responseMimeType: body.response_format?.type === "json_object" ? "application/json" : undefined
       }
     );
+    const annotations = (fallback.grounding || [])
+      .map(chunk => chunk?.web?.uri ? {
+        url_citation: { url: chunk.web.uri, title: chunk.web.title || "Google Search source" }
+      } : null)
+      .filter(Boolean);
     return {
       role: "assistant",
       content: fallback.text,
+      annotations,
       fallbackProvider: "gemini",
       fallbackModel: fallback.model
     };
@@ -141,7 +148,7 @@ export default async function handler(req, res) {
   const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
   const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!safeEqual(supplied, expected)) return res.status(401).json({ error: "Admin authentication failed" });
-  if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: "OPENAI_API_KEY is not configured" });
+  if (!process.env.OPENAI_API_KEY && !process.env.GEMINI_API_KEY) return res.status(503).json({ error: "Configure OPENAI_API_KEY or GEMINI_API_KEY" });
 
   const body = req.body || {};
   const department = body.department;

@@ -31,6 +31,46 @@ test("health endpoint reports configured capabilities without exposing secrets",
   assert.equal(JSON.stringify(res.body).includes("test-service-role"), false);
 });
 
+test("health does not claim Blob queue persistence is verified from token presence alone", async () => {
+  process.env.BLOB_READ_WRITE_TOKEN = "test-blob-token";
+  const res = responseRecorder();
+  await handler({ method: "GET", query: {} }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.capabilities.approvalQueuePersistence, "private-vercel-blob-configured-unverified");
+  assert.equal(JSON.stringify(res.body).includes("test-blob-token"), false);
+});
+
+test("health reports website publishing enabled with admin approval while video generation stays disabled", async () => {
+  const res = responseRecorder();
+  await handler({ method: "GET", query: {} }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.publishing, "website-enabled-admin-approval-required-video-disabled");
+});
+
+test("public feed returns only published and admin-approved articles with source attribution", async () => {
+  process.env.SUPABASE_URL = "https://example.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role";
+  let callCount = 0;
+  globalThis.fetch = async (url) => {
+    callCount++;
+    const parsed = new URL(String(url));
+    if (parsed.pathname.endsWith("/news_articles")) {
+      assert.equal(parsed.searchParams.get("publication_status"), "eq.published");
+      assert.equal(parsed.searchParams.get("editorial_status"), "eq.approved_not_published");
+      return new Response(JSON.stringify([{ id: "123e4567-e89b-12d3-a456-426614174000", headline: "Published headline" }]), { status: 200 });
+    }
+    return new Response(JSON.stringify([{ article_id: "123e4567-e89b-12d3-a456-426614174000", source_url: "https://source.example/story" }]), { status: 200 });
+  };
+  const res = responseRecorder();
+  await handler({ method: "GET", query: { news: "published" } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.items.length, 1);
+  assert.equal(res.body.items[0].sources.length, 1);
+  assert.equal(res.body.publication, "WEBSITE_ENABLED_VIDEO_DISABLED");
+  assert.match(res.headers["Cache-Control"], /s-maxage=30/);
+  assert.equal(callCount, 2);
+});
+
 test("Supabase probe refuses to run when database credentials are missing", async () => {
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
