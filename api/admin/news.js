@@ -13,7 +13,8 @@ export default async function handler(req, res) {
   res.setHeader("Vary", "Authorization");
   res.setHeader("X-Content-Type-Options", "nosniff");
   const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-  const authorization = req.headers.authorization || "";\n  const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : authorization;
+  const authorization = req.headers.authorization || "";
+  const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : authorization;
   if (!safeEqual(supplied, expected)) {
     return res.status(expected ? 401 : 503).json({
       error: expected ? "Admin authentication failed" : "Admin password is not configured"
