@@ -1,5 +1,5 @@
--- Enable explicit, admin-approved website publication.
--- Video generation remains disabled; autonomous publishing remains disabled.
+-- Enable automatic website publication immediately after explicit admin approval.
+-- Editorial verification and admin approval remain mandatory. Video generation/publication stays disabled.
 alter table public.news_articles
   drop constraint if exists news_articles_publication_status_check;
 alter table public.news_articles
