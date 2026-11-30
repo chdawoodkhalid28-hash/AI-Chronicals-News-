@@ -186,6 +186,25 @@ test("PATCH automatically publishes a verified article when admin approves it", 
   assert.equal(calls.some(call => call.table === "editorial_events" && call.method === "POST"), true);
 });
 
+test("PATCH refuses stale approval if another editor changed the article concurrently", async () => {
+  const calls = mockDatabase(({ table, method }) => {
+    if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "verified" }];
+    if (table === "news_sources") return [
+      { source_url: "https://one.example/story" },
+      { source_url: "https://two.example/story" }
+    ];
+    if (table === "news_articles" && method === "PATCH") return [];
+    return [];
+  });
+  const res = responseRecorder();
+  await handleNewsRequest({ method: "PATCH", body: { id: ARTICLE_ID, editorialStatus: "approved_not_published" } }, res);
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.body.publication, "NOT_PUBLISHED");
+  const approvalWrite = calls.find(call => call.table === "news_articles" && call.method === "PATCH");
+  assert.equal(approvalWrite.query.get("editorial_status"), "eq.verified");
+  assert.equal(calls.some(call => call.table === "editorial_events" && call.method === "POST"), false);
+});
+
 test("PATCH rejects admin approval and auto-publication if source evidence is insufficient", async () => {
   let writes = 0;
   mockDatabase(({ table, method }) => {
