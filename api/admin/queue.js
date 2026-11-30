@@ -1,5 +1,6 @@
 import { del, get, list, put } from "@vercel/blob";
 import { timingSafeEqual } from "node:crypto";
+import { handleNewsRequest } from "../../lib/news-handler.js";
 import { ALLOWED_DECISIONS, canCreateRecord, isValidId, sanitizeItem, validateItem } from "./queue-core.js";
 
 const PREFIX = "approval-queue/";
@@ -69,6 +70,7 @@ export default async function handler(req, res) {
       error: expected ? "Admin authentication failed" : "Admin password is not configured"
     });
   }
+  if (req.query && req.query.resource === "news") return handleNewsRequest(req, res);
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     return res.status(503).json({ error: "Private Blob storage is not configured" });
   }
