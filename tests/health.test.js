@@ -31,7 +31,7 @@ test("health endpoint reports configured capabilities without exposing secrets",
   assert.equal(JSON.stringify(res.body).includes("test-service-role"), false);
 });
 
-test("Supabase probe refuses to run when database credentials are missing", async () => {
+test("health does not claim Blob queue persistence is verified from token presence alone", async () => {\n  process.env.BLOB_READ_WRITE_TOKEN = "test-blob-token";\n  const res = responseRecorder();\n  await handler({ method: "GET", query: {} }, res);\n  assert.equal(res.statusCode, 200);\n  assert.equal(res.body.capabilities.approvalQueuePersistence, "private-vercel-blob-configured-unverified");\n  assert.equal(JSON.stringify(res.body).includes("test-blob-token"), false);\n});\n\ntest("Supabase probe refuses to run when database credentials are missing", async () => {
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   const res = responseRecorder();
