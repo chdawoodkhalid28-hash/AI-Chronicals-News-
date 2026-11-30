@@ -93,3 +93,43 @@ test("department workflow falls back to Gemini grounded search and specialist JS
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("department workflow attempts Gemini directly when OpenAI is not configured", async () => {
+  const originalEnv = { ...process.env };
+  const originalFetch = globalThis.fetch;
+  delete process.env.OPENAI_API_KEY;
+  process.env.ADMIN_PASSWORD = "test-admin-password";
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+
+  let geminiCalled = false;
+  globalThis.fetch = async (url, options = {}) => {
+    assert.equal(String(url), "https://generativelanguage.googleapis.com/v1beta/interactions");
+    assert.equal(options.headers["x-goog-api-key"], "test-gemini-key");
+    geminiCalled = true;
+    return new Response(JSON.stringify({
+      status: "completed",
+      steps: [{ type: "model_output", content: [{ type: "text", text: "Research notes without citable URLs." }] }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  try {
+    const res = responseRecorder();
+    await handler({
+      method: "POST",
+      headers: { authorization: "Bearer test-admin-password" },
+      body: {
+        department: "politics_desk",
+        instruction: "Research this specific official policy update",
+        language: "en"
+      }
+    }, res);
+
+    assert.equal(geminiCalled, true);
+    assert.equal(res.statusCode, 422);
+    assert.match(res.body.error, /citable HTTPS sources/);
+  } finally {
+    process.env = { ...originalEnv };
+    globalThis.fetch = originalFetch;
+  }
+});
