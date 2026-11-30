@@ -1,0 +1,92 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import handler from "../api/health.js";
+
+function responseRecorder() {
+  return {
+    statusCode: 200,
+    headers: {},
+    body: null,
+    setHeader(name, value) { this.headers[name] = value; },
+    status(code) { this.statusCode = code; return this; },
+    json(value) { this.body = value; return this; }
+  };
+}
+
+const originalEnv = { ...process.env };
+const originalFetch = globalThis.fetch;
+
+test.beforeEach(() => {
+  process.env.ADMIN_PASSWORD = "diagnostics-test-password";
+  process.env.SUPABASE_URL = "https://diagnostics-test.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY1 = "server-only-test-key";
+});
+
+test.afterEach(() => {
+  process.env = { ...originalEnv };
+  globalThis.fetch = originalFetch;
+});
+
+test("database diagnostics require Admin authentication and do not query Supabase anonymously", async () => {
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error("unexpected database request"); };
+  const res = responseRecorder();
+  await handler({ method: "GET", query: { database: "check" }, headers: {} }, res);
+  assert.equal(res.statusCode, 401);
+  assert.equal(calls, 0);
+});
+
+test("database diagnostics perform read-only checks against all eight newsroom tables", async () => {
+  const tables = [];
+  globalThis.fetch = async (url, options = {}) => {
+    const parsed = new URL(String(url));
+    tables.push(parsed.pathname.split("/").pop());
+    assert.equal(options.method || "GET", "GET");
+    assert.equal(parsed.searchParams.get("limit"), "0");
+    assert.equal(parsed.searchParams.get("select"), "*");
+    assert.equal(options.headers.apikey, "server-only-test-key");
+    return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const res = responseRecorder();
+  await handler({
+    method: "GET",
+    query: { database: "check" },
+    headers: { authorization: "Bearer diagnostics-test-password" }
+  }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.ok, true);
+  assert.equal(res.body.mode, "read-only");
+  assert.equal(res.body.checks.length, 8);
+  assert.equal(res.body.checks.every(item => item.ok), true);
+  assert.deepEqual([...tables].sort(), [
+    "approval_queue", "department_knowledge", "department_outputs", "editorial_events",
+    "media_assets", "news_articles", "news_sources", "news_verification_checks"
+  ]);
+  assert.equal(JSON.stringify(res.body).includes("server-only-test-key"), false);
+});
+
+test("database diagnostics report unavailable tables without exposing database errors", async () => {
+  globalThis.fetch = async url => {
+    const table = new URL(String(url)).pathname.split("/").pop();
+    if (table === "department_knowledge") {
+      return new Response(JSON.stringify({ message: "sensitive database detail" }), {
+        status: 404,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const res = responseRecorder();
+  await handler({
+    method: "GET",
+    query: { database: "check" },
+    headers: { authorization: "Bearer diagnostics-test-password" }
+  }, res);
+
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.body.ok, false);
+  const failed = res.body.checks.find(item => item.table === "department_knowledge");
+  assert.deepEqual(failed, { table: "department_knowledge", ok: false, statusCode: 404 });
+  assert.equal(JSON.stringify(res.body).includes("sensitive database detail"), false);
+});
