@@ -54,5 +54,5 @@ test("news CRUD route delegates an authenticated request to newsroom handler", a
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.ok, true);
   assert.equal(res.body.items.length, 0);
-  assert.equal(res.body.publication, "DISABLED");
+  assert.equal(res.body.publication, "NOT_PUBLISHED");
 });
