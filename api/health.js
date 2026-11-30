@@ -20,7 +20,7 @@ export default function handler(req, res) {
       approvalQueuePersistence: process.env.BLOB_READ_WRITE_TOKEN ? "private-vercel-blob-configured-unverified" : "browser-local-only",
       approvalQueueStorageConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN)
     },
-    publishing: "disabled-pending-admin-approval",
+    publishing: "website-enabled-admin-approval-required-video-disabled",
     checkedAt: new Date().toISOString()
   });
 }
