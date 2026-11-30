@@ -326,7 +326,7 @@ search.addEventListener("input",()=>{
  const root=document.getElementById("publishedNews");
  if(!root)return;
  try{
-  const response=await fetch("/api/news",{headers:{Accept:"application/json"},cache:"no-store"});
+  const response=await fetch("/api/health?news=published",{headers:{Accept:"application/json"},cache:"no-store"});
   if(!response.ok)throw new Error("Published feed unavailable");
   const payload=await response.json();
   const items=Array.isArray(payload.items)?payload.items:[];
