@@ -66,6 +66,7 @@ footer{background:#020812;border-top:1px solid #29435f;padding:32px 0;color:#c2d
 .news-priority p{font-size:12px;color:#d1deed;margin:0 0 10px}
 .news-priority small{display:block;color:#a9c1d7;font-size:10px;margin-top:8px}
 .priority-link{display:inline-block;margin-top:8px;color:#83eaff;font-weight:bold;font-size:12px}
+#publishedNews:empty{display:none}#publishedNews .published-news-item{position:relative;border-color:#4b8da8}#publishedNews .published-news-item details{margin-top:8px;color:#c7d9eb;font-size:12px;line-height:1.8}#publishedNews .published-news-item summary{cursor:pointer;color:#7ce8f6;font-weight:700}#publishedNews .published-news-item a{display:inline-block;margin:4px 8px 0 0;overflow-wrap:anywhere}
 .daily-news-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .daily-news-item{padding:14px;border:1px solid #2b4d69;border-radius:9px;background:linear-gradient(145deg,#10243b,#091626);min-height:118px}
 .daily-news-item b{display:block;font-size:13px;line-height:1.7}
@@ -151,6 +152,7 @@ footer{background:radial-gradient(ellipse at 50% 0%,#12345155,transparent 55%),#
 </section>
 <section id="daily-news"><div class="section-head"><div><h2>پورے دن کی خبریں</h2><p>17 نومبر 2026 — قومی، عالمی، معیشت، تعلیم، صحت، موسم، کھیل اور عوامی دلچسپی کی اہم خبریں۔</p></div><em>DAILY NEWS ROUNDUP</em></div>
  <div class="news-tools" role="search" aria-label="خبروں میں تلاش" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px;padding:12px;border:1px solid #315572;border-radius:10px;background:#091a2c"><label for="newsSearch" style="font-size:12px;color:#dceafa;font-weight:bold">خبروں میں تلاش</label><input id="newsSearch" type="search" placeholder="سرخی، موضوع یا زمرہ تلاش کریں…" autocomplete="off" style="flex:1;min-width:190px;padding:10px 12px;border:1px solid #456987;border-radius:7px;background:#061323;color:#fff"><output id="newsSearchCount" aria-live="polite" style="font-size:11px;color:#8edff0">تمام خبریں</output><button id="clearNewsSearch" type="button" style="padding:8px 12px;border:1px solid #54748f;border-radius:7px;background:#132b43;color:#fff;cursor:pointer">صاف کریں</button></div>
+<div id="publishedNews" class="daily-news-list" aria-live="polite" aria-label="Admin-approved published news"></div>
 <div class="daily-news-list">
   <article class="daily-news-item"><small>سیاست و خارجہ</small><b>پاکستان اور ترکمانستان کے درمیان چھٹے مشترکہ کمیشن کا پروٹوکول</b><a href="/news/urdu-news-2026-11-17.html">خبر پڑھیں ↗</a></article>
   <article class="daily-news-item"><small>عالمی امور</small><b>ای سی او کی پاکستان اور قطر کی سفارتی کوششوں کی حمایت</b><a href="/news/urdu-news-2026-11-17.html">خبر پڑھیں ↗</a></article>
@@ -316,6 +318,61 @@ search.addEventListener("input",()=>{
  window.addEventListener("scroll",refresh,{passive:true});
  top.addEventListener("click",()=>window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}));
  refresh();
+})();
+
+
+/* Live, Admin-approved Supabase newsroom feed. Render only server-published records. */
+(async()=>{
+ const root=document.getElementById("publishedNews");
+ if(!root)return;
+ try{
+  const response=await fetch("/api/news",{headers:{Accept:"application/json"},cache:"no-store"});
+  if(!response.ok)throw new Error("Published feed unavailable");
+  const payload=await response.json();
+  const items=Array.isArray(payload.items)?payload.items:[];
+  for(const item of items){
+   const article=document.createElement("article");
+   article.className="daily-news-item published-news-item";
+   const category=document.createElement("small");
+   category.textContent=String(item.category||"NEWS").toUpperCase()+" · "+(item.language==="en"?"ENGLISH":"اردو");
+   const headline=document.createElement("b");
+   headline.textContent=item.headline||"";
+   const summary=document.createElement("p");
+   summary.textContent=item.summary||"";
+   article.append(category,headline);
+   if(summary.textContent)article.appendChild(summary);
+   if(item.body){
+    const details=document.createElement("details");
+    const summaryLabel=document.createElement("summary");
+    summaryLabel.textContent=item.language==="en"?"Read full story":"مکمل خبر پڑھیں";
+    const body=document.createElement("p");
+    body.textContent=item.body;
+    details.append(summaryLabel,body);
+    article.appendChild(details);
+   }
+   const sources=Array.isArray(item.sources)?item.sources:[];
+   if(sources.length){
+    const sourceLabel=document.createElement("small");
+    sourceLabel.textContent="VERIFIED SOURCES";
+    article.appendChild(sourceLabel);
+    for(const source of sources){
+     try{
+      const url=new URL(source.source_url);
+      if(url.protocol!=="https:")continue;
+      const link=document.createElement("a");
+      link.href=url.href;
+      link.target="_blank";
+      link.rel="noopener noreferrer";
+      link.textContent=source.source_title||source.publisher||url.hostname;
+      article.appendChild(link);
+     }catch{}
+    }
+   }
+   root.appendChild(article);
+  }
+ }catch(error){
+  root.dataset.feedStatus="unavailable";
+ }
 })();
 
 </script>
