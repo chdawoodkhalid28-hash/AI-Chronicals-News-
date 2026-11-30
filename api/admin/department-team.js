@@ -35,7 +35,7 @@ function safeEqual(a, b) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-async function openAIChat(body) {
+async function openAIChatPrimary(body) {
   let lastError;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -77,6 +77,86 @@ async function openAIChat(body) {
     }
   }
   throw lastError || new Error("Upstream AI request failed");
+}
+
+
+async function geminiChat(body) {
+  const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+  if (!key) {
+    const error = new Error("Gemini fallback is not configured");
+    error.status = 503;
+    throw error;
+  }
+  const configuredModel = (process.env.GEMINI_MODEL || "").trim();
+  const model = !configuredModel || configuredModel === "gemini-2.5-flash"
+    ? "gemini-3.8-flash"
+    : configuredModel;
+  const messages = Array.isArray(body.messages) ? body.messages : [];
+  const prompt = messages.map(message =>
+    String(message.role || "user").toUpperCase() + ": " + String(message.content || "")
+  ).join("\n\n");
+  const jsonInstruction = body.response_format?.type === "json_object"
+    ? "\n\nReturn valid JSON only. Do not include Markdown fences or explanatory text."
+    : "";
+  const useSearch = Boolean(body.web_search_options);
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({
+      model,
+      store: false,
+      input: prompt + jsonInstruction,
+      ...(useSearch ? { tools: [{ type: "google_search" }] } : {})
+    }),
+    signal: AbortSignal.timeout(60000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data?.error?.message || "Gemini Interactions API request failed");
+    error.status = response.status;
+    throw error;
+  }
+  if (data.status && data.status !== "completed") {
+    const error = new Error("Gemini interaction did not complete (status: " + data.status + ")");
+    error.status = 502;
+    throw error;
+  }
+  const outputSteps = Array.isArray(data.steps)
+    ? data.steps.filter(step => step?.type === "model_output")
+    : [];
+  const textBlocks = outputSteps.flatMap(step => Array.isArray(step.content) ? step.content : [])
+    .filter(block => block?.type === "text" && typeof block.text === "string");
+  const resultText = textBlocks.map(block => block.text).join("\n").trim();
+  const annotations = textBlocks.flatMap(block => Array.isArray(block.annotations) ? block.annotations : [])
+    .filter(annotation => annotation?.type === "url_citation" && /^https:\/\//i.test(annotation.url || ""))
+    .map(annotation => ({
+      url_citation: { url: annotation.url, title: annotation.title || "Web source" }
+    }));
+  if (!resultText) {
+    const error = new Error("Gemini returned an empty specialist response");
+    error.status = 502;
+    throw error;
+  }
+  return { content: resultText, annotations, provider: "gemini" };
+}
+
+async function openAIChat(body) {
+  if (!process.env.OPENAI_API_KEY) {
+    const result = await geminiChat(body);
+    return result;
+  }
+  try {
+    const result = await openAIChatPrimary(body);
+    return { ...result, provider: "openai" };
+  } catch (primaryError) {
+    if (!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)) throw primaryError;
+    try {
+      return await geminiChat(body);
+    } catch (fallbackError) {
+      fallbackError.primaryProviderError = primaryError.message;
+      throw fallbackError;
+    }
+  }
 }
 
 export default async function handler(req, res) {
@@ -149,6 +229,7 @@ export default async function handler(req, res) {
 
     // Five specialist roles run as separate model invocations under this department Director.
     const dossierContext = JSON.stringify({ department, title, instruction, researchBrief, sources });
+    const providersUsed = new Set([searchMessage.provider || "openai"]);
     const roleSpecs = [
       {
         key: "researchTeam",
@@ -189,6 +270,7 @@ export default async function handler(req, res) {
           { role: "user", content: dossierContext }
         ]
       });
+      providersUsed.add(message.provider || "openai");
       let parsed;
       try { parsed = JSON.parse(message.content); }
       catch { throw new Error(role.name + " returned invalid JSON"); }
@@ -256,6 +338,7 @@ export default async function handler(req, res) {
         dossier: researchBrief
       },
       executionModel: {
+        providersUsed: [...providersUsed],
         search: "one independent web-search model invocation",
         specialistRoles: 5,
         roleNames: roleSpecs.map(role => role.name),
