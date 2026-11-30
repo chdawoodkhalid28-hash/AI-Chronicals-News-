@@ -61,7 +61,7 @@
       "id": "publish",
       "owner": "Distribution",
       "mode": "web-and-authorized-social",
-      "status": "enabled-admin-approval-only"
+      "status": "enabled-auto-publish-after-admin-approval"
     },
     {
       "id": "monitor",
@@ -78,7 +78,7 @@
   ],
   "guardrails": {
     "paidApiCalls": false,
-    "autoPublishing": false,
+    "autoPublishing": true,
     "videoGeneration": false,
     "autoModifyApplicationSource": false,
     "autoChangeSecretsOrPermissions": false,
