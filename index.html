@@ -287,19 +287,20 @@ search.addEventListener("input",()=>{
 /* Front-desk usability: accessible news search, keyboard shortcut and back-to-top */
 (()=>{
  const search=document.getElementById("newsSearch");
- const cards=[...document.querySelectorAll(".daily-news-item")];
+ const cards=()=>[...document.querySelectorAll(".daily-news-item")];
  const count=document.getElementById("newsSearchCount");
  const clear=document.getElementById("clearNewsSearch");
- if(search&&count&&cards.length){
+ if(search&&count&&cards().length){
   const apply=()=>{
+   const currentCards=cards();
    const q=search.value.trim().toLocaleLowerCase();
    let shown=0;
-   cards.forEach(card=>{
+   currentCards.forEach(card=>{
     const match=!q||card.textContent.toLocaleLowerCase().includes(q);
     card.hidden=!match;
     if(match)shown++;
    });
-   count.textContent=q?(shown+" / "+cards.length+" خبریں"):(cards.length+" خبریں");
+   count.textContent=q?(shown+" / "+currentCards.length+" خبریں"):(currentCards.length+" خبریں");
   };
   search.addEventListener("input",apply);
   clear?.addEventListener("click",()=>{search.value="";apply();search.focus();});
@@ -370,6 +371,7 @@ search.addEventListener("input",()=>{
    }
    root.appendChild(article);
   }
+  document.getElementById("newsSearch")?.dispatchEvent(new Event("input"));
  }catch(error){
   root.dataset.feedStatus="unavailable";
  }
