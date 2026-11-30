@@ -1,6 +1,6 @@
 import { supabaseRequest } from "../lib/supabase-rest.js";
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
