@@ -329,7 +329,7 @@ document.getElementById("year").textContent=new Date().getFullYear();
 (async()=>{
  const root=document.getElementById("publishedNews");
  try{
-  const response=await fetch("/api/news",{headers:{Accept:"application/json"}});
+  const response=await fetch("/api/health?news=published",{headers:{Accept:"application/json"}});
   if(!response.ok)throw new Error("feed unavailable");
   const data=await response.json();
   root.replaceChildren();
