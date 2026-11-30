@@ -1,10 +1,48 @@
+import { timingSafeEqual } from "node:crypto";
 import { supabaseRequest } from "../lib/supabase-rest.js";
+
+const DATABASE_TABLES = [
+  "news_articles", "news_sources", "news_verification_checks",
+  "editorial_events", "department_outputs", "media_assets",
+  "approval_queue", "department_knowledge"
+];
+
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ ok: false, error: "Method not allowed" });
+  }
+
+  if (req.query?.database === "check") {
+    const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
+    const supplied = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+    if (!safeEqual(supplied, expected)) {
+      return res.status(401).json({ ok: false, error: "Admin authentication failed" });
+    }
+    const checks = await Promise.all(DATABASE_TABLES.map(async table => {
+      try {
+        await supabaseRequest(table, { query: "select=*&limit=0" });
+        return { table, ok: true };
+      } catch (error) {
+        return { table, ok: false, statusCode: Number.isInteger(error.statusCode) ? error.statusCode : 502 };
+      }
+    }));
+    const allConnected = checks.every(item => item.ok);
+    return res.status(allConnected ? 200 : 503).json({
+      ok: allConnected,
+      mode: "read-only",
+      checks,
+      checkedAt: new Date().toISOString(),
+      note: "No rows were read or modified; no credentials or record contents are returned."
+    });
   }
 
   if (req.query?.news === "published") {
