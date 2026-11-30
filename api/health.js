@@ -173,7 +173,7 @@ export default async function handler(req, res) {
     status: "online",
     mode: "foundation",
     capabilities,
-    publishing: "disabled-pending-admin-approval",
+    publishing: "website-enabled-admin-approval-required-video-disabled",
     checkedAt: new Date().toISOString()
   });
 }
