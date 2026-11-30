@@ -142,7 +142,7 @@ Departments:
       provider = "gemini";
       const { generateGeminiText } = await import("../../lib/gemini.js");
       const fallback = await generateGeminiText(
-        system + "\\n\\nDraft input:\\n" + JSON.stringify({ topic: topic.trim(), language, sources: cleanSources }),
+        system + "\n\nDraft input:\n" + JSON.stringify({ topic: topic.trim(), language, sources: cleanSources }),
         { maxOutputTokens: 3000, responseMimeType: "application/json" }
       );
       raw = fallback.text;
