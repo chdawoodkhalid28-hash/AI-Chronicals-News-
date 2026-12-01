@@ -1,7 +1,7 @@
 import { del, get, list, put } from "@vercel/blob";
 import { timingSafeEqual } from "node:crypto";
 import { handleNewsRequest } from "../../lib/news-handler.js";
-import { ALLOWED_DECISIONS, canCreateRecord, isValidId, sanitizeItem, validateItem } from "./queue-core.js";
+import { ALLOWED_DECISIONS, canCreateRecord, isValidId, sanitizeItem, validateItem } from "../../lib/queue-core.js";
 
 const PREFIX = "approval-queue/";
 const MAX_RECORDS = 20;
