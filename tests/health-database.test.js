@@ -105,3 +105,13 @@ test("public news feed stays empty and does not query the database while publish
   assert.equal(calls, 0);
   assert.equal(res.headers["Cache-Control"], "no-store");
 });
+
+
+test("health status reports website publishing as paused unless explicitly enabled", async () => {
+  const res = responseRecorder();
+  await handler({ method: "GET", query: {}, headers: {} }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.websitePublishingEnabled, false);
+  assert.equal(res.body.publishing, "website-publishing-paused-video-disabled");
+});
