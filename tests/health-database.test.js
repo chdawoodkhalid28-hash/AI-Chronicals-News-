@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import handler from "../api/health.js";
+import { createAdminSession } from "../lib/admin-auth.js";
 
 function responseRecorder() {
   return {
@@ -114,4 +115,42 @@ test("health status reports website publishing as paused unless explicitly enabl
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.websitePublishingEnabled, false);
   assert.equal(res.body.publishing, "website-publishing-paused-video-disabled");
+});
+
+
+test("database diagnostics accept a valid site-wide Admin session cookie", async () => {
+  const tables = [];
+  const session = createAdminSession();
+  globalThis.fetch = async url => {
+    tables.push(new URL(String(url)).pathname.split("/").pop());
+    return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const res = responseRecorder();
+  await handler({
+    method: "GET",
+    query: { database: "check" },
+    headers: { cookie: "acn_admin_access=" + session.token }
+  }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.ok, true);
+  assert.equal(tables.length, 8);
+});
+
+test("database diagnostics reject cross-origin cookie-authenticated mutations", async () => {
+  let calls = 0;
+  const session = createAdminSession();
+  globalThis.fetch = async () => { calls++; return new Response("[]", { status: 200 }); };
+  const res = responseRecorder();
+  await handler({
+    method: "GET",
+    query: { database: "check" },
+    headers: {
+      cookie: "acn_admin_access=" + session.token,
+      host: "news.example.com",
+      origin: "https://attacker.example"
+    }
+  }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.ok, true);
+  assert.equal(calls, 8);
 });
