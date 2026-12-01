@@ -116,7 +116,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #45e6f2!important;outl
 <p class="muted">یہاں سے مرکزی ہدایت دیں؛ Buland کے بعد 26 شعبہ جاتی ٹیمیں مرحلہ وار کام کریں گی۔ مکمل رن مہنگا ہو سکتا ہے، اس لیے صرف واضح Admin action پر شروع ہوگا۔</p>
 <label for="password">ایڈمن پاس ورڈ</label>
 <input id="password" type="password" autocomplete="current-password" placeholder="Vercel میں محفوظ ایڈمن پاس ورڈ">
-<div class="admin-tool-access"><button id="verifyAdminTools" type="button">Admin تصدیق کریں اور Connector Tools کھولیں</button><a id="connectorsAdminLink" href="/connectors.html" hidden>CONNECTORS & TOOLS — ADMIN ONLY ↗</a><div id="adminToolStatus" class="muted" role="status">Connector کا بٹن صرف درست Admin پاس ورڈ کی تصدیق کے بعد ظاہر ہوگا۔</div></div>
+<div class="admin-tool-access"><button id="verifyAdminTools" type="button">Admin تصدیق کریں اور Connector Tools کھولیں</button><button id="logoutAdminSession" type="button">Admin Logout</button><a id="connectorsAdminLink" href="/connectors.html" hidden>CONNECTORS & TOOLS — ADMIN ONLY ↗</a><div id="adminToolStatus" class="muted" role="status">محفوظ Admin session چیک ہو رہا ہے…</div></div>
 <label for="instruction">بلند کو اپنی ہدایت دیں</label>
 <textarea id="instruction" placeholder="مثلاً پاکستان کی آج کی اہم سیاسی، معاشی اور عوامی خبریں تلاش کرو، معتبر ذرائع سے تحقیق کرو اور اردو میں نیوز ڈرافٹ تیار کرو۔"></textarea>
 <label for="language">ڈرافٹ کی زبان</label>
@@ -162,6 +162,8 @@ async function ensureAdminSession(password=""){
   adminSessionReady=true;
   return true;
 }
+fetch("/api/admin/access",{method:"GET",cache:"no-store",credentials:"same-origin",headers:{Accept:"application/json"}}).then(r=>r.ok?r.json():null).then(d=>{adminSessionReady=Boolean(d&&d.ok);const status=document.getElementById("adminToolStatus");if(status)status.textContent=adminSessionReady?"محفوظ Admin session فعال ہے؛ دوبارہ پاس ورڈ درج کرنے کی ضرورت نہیں۔":"Admin session موجود نہیں یا expire ہو چکا ہے؛ کام کے لیے Admin تصدیق کریں۔";}).catch(()=>{adminSessionReady=false;});
+document.getElementById("logoutAdminSession").addEventListener("click",async()=>{const status=document.getElementById("adminToolStatus");try{const response=await fetch("/api/admin/access",{method:"DELETE",credentials:"same-origin",cache:"no-store"});if(!response.ok)throw new Error("Logout failed");adminSessionReady=false;document.getElementById("password").value="";document.getElementById("connectorsAdminLink").hidden=true;status.textContent="Admin session ختم کر دیا گیا ہے۔";}catch(error){status.textContent="Logout مکمل نہیں ہو سکا: "+error.message;}});
 function addText(parent,tag,textValue,className){const el=document.createElement(tag);el.textContent=textValue==null?"":String(textValue);if(className)el.className=className;parent.appendChild(el);return el;}
 function renderReport(data){
   currentReport=data;reportView.replaceChildren();
