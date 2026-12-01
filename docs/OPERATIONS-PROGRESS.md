@@ -199,3 +199,39 @@ Working branch: `ai-newsroom-foundation`
 - The source branch-head commit `2b0893d3d9901b7bb179f5874deecee074870534` passed the Vercel Git commit status check and its Preview deployment reached READY: `https://ai-chronicals-news-hawfgqqwu-chdawoodkhalid28-5713.vercel.app`.
 - Production alias promotion is not yet confirmed; the last verified Production record still points to the earlier commit. Confirm the Git-triggered Production deployment before claiming the public site has updated.
 - Publishing remains disabled; every story remains pending explicit Admin approval.
+
+
+## 2026-12-01 — Secure Admin sessions and editorial write-failure protection
+
+Working branch: `fix/production-compatible-news-publishing`
+Latest verified commit: `d10ef229bd306a47c26e5891114511d6ecfea98b`
+Pull request: #18 (open, not merged).
+
+### Implemented
+- Added a shared 30-minute HMAC-signed Admin session with a site-wide HttpOnly, Secure, SameSite=Strict cookie and explicit logout.
+- Admin dashboard checks the cookie session after page reload; raw Admin passwords are not persisted in browser storage.
+- Protected Admin endpoints use the shared session verifier while retaining legacy Bearer authentication compatibility.
+- Cookie-authenticated mutations require same-origin Origin/Host validation.
+- Read-only database diagnostics now accept the same signed Admin session cookie.
+- Article create, edit, editorial status changes and approval paths include compare-and-set checks or best-effort compensating rollback when a subsequent source/audit write fails.
+- Article edit rollback snapshots existing sources and attempts to restore prior article fields and sources on failure.
+
+### Verified
+- Latest Newsroom regression workflow: 85 tests total, 82 passed, 0 failed, 3 skipped. The skipped tests are Blob-dependent queue tests.
+- Backend source checks: success.
+- Vercel Preview for latest commit: READY — `https://ai-chronicals-news-874m7ak36-chdawoodkhalid28-5713.vercel.app`.
+- Preview Admin and News Management pages return HTTP 200.
+- Preview health returns HTTP 200 and reports website publication disabled.
+- Public news feed returns an empty item list with `publication: PAUSED`.
+- Unauthenticated Admin session and database diagnostics return HTTP 401.
+- No authenticated browser login or live positive-path queue/database operation is claimed from these unauthenticated checks.
+
+### Remaining blockers / safety
+- Database write compensation is **not a true PostgreSQL transaction**. A secured SQL RPC transaction must not be authored until the authoritative schema, constraints, foreign keys, RLS policies and function privileges are confirmed.
+- The repository currently contains only migration `003_enable_admin_approved_website_publishing.sql`; no baseline schema migrations are present in the repository.
+- Authenticated live checks for all eight tables remain pending: `news_articles`, `news_sources`, `news_verification_checks`, `editorial_events`, `department_outputs`, `media_assets`, `approval_queue`, `department_knowledge`.
+- Three Blob-dependent tests remain skipped in GitHub Actions; authenticated queue GET/POST/PATCH/DELETE still requires owner-side acceptance in the browser.
+- Admin login must be confirmed by the owner in a real browser, including refresh and logout.
+- Do not merge PR #18 or deploy Production without explicit owner release approval.
+- News publication remains paused; video publishing remains disabled. No real news was published by this work.
+
