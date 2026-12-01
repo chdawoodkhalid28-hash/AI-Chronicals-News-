@@ -20,6 +20,7 @@ test.beforeEach(() => {
   process.env.ADMIN_PASSWORD = "diagnostics-test-password";
   process.env.SUPABASE_URL = "https://diagnostics-test.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY1 = "server-only-test-key";
+  process.env.NEWS_PUBLISHING_ENABLED = "false";
 });
 
 test.afterEach(() => {
@@ -89,4 +90,18 @@ test("database diagnostics report unavailable tables without exposing database e
   const failed = res.body.checks.find(item => item.table === "department_knowledge");
   assert.deepEqual(failed, { table: "department_knowledge", ok: false, statusCode: 404 });
   assert.equal(JSON.stringify(res.body).includes("sensitive database detail"), false);
+});
+
+
+test("public news feed stays empty and does not query the database while publishing is frozen", async () => {
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error("database must not be queried while publication is paused"); };
+  const res = responseRecorder();
+  await handler({ method: "GET", query: { news: "published" }, headers: {} }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.items, []);
+  assert.equal(res.body.publication, "PAUSED");
+  assert.equal(calls, 0);
+  assert.equal(res.headers["Cache-Control"], "no-store");
 });
