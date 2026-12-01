@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { isAdminRequest } from "../../lib/admin-auth.js";
 
 const DEPARTMENTS = {
   newsroom: "Newsroom / Editor-in-Chief",
@@ -28,12 +28,6 @@ const DEPARTMENTS = {
   ethics_standards_desk: "Ethics & Standards",
   security_privacy_desk: "Security & Privacy"
 };
-
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
-  const left = Buffer.from(a), right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
 
 async function openAIChatPrimary(body) {
   let lastError;
@@ -166,9 +160,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, expected)) return res.status(401).json({ error: "Admin authentication failed" });
+  if (!isAdminRequest(req)) return res.status(401).json({ error: "Admin authentication failed" });
   const body = req.body || {};
   const department = body.department;
   const title = DEPARTMENTS[department];
