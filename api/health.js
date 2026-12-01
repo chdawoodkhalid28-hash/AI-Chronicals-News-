@@ -105,7 +105,10 @@ export default async function handler(req, res) {
       approvalQueuePersistence: process.env.BLOB_READ_WRITE_TOKEN ? "private-vercel-blob-configured-unverified" : "browser-local-only",
       approvalQueueStorageConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN)
     },
-    publishing: "website-enabled-admin-approval-required-video-disabled",
+    websitePublishingEnabled: process.env.NEWS_PUBLISHING_ENABLED === "true",
+    publishing: process.env.NEWS_PUBLISHING_ENABLED === "true"
+      ? "website-enabled-admin-approval-required-video-disabled"
+      : "website-publishing-paused-video-disabled",
     checkedAt: new Date().toISOString()
   });
 }
