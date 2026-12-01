@@ -59,7 +59,7 @@ function articleInput(overrides = {}) {
   };
 }
 
-test.beforeEach(setDatabaseConfig);
+test.beforeEach(() => { setDatabaseConfig(); process.env.NEWS_PUBLISHING_ENABLED = "false"; });
 test.afterEach(() => {
   process.env = { ...originalEnv };
   globalThis.fetch = originalFetch;
@@ -165,6 +165,7 @@ test("PATCH refuses verification without two independent publishers or one offic
 });
 
 test("PATCH automatically publishes a verified article when admin approves it", async () => {
+  process.env.NEWS_PUBLISHING_ENABLED = "true";
   const calls = mockDatabase(({ table, method, body }) => {
     if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "verified", publication_status: "disabled" }];
     if (table === "news_sources") return [
@@ -256,4 +257,23 @@ test("DELETE removes only an existing article after explicit confirmation", asyn
   assert.equal(res.body.deletedId, ARTICLE_ID);
   assert.equal(res.body.publication, "NOT_PUBLISHED");
   assert.deepEqual(sequence, ["GET", "DELETE"]);
+});
+
+test("PATCH blocks admin approval while publication is frozen", async () => {
+  process.env.NEWS_PUBLISHING_ENABLED = "false";
+  let writes = 0;
+  mockDatabase(({ table, method }) => {
+    if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "verified" }];
+    if (table === "news_sources") return [
+      { source_url: "https://one.example/story" },
+      { source_url: "https://two.example/story" }
+    ];
+    if (method === "PATCH" || method === "POST") writes++;
+    return [];
+  });
+  const res = responseRecorder();
+  await handleNewsRequest({ method: "PATCH", body: { id: ARTICLE_ID, editorialStatus: "approved_not_published" } }, res);
+  assert.equal(res.statusCode, 423);
+  assert.equal(res.body.publication, "NOT_PUBLISHED");
+  assert.equal(writes, 0);
 });
