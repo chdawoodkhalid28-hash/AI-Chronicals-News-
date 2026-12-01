@@ -343,3 +343,31 @@ test("PATCH reverts publication if editorial approval audit insertion fails", as
   assert.equal(rollback.body.editorial_status, "verified");
   assert.equal(rollback.body.verification_notes, "prior notes");
 });
+
+
+test("PATCH restores editorial status when its audit event cannot be stored", async () => {
+  const calls = mockDatabase(({ table, method, body }) => {
+    if (table === "news_articles" && method === "GET") {
+      return [{ id: ARTICLE_ID, editorial_status: "pending_verification", publication_status: "disabled", verification_notes: "old note" }];
+    }
+    if (table === "news_sources" && method === "GET") return [
+      { publisher: "one.example", is_official: false, source_url: "https://one.example/story" },
+      { publisher: "two.example", is_official: false, source_url: "https://two.example/story" }
+    ];
+    if (table === "news_articles" && method === "PATCH" && body.editorial_status === "verified") {
+      return [{ id: ARTICLE_ID, ...body }];
+    }
+    if (table === "editorial_events" && method === "POST") return { status: 500, data: { message: "synthetic audit failure" } };
+    return [];
+  });
+  const res = responseRecorder();
+
+  await handleNewsRequest({ method: "PATCH", body: { id: ARTICLE_ID, editorialStatus: "verified", note: "Verified test" } }, res);
+
+  assert.equal(res.statusCode, 502);
+  assert.equal(res.body.publication, "NOT_PUBLISHED");
+  const rollback = calls.find(call => call.table === "news_articles" && call.method === "PATCH" && call.body.editorial_status === "pending_verification");
+  assert.ok(rollback);
+  assert.equal(rollback.query.get("editorial_status"), "eq.verified");
+  assert.equal(rollback.body.verification_notes, "old note");
+});
