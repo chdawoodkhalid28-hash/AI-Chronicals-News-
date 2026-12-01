@@ -122,8 +122,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   } catch (error) {
     const status = Number.isInteger(error.statusCode) ? error.statusCode : 500;
+    console.error("approval queue error", { status, message: error.message });
+    // Only 503 configuration messages are safe to show; other messages can echo database internals.
     return res.status(status).json({
-      error: status === 500 ? "Approval queue operation failed" : error.message
+      error: status === 503 ? error.message : "Approval queue operation failed"
     });
   }
 }

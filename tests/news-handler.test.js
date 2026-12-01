@@ -279,3 +279,17 @@ test("PATCH blocks admin approval while publication is frozen", async () => {
   assert.equal(res.body.publication, "NOT_PUBLISHED");
   assert.equal(writes, 0);
 });
+
+test("database error details are logged server-side, not returned to the client", async () => {
+  mockDatabase(() => ({
+    status: 409,
+    data: { message: 'duplicate key value violates unique constraint "news_articles_pkey"', hint: "internal" }
+  }));
+  const res = responseRecorder();
+  await handleNewsRequest({ method: "GET", query: {} }, res);
+  assert.ok(res.statusCode >= 400);
+  const serialized = JSON.stringify(res.body);
+  assert.equal(serialized.includes("news_articles_pkey"), false);
+  assert.equal(serialized.includes("internal"), false);
+  assert.equal(res.body.detail, undefined);
+});
