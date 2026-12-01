@@ -293,3 +293,53 @@ test("database error details are logged server-side, not returned to the client"
   assert.equal(serialized.includes("internal"), false);
   assert.equal(res.body.detail, undefined);
 });
+
+
+test("POST compensates article and source writes when editorial audit insertion fails", async () => {
+  const calls = mockDatabase(({ table, method, body }) => {
+    if (table === "news_articles" && method === "POST") return { data: [{ id: ARTICLE_ID, ...body }] };
+    if (table === "editorial_events" && method === "POST") return { status: 500, data: { message: "synthetic audit failure" } };
+    return { data: [] };
+  });
+  const res = responseRecorder();
+
+  await handleNewsRequest({ method: "POST", body: { article: articleInput() } }, res);
+
+  assert.equal(res.statusCode, 502);
+  assert.equal(res.body.publication, "NOT_PUBLISHED");
+  assert.deepEqual(calls.map(call => [call.table, call.method]), [
+    ["news_articles", "POST"],
+    ["news_sources", "POST"],
+    ["editorial_events", "POST"],
+    ["news_sources", "DELETE"],
+    ["news_articles", "DELETE"]
+  ]);
+});
+
+test("PATCH reverts publication if editorial approval audit insertion fails", async () => {
+  process.env.NEWS_PUBLISHING_ENABLED = "true";
+  const calls = mockDatabase(({ table, method, body }) => {
+    if (table === "news_articles" && method === "GET") {
+      return [{ id: ARTICLE_ID, editorial_status: "verified", publication_status: "disabled", verification_notes: "prior notes" }];
+    }
+    if (table === "news_sources" && method === "GET") return [
+      { publisher: "one.example", is_official: false, source_url: "https://one.example/story" },
+      { publisher: "two.example", is_official: false, source_url: "https://two.example/story" }
+    ];
+    if (table === "news_articles" && method === "PATCH" && body.publication_status === "published") {
+      return [{ id: ARTICLE_ID, ...body }];
+    }
+    if (table === "editorial_events" && method === "POST") return { status: 500, data: { message: "synthetic audit failure" } };
+    return [];
+  });
+  const res = responseRecorder();
+
+  await handleNewsRequest({ method: "PATCH", body: { id: ARTICLE_ID, editorialStatus: "approved_not_published", note: "Approval test" } }, res);
+
+  assert.equal(res.statusCode, 502);
+  assert.equal(res.body.publication, "NOT_PUBLISHED");
+  const rollback = calls.find(call => call.table === "news_articles" && call.method === "PATCH" && call.body.publication_status === "disabled");
+  assert.ok(rollback);
+  assert.equal(rollback.body.editorial_status, "verified");
+  assert.equal(rollback.body.verification_notes, "prior notes");
+});
