@@ -136,21 +136,17 @@ test("database diagnostics accept a valid site-wide Admin session cookie", async
   assert.equal(tables.length, 8);
 });
 
-test("database diagnostics reject cross-origin cookie-authenticated mutations", async () => {
+test("database diagnostics reject tampered Admin session cookies without querying Supabase", async () => {
   let calls = 0;
   const session = createAdminSession();
+  const tampered = session.token.slice(0, -1) + (session.token.endsWith("a") ? "b" : "a");
   globalThis.fetch = async () => { calls++; return new Response("[]", { status: 200 }); };
   const res = responseRecorder();
   await handler({
     method: "GET",
     query: { database: "check" },
-    headers: {
-      cookie: "acn_admin_access=" + session.token,
-      host: "news.example.com",
-      origin: "https://attacker.example"
-    }
+    headers: { cookie: "acn_admin_access=" + tampered }
   }, res);
-  assert.equal(res.statusCode, 200);
-  assert.equal(res.body.ok, true);
-  assert.equal(calls, 8);
+  assert.equal(res.statusCode, 401);
+  assert.equal(calls, 0);
 });
