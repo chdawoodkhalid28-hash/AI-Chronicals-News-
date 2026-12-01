@@ -1,11 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
-
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
+import { isAdminRequest } from "../../lib/admin-auth.js";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -14,11 +7,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, expected)) {
-    return res.status(401).json({ error: "Admin authentication failed" });
-  }
+  if (!isAdminRequest(req)) return res.status(401).json({ error: "Admin authentication failed" });
 
   if (!process.env.OPENAI_API_KEY) {
     return res.status(503).json({ error: "OPENAI_API_KEY is not configured for this deployment" });
