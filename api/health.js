@@ -46,6 +46,15 @@ export default async function handler(req, res) {
   }
 
   if (req.query?.news === "published") {
+    if (process.env.NEWS_PUBLISHING_ENABLED !== "true") {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(200).json({
+        ok: true,
+        items: [],
+        publication: "PAUSED",
+        note: "Website news publication is paused by configuration."
+      });
+    }
     try {
       const query = new URLSearchParams({
         select: "id,headline,summary,body,language,category,assigned_desk,created_at,updated_at",
