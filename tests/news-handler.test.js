@@ -188,6 +188,7 @@ test("PATCH automatically publishes a verified article when admin approves it", 
 });
 
 test("PATCH refuses stale approval if another editor changed the article concurrently", async () => {
+  process.env.NEWS_PUBLISHING_ENABLED = "true";
   const calls = mockDatabase(({ table, method }) => {
     if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "verified" }];
     if (table === "news_sources") return [
@@ -207,6 +208,7 @@ test("PATCH refuses stale approval if another editor changed the article concurr
 });
 
 test("PATCH rejects admin approval and auto-publication if source evidence is insufficient", async () => {
+  process.env.NEWS_PUBLISHING_ENABLED = "true";
   let writes = 0;
   mockDatabase(({ table, method }) => {
     if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "verified" }];
