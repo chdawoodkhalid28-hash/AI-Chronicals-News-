@@ -1,17 +1,10 @@
 import { del, get, list, put } from "@vercel/blob";
-import { timingSafeEqual } from "node:crypto";
 import { handleNewsRequest } from "../../lib/news-handler.js";
+import { isAdminRequest } from "../../lib/admin-auth.js";
 import { ALLOWED_DECISIONS, canCreateRecord, isValidId, sanitizeItem, validateItem } from "../../lib/queue-core.js";
 
 const PREFIX = "approval-queue/";
 const MAX_RECORDS = 20;
-
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
 
 function recordPath(id) {
   return PREFIX + id + ".json";
@@ -60,14 +53,13 @@ async function readAllRecords() {
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  res.setHeader("Vary", "Authorization");
+  res.setHeader("Vary", "Cookie, Authorization");
   res.setHeader("X-Content-Type-Options", "nosniff");
 
-  const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, expected)) {
-    return res.status(expected ? 401 : 503).json({
-      error: expected ? "Admin authentication failed" : "Admin password is not configured"
+  if (!isAdminRequest(req)) {
+    const configured = Boolean(process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD);
+    return res.status(configured ? 401 : 503).json({
+      error: configured ? "Admin authentication failed" : "Admin password is not configured"
     });
   }
   if (req.query && req.query.resource === "news") return handleNewsRequest(req, res);
