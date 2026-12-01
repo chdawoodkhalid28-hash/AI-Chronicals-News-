@@ -1,5 +1,5 @@
-import { timingSafeEqual } from "node:crypto";
 import { supabaseRequest } from "../lib/supabase-rest.js";
+import { isAdminRequest } from "../lib/admin-auth.js";
 
 const DATABASE_TABLES = [
   "news_articles", "news_sources", "news_verification_checks",
@@ -7,12 +7,6 @@ const DATABASE_TABLES = [
   "approval_queue", "department_knowledge"
 ];
 
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -22,9 +16,7 @@ export default async function handler(req, res) {
   }
 
   if (req.query?.database === "check") {
-    const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-    const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-    if (!safeEqual(supplied, expected)) {
+    if (!isAdminRequest(req)) {
       return res.status(401).json({ ok: false, error: "Admin authentication failed" });
     }
     const checks = await Promise.all(DATABASE_TABLES.map(async table => {
