@@ -371,3 +371,35 @@ test("PATCH restores editorial status when its audit event cannot be stored", as
   assert.equal(rollback.query.get("editorial_status"), "eq.verified");
   assert.equal(rollback.body.verification_notes, "old note");
 });
+
+
+test("PATCH restores the previous article and source records when an edit audit write fails", async () => {
+  const previousSources = [
+    { id: "old-source-1", article_id: ARTICLE_ID, source_url: "https://old-one.example/story", source_title: "Old one", publisher: "old-one.example", source_type: "independent", is_official: false },
+    { id: "old-source-2", article_id: ARTICLE_ID, source_url: "https://old-two.example/story", source_title: "Old two", publisher: "old-two.example", source_type: "independent", is_official: false }
+  ];
+  const calls = mockDatabase(({ table, method, body }) => {
+    if (table === "news_articles" && method === "GET") {
+      return [{ id: ARTICLE_ID, headline: "Previous valid headline", summary: "Previous summary", body: "Previous article body", language: "en", category: "Technology", assigned_desk: "technology_ai_desk", editorial_status: "verified", publication_status: "disabled", verification_notes: "Previous verification" }];
+    }
+    if (table === "news_sources" && method === "GET") return previousSources;
+    if (table === "news_articles" && method === "PATCH") return [{ id: ARTICLE_ID, ...body }];
+    if (table === "editorial_events" && method === "POST") return { status: 500, data: { message: "synthetic edit audit failure" } };
+    return { data: [] };
+  });
+  const res = responseRecorder();
+
+  await handleNewsRequest({ method: "PATCH", body: { id: ARTICLE_ID, article: articleInput({ headline: "Changed headline for regression test" }) } }, res);
+
+  assert.equal(res.statusCode, 502);
+  assert.equal(res.body.publication, "NOT_PUBLISHED");
+  const sourceWrites = calls.filter(call => call.table === "news_sources" && call.method === "POST");
+  assert.equal(sourceWrites.length, 2);
+  assert.deepEqual(sourceWrites[0].body.map(source => source.publisher), ["one.example", "two.example"]);
+  assert.deepEqual(sourceWrites[1].body.map(source => source.publisher), ["old-one.example", "old-two.example"]);
+  const articleRollback = calls.find(call => call.table === "news_articles" && call.method === "PATCH" && call.body.headline === "Previous valid headline");
+  assert.ok(articleRollback);
+  assert.equal(articleRollback.body.editorial_status, "verified");
+  assert.equal(articleRollback.body.verification_notes, "Previous verification");
+  assert.equal(articleRollback.body.publication_status, "disabled");
+});
