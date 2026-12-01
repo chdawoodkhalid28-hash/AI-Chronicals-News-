@@ -137,9 +137,10 @@ export default async function handler(req, res) {
     try {
       result = await researchWithGemini(instruction, language);
     } catch (error) {
+      console.error("buland research error", error.message);
       return res.status(error.status || 502).json({
         error: "Buland research providers unavailable",
-        detail: error.message,
+        detail: "Research providers did not respond",
         openAI: openAIError ? "failed; Gemini fallback attempted" : "not configured",
         fallbackProvider: "gemini"
       });

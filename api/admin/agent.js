@@ -434,7 +434,7 @@ export default async function handler(req, res) {
       })
     });
     const data = await response.json();
-    if (!response.ok) return res.status(502).json({ error: "AI director request failed", detail: data.error && data.error.message ? data.error.message : "Upstream error" });
+    if (!response.ok) { console.error("agent upstream error", data.error && data.error.message); return res.status(502).json({ error: "AI director request failed", detail: "Upstream error" }); }
     const raw = data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : null;
     if (!raw) return res.status(502).json({ error: "AI director returned empty output" });
     const result = JSON.parse(raw);
@@ -442,6 +442,6 @@ export default async function handler(req, res) {
     result.directorTitle = role.title;
     return res.status(200).json({ ok: true, department, directorTitle: role.title, result });
   } catch (error) {
-    return res.status(500).json({ error: "Director execution failed", detail: error.message });
+    console.error("agent execution error", error.message); return res.status(500).json({ error: "Director execution failed" });
   }
 }

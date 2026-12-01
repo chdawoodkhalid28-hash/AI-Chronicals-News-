@@ -351,9 +351,10 @@ export default async function handler(req, res) {
       result
     });
   } catch (error) {
+    console.error("department-team error", error.message);
     return res.status(error.status || 500).json({
       error: "Department team execution failed",
-      detail: error.message
+      detail: "Department team is unavailable right now"
     });
   }
 }

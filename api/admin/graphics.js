@@ -33,7 +33,7 @@ export default async function handler(req, res) {
   try {
     route = await resolveTemplate(director, storyBeat);
   } catch (error) {
-    return res.status(500).json({ error: "TemplateFlyer routing configuration could not be loaded", detail: error.message });
+    console.error("routing config error", error.message); return res.status(500).json({ error: "TemplateFlyer routing configuration could not be loaded" });
   }
   if (route.status !== "ROUTED" || !route.template) {
     return res.status(422).json({
@@ -84,7 +84,7 @@ export default async function handler(req, res) {
   } catch (error) {
     return res.status(error.status || 502).json({
       error: "Graphics generation failed",
-      detail: error.message
+      detail: "Image generation is unavailable right now"
     });
   }
 }

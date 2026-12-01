@@ -129,7 +129,7 @@ Departments:
     });
     const data = await response.json();
     if (!response.ok) {
-      return res.status(502).json({ error: "AI draft service returned an error", detail: data.error?.message || "Upstream request failed" });
+      console.error("draft upstream error", data.error?.message); return res.status(502).json({ error: "AI draft service returned an error", detail: "Upstream request failed" });
     }
     const raw = data.choices?.[0]?.message?.content;
     if (!raw) return res.status(502).json({ error: "AI draft service returned an empty response" });
@@ -137,6 +137,6 @@ Departments:
     parsed.editorialStatus = "PENDING_ADMIN_APPROVAL";
     return res.status(200).json({ ok: true, draft: parsed });
   } catch (error) {
-    return res.status(500).json({ error: "Draft generation failed", detail: error.message });
+    console.error("draft generation error", error.message); return res.status(500).json({ error: "Draft generation failed" });
   }
 }
