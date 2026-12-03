@@ -97,6 +97,7 @@ const $=id=>document.getElementById(id);
 let adminAuthenticated=false;
 let editingId="";
 let currentArticles=[];
+let previewObjectUrl="";
 const statuses=[
  ["pending_verification","تصدیق زیرِ انتظار"],
  ["verified","تصدیق کریں — ویب سائٹ پر خودکار اشاعت"],
@@ -195,9 +196,9 @@ function renderMedia(items){
 async function loadMedia(){const data=await mediaApi("GET");renderMedia(data.items||[]);}
 $("mediaFile").addEventListener("change",()=>{
  const file=$("mediaFile").files?.[0];const preview=$("mediaPreview");
- if(!file){preview.hidden=true;return;}
+ if(!file){if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl="";preview.hidden=true;return;}
  if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>2.5*1024*1024){preview.hidden=false;preview.textContent="JPEG, PNG, WebP یا GIF منتخب کریں؛ فائل 2.5 MB سے بڑی نہ ہو۔";$("mediaFile").value="";return;}
- preview.hidden=false;preview.replaceChildren();const image=document.createElement("img");image.src=URL.createObjectURL(file);image.alt="Upload preview";image.style.maxWidth="100%";image.style.maxHeight="180px";preview.appendChild(image);
+ if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=URL.createObjectURL(file);preview.hidden=false;preview.replaceChildren();const image=document.createElement("img");image.src=previewObjectUrl;image.alt="Upload preview";image.style.maxWidth="100%";image.style.maxHeight="180px";preview.appendChild(image);
 });
 $("uploadMedia").addEventListener("click",async()=>{
  const file=$("mediaFile").files?.[0];const altText=$("mediaAlt").value.trim();
@@ -207,7 +208,7 @@ $("uploadMedia").addEventListener("click",async()=>{
   const bytes=new Uint8Array(await file.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
   const fileBase64=btoa(binary);
   await mediaApi("POST",{fileBase64,contentType:file.type,altText,rightsStatus:$("mediaRights").value,sourceUrl:$("mediaSource").value.trim(),articleId:$("mediaArticle").value||null});
-  $("mediaStatus").textContent="تصویر private storage اور media_assets میں محفوظ ہوگئی۔";$("mediaFile").value="";$("mediaAlt").value="";$("mediaSource").value="";$("mediaPreview").hidden=true;await loadMedia();
+  $("mediaStatus").textContent="تصویر private storage اور media_assets میں محفوظ ہوگئی۔";$("mediaFile").value="";$("mediaAlt").value="";$("mediaSource").value="";if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl="";$("mediaPreview").hidden=true;await loadMedia();
  }catch(e){$("mediaStatus").textContent=e.message;}
  finally{$("uploadMedia").disabled=!adminAuthenticated;}
 });
