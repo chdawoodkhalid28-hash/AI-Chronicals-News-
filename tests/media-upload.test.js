@@ -104,6 +104,8 @@ test("verification alone cannot publish news; final approval is a separate actio
   assert.match(ui, /Verified — Final YES\/NO کا انتظار/);
   assert.match(ui, /YES — Final Approval اور Publish/);
   assert.match(ui, /NO — نظرثانی درکار/);
+  assert.match(ui, /Buland verification اور QA مکمل کرے گا/);
+  assert.doesNotMatch(ui, /تصدیق مکمل کرے گا.*خودکار شائع ہوگی/);
 });
 
 test("private Blob SDK dependency is pinned to a release supporting private stores", async () => {
