@@ -115,7 +115,6 @@ function render(items){
    const buttonLabel=retryVerify?"تصدیق دوبارہ کریں / شائع کریں":label;
    const b=node("button",buttonLabel);b.type="button";b.disabled=value===item.editorial_status&&!retryVerify;b.addEventListener("click",async()=>{
     if(value==="verified"&&!confirm("آپ اس خبر کی تصدیق مکمل کر رہے ہیں۔ دو آزاد ذرائع یا ایک allowlisted سرکاری ذریعہ لازم ہے۔ Publishing enabled ہونے پر تصدیق ہوتے ہی خبر ویب سائٹ پر خودکار شائع ہوگی؛ ویڈیو شائع نہیں ہوگی۔ جاری رکھیں؟"))return;
-    if(value==="approved_not_published"&&!confirm("یہ legacy approval flow ہے؛ تصدیق شدہ خبر ویب سائٹ پر خودکار شائع ہوگی۔ ویڈیو شائع نہیں ہوگی۔ جاری رکھیں؟"))return;
     b.disabled=true;
     try{await api("PATCH",{id:item.id,editorialStatus:value,note:"Admin decision via News Management"});await load();}
     catch(e){alert(e.message);b.disabled=false;}
