@@ -164,6 +164,34 @@ test("PATCH refuses verification without two independent publishers or one offic
   assert.equal(calls.some(call => call.method === "PATCH"), false);
 });
 
+test("PATCH automatically publishes a verified article immediately after source checks", async () => {
+  const calls = mockDatabase(({ table, method, body }) => {
+    if (table === "news_articles" && method === "GET") {
+      return [{ id: ARTICLE_ID, editorial_status: "pending_verification", publication_status: "disabled" }];
+    }
+    if (table === "news_sources") return [
+      { source_url: "https://one.example/story" },
+      { source_url: "https://two.example/story" }
+    ];
+    if (table === "news_articles" && method === "PATCH") {
+      assert.equal(body.editorial_status, "verified");
+      assert.equal(body.publication_status, "published");
+      return [{ id: ARTICLE_ID, ...body }];
+    }
+    return [];
+  });
+  const res = responseRecorder();
+  await handleNewsRequest({
+    method: "PATCH",
+    body: { id: ARTICLE_ID, editorialStatus: "verified", note: "Admin verified two independent sources" }
+  }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.publication, "PUBLISHED");
+  assert.equal(res.body.item.editorial_status, "verified");
+  assert.equal(res.body.item.publication_status, "published");
+  assert.equal(calls.some(call => call.table === "editorial_events" && call.method === "POST" && call.body.new_status === "published"), true);
+});
+
 test("PATCH automatically publishes a verified article when admin approves it", async () => {
   const calls = mockDatabase(({ table, method, body }) => {
     if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "verified", publication_status: "disabled" }];
