@@ -70,14 +70,14 @@ The five specialist roles are separate model invocations coordinated by the depa
 - A full run can consume substantial model API usage because it performs central research plus 26 department search and package workflows. Department runs are throttled in batches of two, with a short pause between batches; transient upstream failures receive one retry and requests have a timeout. These safeguards reduce but do not eliminate rate-limit failures.
 - The legacy public Blob store is not used for draft persistence.
 - Source URLs may be omitted when initially saving an unpublished draft. Such records are displayed as `Draft — Sources Pending`; source requirements remain enforced before verification (two distinct publisher hosts or one source whose hostname matches the server-side `OFFICIAL_SOURCE_DOMAINS` allowlist; client-supplied official flags are ignored). Editing an article resets it to `pending_verification`.
-- `approved_not_published` is an editorial state only. Publication status is forced to `disabled` by the News Management API.
-- No news is automatically published. Do not enable publishing or production deployment without explicit admin approval.
+- Website publication is enabled after an administrator explicitly marks a story `verified`. The API rechecks source evidence (two distinct HTTPS publisher hosts or one server-allowlisted official source), then sets `publication_status=published` in the same request. Draft creation and edits always reset publication to disabled. Video publishing remains disabled.
+- Automatic website publication is enabled only on the administrator's explicit verification action after source checks; AI output alone cannot publish. A separate approval step is not required after verification. Production promotion still requires deployment testing.
 
 ## Graphics and department TemplateFlyers
 - Ten distinct department master flyers: [Open the 10 Department Master TemplateFlyers](/graphics/department-templateflyers.html).
 - Director-to-template routing rules: `graphics/templateflyer-routing.json`.
 - The ten masters are reusable by all 26 director workflows; cross-functional teams inherit the story's assigned beat. Unclear beats are held for Assignment Desk.
-- Preview-only; no automatic publishing. All stories remain pending explicit admin approval.
+- TemplateFlyers remain preview assets; using a template never verifies or publishes a story.
 
 ## Required Vercel environment variables
 - `ADMIN_PASSWORD` (or legacy `ADMINPASSWORD`) — required for authenticated Admin APIs.
@@ -103,7 +103,7 @@ Never put secrets in source files, commits, browser code, logs, or chat messages
 - Public homepage visual system: dark broadcast newsroom theme with HUD styling, cinematic accents, departmental desk overview, and a design-only Breaking News lower-third preview.
 - Admin Graphics & Presentation panel links to the three separate review drafts under `graphics/drafts/`.
 - Review drafts are not production approvals. Verified story copy, image rights, sources and administrator sign-off are required before publication.
-- Development changes are held on `ai-newsroom-foundation`; do not merge or deploy to Production without explicit admin approval.
+- Development changes are held on `ai-newsroom-foundation`. Promote to Production only after the preview release passes application, database, publishing and security checks.
 
 
 ## Free-first AI Chronicals News automation (separate from AI Workforce Enterprise)
