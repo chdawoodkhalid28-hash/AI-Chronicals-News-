@@ -11,7 +11,7 @@ test("News Management separates verification from the final YES or NO publicatio
   assert.match(html, /value==="approved_not_published"/);
   assert.match(html, /FINAL YES:/);
   assert.match(html, /دو آزاد ذرائع یا ایک allowlisted سرکاری ذریعہ/);
-  assert.match(html, /ویڈیو شائع نہیں ہوگی/);
+  assert.match(html, /ویڈیو private رہے گی/);
 });
 
 test("News Management does not present publication as automatic on draft creation or editing", () => {
