@@ -51,7 +51,11 @@ test("News Management exposes image upload, preview, source attribution and arti
   assert.match(html, /id="uploadMedia"/);
   assert.match(html, /id="mediaItems"/);
   assert.match(html, /Alt text اختیاری ہے/);
-  assert.match(html, /AI سے تیار کردہ تصویر upload کر سکتے ہیں/);
+  assert.match(html, /AI سے تیار کردہ تصاویر بھی قابلِ قبول ہیں/);
+  assert.match(html, /video\/mp4,video\/webm/);
+  assert.match(html, /100 MB/);
+  assert.match(html, /@vercel\/blob@2\.9\.0\/client/);
+  assert.match(html, /multipart:true/);
   assert.doesNotMatch(html, /if\(!file\|\|!altText\)/);
   assert.match(html, /Blob cleanup is pending/);
 });
@@ -76,6 +80,9 @@ test("media API enforces private Blob storage, authenticated writes and public r
   assert.match(api, /publication_status !== "published"/);
   assert.match(api, /"licensed", "public_domain", "permission_granted"/);
   assert.match(api, /storageCleanup/);
+  assert.match(api, /item\.media_type !== "image"/);
+  assert.match(api, /video\/mp4/);
+  assert.match(api, /media_url/);
 });
 
 test("private Blob SDK dependency is pinned to a release supporting private stores", async () => {
