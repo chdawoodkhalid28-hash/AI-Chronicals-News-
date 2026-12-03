@@ -209,7 +209,7 @@ export default async function handler(req, res) {
     status: "online",
     mode: "foundation",
     capabilities,
-    publishing: "website-auto-publish-after-admin-verification-video-disabled",
+    publishing: "locked-pending-final-user-approval",
     checkedAt: new Date().toISOString()
   });
 }
