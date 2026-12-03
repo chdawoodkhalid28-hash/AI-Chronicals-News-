@@ -51,7 +51,7 @@ test("News Management exposes image upload, preview, source attribution and arti
   assert.match(html, /id="uploadMedia"/);
   assert.match(html, /id="mediaItems"/);
   assert.match(html, /Alt text اختیاری ہے/);
-  assert.match(html, /AI سے تیار کردہ تصاویر بھی قابلِ قبول ہیں|AI سے تیار کردہ تصویر upload کر سکتے ہیں/);
+  assert.match(html, /AI سے تیار کردہ تصاویر بھی upload ہو سکتی ہیں/);
   assert.match(html, /video\/mp4,video\/webm/);
   assert.match(html, /100 MB/);
   assert.match(html, /@vercel\/blob@2\.9\.0\/client/);
