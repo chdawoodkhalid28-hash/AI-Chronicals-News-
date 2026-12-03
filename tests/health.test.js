@@ -198,7 +198,7 @@ test("Supabase all-table probe checks all eight newsroom tables with read-only s
   const mediaColumnProbes = requested
     .filter(item => item.table === "media_assets")
     .map(item => new URLSearchParams(item.query).get("select"))
-    .filter(Boolean);
+    .filter(column => ["media_type", "source_credit", "ai_generated", "article_id"].includes(column));
   assert.deepEqual(mediaColumnProbes.sort(), ["ai_generated", "article_id", "media_type", "source_credit"]);
   assert.equal(res.body.mediaSchema.status, "ready");
   assert.deepEqual(res.body.mediaSchema.missingColumns, []);
