@@ -78,12 +78,25 @@ a{color:#e5c77f}
 <div class="actions"><button id="save" disabled>Draft کو PostgreSQL میں محفوظ کریں</button><button id="cancelEdit" type="button" hidden>ترمیم منسوخ کریں</button></div>
 <div id="saveStatus" class="status" role="status">پہلے Admin کی تصدیق کریں۔</div>
 </section>
+<section class="panel" id="mediaLibrary">
+<h2>News Images — Upload & Media Library</h2>
+<p class="muted">JPEG, PNG, WebP یا GIF؛ زیادہ سے زیادہ 3 MB۔ ہر تصویر private storage میں محفوظ ہوگی اور صرف Admin session کے ذریعے دکھائی جائے گی۔ اشاعت سے پہلے image rights کی جانچ ضروری ہے۔</p>
+<label for="mediaFile">تصویر منتخب کریں</label><input id="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+<div id="mediaPreview" class="status" hidden></div>
+<label for="mediaAlt">تصویر کی وضاحت (Alt text — لازمی)</label><input id="mediaAlt" maxlength="500" placeholder="مثلاً سیلاب سے متاثرہ علاقے کا فضائی منظر">
+<label for="mediaRights">Image rights status</label><select id="mediaRights"><option value="pending_review">Pending review — پہلے حقوق چیک کریں</option><option value="licensed">Licensed</option><option value="public_domain">Public domain</option><option value="permission_granted">Permission granted</option><option value="rejected">Rejected — استعمال نہ کریں</option></select>
+<label for="mediaArticle">متعلقہ خبر (اختیاری)</label><select id="mediaArticle"><option value="">کسی خبر کے ساتھ منسلک نہ کریں</option></select>
+<div class="actions"><button id="uploadMedia" disabled>تصویر Upload کریں</button><button id="refreshMedia" type="button" disabled>Media Refresh</button></div>
+<div id="mediaStatus" class="status" role="status">پہلے Admin کی تصدیق کریں۔</div>
+<div id="mediaItems" class="muted">Media library یہاں ظاہر ہوگی۔</div>
+</section>
 <section class="panel"><h2>News Desk — محفوظ شدہ خبریں</h2><div id="articles" class="muted">Database سے رابطہ قائم ہونے کے بعد فہرست یہاں آئے گی۔</div></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 let adminAuthenticated=false;
 let editingId="";
+let currentArticles=[];
 const statuses=[
  ["pending_verification","تصدیق زیرِ انتظار"],
  ["verified","تصدیق کریں — ویب سائٹ پر خودکار اشاعت"],
@@ -123,14 +136,14 @@ function render(items){
   card.appendChild(actions);root.appendChild(card);
  }
 }
-async function load(){const data=await api("GET");render(data.items||[]);$("connectionStatus").textContent="Database connected. "+(data.items||[]).length+" records loaded. Website auto-publishing is enabled after admin verification and source checks when NEWS_PUBLISHING_ENABLED=true. Videos remain disabled.";}
+async function load(){const data=await api("GET");currentArticles=data.items||[];render(currentArticles);populateMediaArticles();await loadMedia();$("connectionStatus").textContent="Database connected. "+(data.items||[]).length+" records loaded. Website auto-publishing is enabled after admin verification and source checks when NEWS_PUBLISHING_ENABLED=true. Videos remain disabled.";}
 function resetForm(){editingId="";$("headline").value="";$("summary").value="";$("body").value="";$("sources").value="";$("save").textContent="Draft کو PostgreSQL میں محفوظ کریں";$("cancelEdit").hidden=true;}
 $("cancelEdit").addEventListener("click",resetForm);
 async function restoreSession(){
  const response=await fetch("/api/admin/access",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
  const data=await response.json().catch(()=>({}));
  adminAuthenticated=Boolean(response.ok&&data.ok);
- $("save").disabled=!adminAuthenticated;$("refresh").disabled=!adminAuthenticated;$("logout").disabled=!adminAuthenticated;
+ $("save").disabled=!adminAuthenticated;$("refresh").disabled=!adminAuthenticated;$("logout").disabled=!adminAuthenticated;$("uploadMedia").disabled=!adminAuthenticated;$("refreshMedia").disabled=!adminAuthenticated;
  if(adminAuthenticated){await load();$("connectionStatus").textContent="محفوظ Admin session فعال ہے؛ پاس ورڈ دوبارہ درج کرنے کی ضرورت نہیں۔";}
  else $("connectionStatus").textContent="Admin session موجود نہیں یا ختم ہو چکا ہے؛ محفوظ رابطے کے لیے دوبارہ تصدیق کریں۔";
 }
@@ -143,7 +156,7 @@ $("connect").addEventListener("click",async()=>{
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok)throw new Error(data.error||"Admin authentication failed");
   adminAuthenticated=true;$("adminPassword").value="";
-  $("save").disabled=false;$("refresh").disabled=false;$("logout").disabled=false;
+  $("save").disabled=false;$("refresh").disabled=false;$("logout").disabled=false;$("uploadMedia").disabled=false;$("refreshMedia").disabled=false;
   await load();
  }catch(e){adminAuthenticated=false;$("connectionStatus").textContent=e.message;}
  finally{$("connect").disabled=false;}
@@ -153,11 +166,53 @@ $("logout").addEventListener("click",async()=>{
  try{
   const response=await fetch("/api/admin/access",{method:"DELETE",credentials:"same-origin",cache:"no-store"});
   if(!response.ok)throw new Error("Logout failed");
-  adminAuthenticated=false;$("save").disabled=true;$("refresh").disabled=true;
+  adminAuthenticated=false;$("save").disabled=true;$("refresh").disabled=true;$("uploadMedia").disabled=true;$("refreshMedia").disabled=true;
   $("connectionStatus").textContent="Admin session ختم کر دیا گیا ہے۔";
  }catch(e){$("connectionStatus").textContent=e.message;$("logout").disabled=false;}
 });
-window.addEventListener("DOMContentLoaded",()=>restoreSession().catch(e=>{$("connectionStatus").textContent=e.message;}));
+
+function populateMediaArticles(){
+ const select=$("mediaArticle");const selected=select.value;select.replaceChildren();
+ const empty=document.createElement("option");empty.value="";empty.textContent="کسی خبر کے ساتھ منسلک نہ کریں";select.appendChild(empty);
+ for(const item of currentArticles){const option=document.createElement("option");option.value=item.id;option.textContent=(item.headline||"Untitled")+" — "+item.editorial_status;select.appendChild(option);}
+ if([...select.options].some(option=>option.value===selected))select.value=selected;
+}
+async function mediaApi(method,body,query=""){
+ const response=await fetch("/api/admin/media"+query,{method,credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+ const data=await response.json().catch(()=>({error:"Invalid media server response"}));
+ if(!response.ok)throw new Error(data.error||"Media request failed");return data;
+}
+function renderMedia(items){
+ const root=$("mediaItems");root.replaceChildren();
+ if(!items.length){root.textContent="ابھی کوئی تصویر upload نہیں ہوئی۔";return;}
+ for(const item of items){
+  const card=node("article","","article");card.style.display="grid";card.style.gridTemplateColumns="minmax(100px,180px) 1fr";card.style.gap="12px";
+  const img=document.createElement("img");img.src=item.image_url;img.alt=item.alt_text||"News image";img.loading="lazy";img.style.width="100%";img.style.maxHeight="140px";img.style.objectFit="cover";img.style.borderRadius="8px";card.appendChild(img);
+  const details=node("div","");details.appendChild(node("strong",item.alt_text||"Image"));details.appendChild(node("p","Rights: "+item.rights_status+" · "+(item.article_id?"خبر کے ساتھ منسلک":"Unattached"),"meta"));
+  const remove=node("button","تصویر حذف کریں","danger");remove.type="button";remove.addEventListener("click",async()=>{if(!confirm("کیا یہ تصویر مستقل حذف کرنی ہے؟"))return;remove.disabled=true;try{await mediaApi("DELETE",{id:item.id,confirmDelete:true});await loadMedia();}catch(e){alert(e.message);remove.disabled=false;}});details.appendChild(remove);card.appendChild(details);root.appendChild(card);
+ }
+}
+async function loadMedia(){const data=await mediaApi("GET");renderMedia(data.items||[]);}
+$("mediaFile").addEventListener("change",()=>{
+ const file=$("mediaFile").files?.[0];const preview=$("mediaPreview");
+ if(!file){preview.hidden=true;return;}
+ if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>3*1024*1024){preview.hidden=false;preview.textContent="JPEG, PNG, WebP یا GIF منتخب کریں؛ فائل 3 MB سے بڑی نہ ہو۔";$("mediaFile").value="";return;}
+ preview.hidden=false;preview.replaceChildren();const image=document.createElement("img");image.src=URL.createObjectURL(file);image.alt="Upload preview";image.style.maxWidth="100%";image.style.maxHeight="180px";preview.appendChild(image);
+});
+$("uploadMedia").addEventListener("click",async()=>{
+ const file=$("mediaFile").files?.[0];const altText=$("mediaAlt").value.trim();
+ if(!file||!altText){$("mediaStatus").textContent="تصویر اور Alt text دونوں لازمی ہیں۔";return;}
+ $("uploadMedia").disabled=true;
+ try{
+  const bytes=new Uint8Array(await file.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  const fileBase64=btoa(binary);
+  await mediaApi("POST",{fileBase64,contentType:file.type,altText,rightsStatus:$("mediaRights").value,articleId:$("mediaArticle").value||null});
+  $("mediaStatus").textContent="تصویر private storage اور media_assets میں محفوظ ہوگئی۔";$("mediaFile").value="";$("mediaAlt").value="";$("mediaPreview").hidden=true;await loadMedia();
+ }catch(e){$("mediaStatus").textContent=e.message;}
+ finally{$("uploadMedia").disabled=!adminAuthenticated;}
+});
+$("refreshMedia").addEventListener("click",()=>loadMedia().catch(e=>$("mediaStatus").textContent=e.message));
+\nwindow.addEventListener("DOMContentLoaded",()=>restoreSession().catch(e=>{$("connectionStatus").textContent=e.message;}));
 $("refresh").addEventListener("click",()=>load().catch(e=>$("connectionStatus").textContent=e.message));
 $("save").addEventListener("click",async()=>{
  const urls=$("sources").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
