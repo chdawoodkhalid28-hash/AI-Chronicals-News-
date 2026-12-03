@@ -126,9 +126,7 @@ function render(items){
   const actions=node("div","","actions");
   const edit=node("button","خبر میں ترمیم");edit.type="button";edit.addEventListener("click",()=>{editingId=item.id;$("headline").value=item.headline||"";$("summary").value=item.summary||"";$("body").value=item.body||"";$("language").value=item.language||"ur";$("category").value=item.category||"general";$("desk").value=item.assigned_desk||"newsroom";$("sources").value=(item.sources||[]).map(x=>x.source_url).join("\n");$("save").textContent="تبدیلیاں محفوظ کریں";$("cancelEdit").hidden=false;$("saveStatus").textContent="خبر میں ترمیم جاری ہے؛ محفوظ کرنے پر دوبارہ verification درکار ہوگی۔";window.scrollTo({top:0,behavior:"smooth"});});actions.appendChild(edit);const remove=node("button","خبر حذف کریں","danger");remove.type="button";remove.addEventListener("click",async()=>{if(!confirm("کیا آپ یہ خبر مستقل حذف کرنا چاہتے ہیں؟ یہ عمل واپس نہیں ہوگا۔"))return;remove.disabled=true;try{await api("DELETE",{id:item.id,confirmDelete:true});if(editingId===item.id)resetForm();await load();}catch(e){alert(e.message);remove.disabled=false;}});actions.appendChild(remove);
   for(const [value,label] of statuses){
-   const retryVerify=value==="verified"&&item.editorial_status==="verified"&&item.publication_status!=="published";
-   const buttonLabel=retryVerify?"تصدیق دوبارہ کریں / شائع کریں":label;
-   const b=node("button",buttonLabel);b.type="button";b.disabled=value===item.editorial_status&&!retryVerify;b.addEventListener("click",async()=>{
+   const b=node("button",label);b.type="button";b.disabled=value===item.editorial_status;b.addEventListener("click",async()=>{
     if(value==="verified"&&!confirm("صرف Editorial Verification مکمل ہوگی؛ خبر شائع نہیں ہوگی۔ دو آزاد ذرائع یا ایک allowlisted سرکاری ذریعہ لازم ہے۔ Final YES/NO بعد میں الگ ہوگا۔ جاری رکھیں؟"))return;
     if(value==="approved_not_published"&&!confirm("FINAL YES: کیا آپ اس verified خبر کو عوامی ویب سائٹ پر شائع کرنے کی منظوری دیتے ہیں؟ صرف YES پر اشاعت ہوگی۔"))return;
     b.disabled=true;
