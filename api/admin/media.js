@@ -4,7 +4,7 @@ import { del, get, put } from "@vercel/blob";
 import { supabaseRequest } from "../../lib/supabase-rest.js";
 import { isAdminRequest } from "../../lib/admin-auth.js";
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 3 * 1024 * 1024;
 const TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const RIGHTS = new Set(["pending_review", "licensed", "public_domain", "permission_granted", "rejected"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -44,9 +44,12 @@ export default async function handler(req, res) {
         if (!item || item.media_type !== "image" || item.rights_status === "rejected") return fail(res, 404, "Image not found");
         const blob = await get(item.blob_pathname, { access: "private", useCache: false });
         if (!blob || blob.statusCode !== 200 || !blob.stream) return fail(res, 404, "Image file not found");
-        res.setHeader("Content-Type", item.content_type || "application/octet-stream");
+        const extension = String(item.blob_pathname || "").split(".").pop().toLowerCase();
+        const contentType = ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" })[extension];
+        if (!contentType) return fail(res, 415, "Unsupported image format");
+        res.setHeader("Content-Type", contentType);
         res.setHeader("Content-Disposition", "inline; filename=\"news-image\"");
-        res.setHeader("Content-Length", String(item.size_bytes || ""));
+        
         res.setHeader("X-Content-Type-Options", "nosniff");
         return Readable.fromWeb(blob.stream).pipe(res);
       }
