@@ -231,7 +231,7 @@ test("PATCH blocks publication endpoint until final user YES is received", async
   assert.equal(writes, 0);
 });
 
-test("PATCH refuses website publication until editorial approval is complete", async () => {
+test("PATCH refuses website publication until final user approval is received", async () => {
   let writes = 0;
   mockDatabase(({ table, method }) => {
     if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "verified" }];
@@ -240,7 +240,7 @@ test("PATCH refuses website publication until editorial approval is complete", a
   });
   const res = responseRecorder();
   await handleNewsRequest({ method: "PATCH", body: { id: ARTICLE_ID, publish: true } }, res);
-  assert.equal(res.statusCode, 409);
+  assert.equal(res.statusCode, 423);
   assert.equal(res.body.publication, "NOT_PUBLISHED");
   assert.equal(writes, 0);
 });
