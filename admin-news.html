@@ -63,7 +63,7 @@ a{color:#e5c77f}
 <main>
 <section class="panel">
 <h2>ایڈمن تصدیق</h2><label for="adminPassword">Admin Password</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="اپنا Admin password درج کریں">
-<div class="actions"><button id="connect">محفوظ Database سے رابطہ کریں</button><button id="refresh" disabled>فہرست Refresh کریں</button></div>
+<div class="actions"><button id="connect">محفوظ Database سے رابطہ کریں</button><button id="refresh" disabled>فہرست Refresh کریں</button><button id="logout" disabled>Admin Logout</button></div>
 <div id="connectionStatus" class="status" role="status">Password صرف اس صفحے کی موجودہ نشست میں استعمال ہوگا؛ براؤزر میں محفوظ نہیں کیا جائے گا۔</div>
 </section>
 <section class="panel">
@@ -82,7 +82,7 @@ a{color:#e5c77f}
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let password="";
+let adminAuthenticated=false;
 let editingId="";
 const statuses=[
  ["pending_verification","تصدیق زیرِ انتظار"],
@@ -92,7 +92,8 @@ const statuses=[
  ["rejected","مسترد"]
 ];
 async function api(method,body,query=""){
- const response=await fetch("/api/admin/queue?resource=news"+query,{method,headers:{"Authorization":"Bearer "+password,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+ if(!adminAuthenticated)throw new Error("Admin session expired; please sign in again.");
+ const response=await fetch("/api/admin/queue?resource=news"+query,{method,credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
  const data=await response.json().catch(()=>({error:"Invalid server response"}));
  if(!response.ok)throw new Error(data.error||"Database request failed");
  return data;
@@ -123,7 +124,38 @@ function render(items){
 async function load(){const data=await api("GET");render(data.items||[]);$("connectionStatus").textContent="Database connected. "+(data.items||[]).length+" records loaded. Website publishing is automatic immediately after verified article + admin approval. Videos remain disabled.";}
 function resetForm(){editingId="";$("headline").value="";$("summary").value="";$("body").value="";$("sources").value="";$("save").textContent="Draft کو PostgreSQL میں محفوظ کریں";$("cancelEdit").hidden=true;}
 $("cancelEdit").addEventListener("click",resetForm);
-$("connect").addEventListener("click",async()=>{password=$("adminPassword").value;if(!password){$("connectionStatus").textContent="Admin password required.";return;}try{await load();$("save").disabled=false;$("refresh").disabled=false;}catch(e){password="";$("connectionStatus").textContent=e.message;}});
+async function restoreSession(){
+ const response=await fetch("/api/admin/access",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
+ const data=await response.json().catch(()=>({}));
+ adminAuthenticated=Boolean(response.ok&&data.ok);
+ $("save").disabled=!adminAuthenticated;$("refresh").disabled=!adminAuthenticated;$("logout").disabled=!adminAuthenticated;
+ if(adminAuthenticated){await load();$("connectionStatus").textContent="محفوظ Admin session فعال ہے؛ پاس ورڈ دوبارہ درج کرنے کی ضرورت نہیں۔";}
+ else $("connectionStatus").textContent="Admin session موجود نہیں یا ختم ہو چکا ہے؛ محفوظ رابطے کے لیے دوبارہ تصدیق کریں۔";
+}
+$("connect").addEventListener("click",async()=>{
+ const supplied=$("adminPassword").value;
+ if(!supplied){$("connectionStatus").textContent="Admin password required.";return;}
+ $("connect").disabled=true;
+ try{
+  const response=await fetch("/api/admin/access",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{Authorization:"Bearer "+supplied,Accept:"application/json"}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.error||"Admin authentication failed");
+  adminAuthenticated=true;$("adminPassword").value="";
+  $("save").disabled=false;$("refresh").disabled=false;$("logout").disabled=false;
+  await load();
+ }catch(e){adminAuthenticated=false;$("connectionStatus").textContent=e.message;}
+ finally{$("connect").disabled=false;}
+});
+$("logout").addEventListener("click",async()=>{
+ $("logout").disabled=true;
+ try{
+  const response=await fetch("/api/admin/access",{method:"DELETE",credentials:"same-origin",cache:"no-store"});
+  if(!response.ok)throw new Error("Logout failed");
+  adminAuthenticated=false;$("save").disabled=true;$("refresh").disabled=true;
+  $("connectionStatus").textContent="Admin session ختم کر دیا گیا ہے۔";
+ }catch(e){$("connectionStatus").textContent=e.message;$("logout").disabled=false;}
+});
+window.addEventListener("DOMContentLoaded",()=>restoreSession().catch(e=>{$("connectionStatus").textContent=e.message;}));
 $("refresh").addEventListener("click",()=>load().catch(e=>$("connectionStatus").textContent=e.message));
 $("save").addEventListener("click",async()=>{
  const urls=$("sources").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
