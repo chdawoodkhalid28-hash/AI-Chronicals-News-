@@ -3,6 +3,9 @@ import { get } from "@vercel/blob";
 import { supabaseRequest } from "../../lib/supabase-rest.js";
 import { persistGeneratedImage } from "../../lib/media-storage.js";
 import { resolveTemplate } from "./templateflyer-routing.js";
+import { createMediaHandler } from "../../lib/media-handler.js";
+
+const mediaHandler = createMediaHandler();
 
 function safeEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
@@ -18,6 +21,7 @@ export function createGraphicsHandler({
 } = {}) {
 return async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
+  if (req.query?.resource === "media") return mediaHandler(req, res);
   if (req.method !== "POST" && req.method !== "GET") {
     res.setHeader("Allow", "GET, POST");
     return res.status(405).json({ error: "Method not allowed" });
