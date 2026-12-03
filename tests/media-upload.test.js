@@ -59,3 +59,19 @@ test("public newsroom feed renders images only from the server-provided media li
   assert.match(home, /const images=Array\.isArray\(item\.media\)\?item\.media:\[\]/);
   assert.match(home, /imageUrl\.origin===window\.location\.origin/);
 });
+
+test("media API enforces private Blob storage, authenticated writes and public rights gates", async () => {
+  const api = await readFile(new URL("../api/admin/media.js", import.meta.url), "utf8");
+  assert.match(api, /access: "private"/);
+  assert.match(api, /isAdminRequest\(req\)/);
+  assert.match(api, /validateImageBuffer\(buffer, contentType\)/);
+  assert.match(api, /ALLOWED_RIGHTS_STATUS\.includes\(rightsStatus\)/);
+  assert.match(api, /publication_status: "eq\.published"/);
+  assert.match(api, /"licensed", "public_domain", "permission_granted"/);
+  assert.match(api, /storageCleanup/);
+});
+
+test("private Blob SDK dependency is pinned to a release supporting private stores", async () => {
+  const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  assert.match(pkg.dependencies["@vercel/blob"], /^\^2\.9\.0$/);
+});
