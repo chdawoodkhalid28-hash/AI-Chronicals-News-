@@ -110,3 +110,13 @@ Never put secrets in source files, commits, browser code, logs, or chat messages
 - Configure the Vercel environment variable `BULAND_CRON_SECRET` and matching GitHub Actions secret `BULAND_CRON_SECRET`. Configure the GitHub Actions repository variable `BULAND_MONITOR_URL` to the deployed HTTPS URL ending in `/api/cron/health`. Do not put the secret in a URL or source file.
 - The monitor is an operational watchdog, not a persistent AI production worker. Autonomous assignment, durable task claiming/leases, retries, 26-department execution and failure recovery require a dedicated task schema and worker implementation. They are not represented as complete by this health monitor.
 - GitHub scheduled workflows are best-effort and can be delayed. This monitor alone is not a 24/7 availability guarantee.
+
+
+## Buland durable task queue (migration 004)
+- `supabase/migrations/004_create_buland_task_queue.sql` creates an isolated `buland_tasks` table with row-level security, service-role-only access, atomic `FOR UPDATE SKIP LOCKED` claiming, 90-second worker leases, bounded retries and worker ownership checks.
+- Apply migration 004 in the Supabase SQL Editor before using the task endpoints. This migration is additive and does not alter the existing eight newsroom tables.
+- Admin task API: `/api/admin/buland-tasks` (Admin session required). It currently accepts only `database_health_check` tasks; unsupported task types are rejected rather than silently queued.
+- Worker API: `POST /api/cron/buland-worker`, protected by a separate `BULAND_WORKER_SECRET`. It claims and executes at most one durable health-check task per request.
+- Configure Vercel `BULAND_WORKER_SECRET`, GitHub Actions secret `BULAND_WORKER_SECRET`, and GitHub Actions variable `BULAND_WORKER_URL` (the deployed HTTPS worker endpoint). The scheduled workflow runs every five minutes after it is present on the default branch.
+- This first worker slice proves durable task persistence, atomic claiming, lease recovery and bounded retries for database health checks only. It does not yet run Buland research, the 26 department teams, media production or autonomous publishing. Each newsroom task executor must be implemented and tested before that task type is enabled.
+- All newsroom publication remains blocked until the Editor-in-Chief's separate final YES.
