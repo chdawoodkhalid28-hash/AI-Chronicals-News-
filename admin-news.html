@@ -136,7 +136,7 @@ function render(items){
   card.appendChild(actions);root.appendChild(card);
  }
 }
-async function load(){const data=await api("GET");currentArticles=data.items||[];render(currentArticles);populateMediaArticles();await loadMedia();$("connectionStatus").textContent="Database connected. "+(data.items||[]).length+" records loaded. Website auto-publishing is enabled after admin verification and source checks when NEWS_PUBLISHING_ENABLED=true. Videos remain disabled.";}
+async function load(){const data=await api("GET");currentArticles=data.items||[];render(currentArticles);populateMediaArticles();try{await loadMedia();}catch(mediaError){$("mediaStatus").textContent=mediaError.message;} $("connectionStatus").textContent="Database connected. "+(data.items||[]).length+" records loaded. Website auto-publishing is enabled after admin verification and source checks when NEWS_PUBLISHING_ENABLED=true. Videos remain disabled.";}
 function resetForm(){editingId="";$("headline").value="";$("summary").value="";$("body").value="";$("sources").value="";$("save").textContent="Draft کو PostgreSQL میں محفوظ کریں";$("cancelEdit").hidden=true;}
 $("cancelEdit").addEventListener("click",resetForm);
 async function restoreSession(){
