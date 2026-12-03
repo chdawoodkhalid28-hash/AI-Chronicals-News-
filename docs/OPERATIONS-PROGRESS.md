@@ -251,3 +251,13 @@ Pull request: #18 (open, not merged).
 - Authenticated Admin login, cookie persistence after refresh, and read-only 8-table database probe have not been owner-verified in the live browser. Unauthenticated requests correctly return HTTP 401, but that is not a substitute for a positive-path test.
 - Vercel environment metadata reports a `readable-secret` warning for `SESSION_SECRET`. Do not expose, rotate, or replace the signing secret automatically: converting its visibility and coordinating any rotation must be done in Vercel with owner approval because it may invalidate active sessions.
 - Production release remains blocked on owner-authenticated Admin/DB/Blob acceptance, full 26-department end-to-end QA, mobile/RTL visual QA, and final security review. Video publishing remains disabled.
+
+
+## Production route regression check — 3 December 2026
+
+- Current Production root `/` returns HTTP 200.
+- Current Production `/en` returns HTTP 200 and serves a distinct English-language homepage (`lang="en"`). It is not an obsolete alias.
+- Current Production `/admin.html` returns HTTP 200, but `/admin-news.html` returns HTTP 404 because the current `main` deployment does not include the News Management page.
+- Current Production `/api/health` reports the legacy `disabled-pending-admin-approval` publishing mode. The Preview branch is the only environment where the new verified auto-publishing implementation and feature flag have been validated.
+- PR #19 proposes redirecting `/en` to `/`. This would remove the English-language homepage; a review comment was added asking that PR not be merged as written.
+- Production has not been changed. PR #18 remains the intended integration path after owner-authenticated acceptance.
