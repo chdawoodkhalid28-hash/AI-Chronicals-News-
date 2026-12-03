@@ -119,8 +119,8 @@ export default async function handler(req, res) {
     },
     websitePublishingEnabled: process.env.NEWS_PUBLISHING_ENABLED === "true",
     publishing: process.env.NEWS_PUBLISHING_ENABLED === "true"
-      ? "website-auto-publish-after-admin-verification-video-disabled"
-      : "website-publishing-paused-video-disabled",
+      ? "final-admin-yes-required-video-disabled"
+      : "website-publishing-paused-final-admin-yes-required-video-disabled",
     checkedAt: new Date().toISOString()
   });
 }
