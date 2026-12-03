@@ -188,7 +188,7 @@ async function loadMedia(){
   for(const article of window.__acnArticles||[]){const op=document.createElement("option");op.value=article.id;op.textContent=(article.headline||article.id).slice(0,70);attach.appendChild(op);}
   attach.value=item.article_id||"";actions.appendChild(attach);
   const save=node("button","Save association");save.type="button";save.addEventListener("click",async()=>{save.disabled=true;try{await mediaApi("PATCH",{id:item.id,articleId:attach.value||null});await loadMedia();}catch(e){alert(e.message);save.disabled=false;}});actions.appendChild(save);
-  const remove=node("button","Delete media","danger");remove.type="button";remove.addEventListener("click",async()=>{if(!confirm("Permanently delete this private media object and its metadata?"))return;remove.disabled=true;try{await mediaApi("DELETE",{id:item.id},"?id="+encodeURIComponent(item.id));await loadMedia();}catch(e){alert(e.message);remove.disabled=false;}});actions.appendChild(remove);
+  const remove=node("button","Delete media","danger");remove.type="button";remove.addEventListener("click",async()=>{if(!confirm("Permanently delete this private media object and its metadata?"))return;remove.disabled=true;try{await mediaApi("DELETE",{id:item.id},"&id="+encodeURIComponent(item.id));await loadMedia();}catch(e){alert(e.message);remove.disabled=false;}});actions.appendChild(remove);
   card.appendChild(actions);root.appendChild(card);
  }
  $("mediaStatus").textContent=(data.items||[]).length+" private media records loaded. No media is public.";
