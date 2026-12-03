@@ -84,9 +84,9 @@ a{color:#e5c77f}
 <label for="mediaFile">تصویر منتخب کریں</label><input id="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
 <div id="mediaPreview" class="status" hidden></div>
 <label for="mediaAlt">تصویر کی وضاحت (Alt text — اختیاری)</label><input id="mediaAlt" maxlength="500" placeholder="اختیاری: مثلاً سیلاب سے متاثرہ علاقے کا فضائی منظر">
-<label for="mediaSource">اصل تصویر کا Source URL (اختیاری، HTTPS)</label><input id="mediaSource" type="url" maxlength="2048" placeholder="https://source.example/image"><label for="mediaRights">Image rights status</label><select id="mediaRights"><option value="pending_review">Pending review — پہلے حقوق چیک کریں</option><option value="licensed">Licensed</option><option value="public_domain">Public domain</option><option value="permission_granted">Permission granted</option><option value="rejected">Rejected — استعمال نہ کریں</option></select>
+<label for="mediaSource">اصل تصویر کا Source URL (اختیاری، HTTPS)</label><input id="mediaSource" type="url" maxlength="2048" placeholder="https://source.example/image"><label for="mediaRights">Media rights status</label><select id="mediaRights"><option value="pending_review">Pending review — پہلے حقوق چیک کریں</option><option value="licensed">Licensed</option><option value="public_domain">Public domain</option><option value="permission_granted">Permission granted</option><option value="rejected">Rejected — استعمال نہ کریں</option></select>
 <label for="mediaArticle">متعلقہ خبر (اختیاری)</label><select id="mediaArticle"><option value="">کسی خبر کے ساتھ منسلک نہ کریں</option></select>
-<div class="actions"><button id="uploadMedia" disabled>تصویر Upload کریں</button><button id="refreshMedia" type="button" disabled>Media Refresh</button></div>
+<div class="actions"><button id="uploadMedia" disabled>Media Upload کریں</button><button id="refreshMedia" type="button" disabled>Media Refresh</button></div>
 <div id="mediaStatus" class="status" role="status">پہلے Admin کی تصدیق کریں۔</div>
 <div id="mediaItems" class="muted">Media library یہاں ظاہر ہوگی۔</div>
 </section>
@@ -185,30 +185,43 @@ async function mediaApi(method,body,query=""){
 }
 function renderMedia(items){
  const root=$("mediaItems");root.replaceChildren();
- if(!items.length){root.textContent="ابھی کوئی تصویر upload نہیں ہوئی۔";return;}
+ if(!items.length){root.textContent="ابھی کوئی media upload نہیں ہوئی۔";return;}
  for(const item of items){
+  const isVideo=item.media_type==="other";
   const card=node("article","","article");card.style.display="grid";card.style.gridTemplateColumns="minmax(100px,180px) 1fr";card.style.gap="12px";
-  const img=document.createElement("img");img.src=item.image_url;img.alt=item.alt_text||"News image";img.loading="lazy";img.style.width="100%";img.style.maxHeight="140px";img.style.objectFit="cover";img.style.borderRadius="8px";card.appendChild(img);
-  const details=node("div","");details.appendChild(node("strong",item.alt_text||"Image"));details.appendChild(node("p","Rights: "+item.rights_status+" · "+(item.article_id?"خبر کے ساتھ منسلک":"Unattached"),"meta"));
-  const remove=node("button","تصویر حذف کریں","danger");remove.type="button";remove.addEventListener("click",async()=>{if(!confirm("کیا یہ تصویر مستقل حذف کرنی ہے؟"))return;remove.disabled=true;try{const result=await mediaApi("DELETE",{id:item.id,confirmDelete:true});$("mediaStatus").textContent=result.storageCleanup==="pending"?"Database record deleted; Blob cleanup is pending and requires storage review.":"تصویر اور اس کا database record حذف ہوگیا۔";await loadMedia();}catch(e){alert(e.message);remove.disabled=false;}});details.appendChild(remove);card.appendChild(details);root.appendChild(card);
+  const mediaUrl=item.media_url||item.image_url;
+  if(isVideo){const video=document.createElement("video");video.src=mediaUrl;video.controls=true;video.preload="metadata";video.playsInline=true;video.style.width="100%";video.style.maxHeight="160px";video.style.borderRadius="8px";card.appendChild(video);}
+  else{const img=document.createElement("img");img.src=mediaUrl;img.alt=item.alt_text||"News image";img.loading="lazy";img.style.width="100%";img.style.maxHeight="140px";img.style.objectFit="cover";img.style.borderRadius="8px";card.appendChild(img);}
+  const details=node("div","");details.appendChild(node("strong",item.alt_text||(isVideo?"Video":"Image")));details.appendChild(node("p",(isVideo?"Video":"Image")+" · Rights: "+item.rights_status+" · "+(item.article_id?"خبر کے ساتھ منسلک":"Unattached"),"meta"));
+  const remove=node("button",isVideo?"ویڈیو حذف کریں":"تصویر حذف کریں","danger");remove.type="button";remove.addEventListener("click",async()=>{if(!confirm("کیا یہ media مستقل حذف کرنی ہے؟"))return;remove.disabled=true;try{const result=await mediaApi("DELETE",{id:item.id,confirmDelete:true});$("mediaStatus").textContent=result.storageCleanup==="pending"?"Database record deleted; Blob cleanup is pending and requires storage review.":"Media اور اس کا database record حذف ہوگیا۔";await loadMedia();}catch(e){alert(e.message);remove.disabled=false;}});details.appendChild(remove);card.appendChild(details);root.appendChild(card);
  }
 }
 async function loadMedia(){const data=await mediaApi("GET");renderMedia(data.items||[]);}
 $("mediaFile").addEventListener("change",()=>{
  const file=$("mediaFile").files?.[0];const preview=$("mediaPreview");
  if(!file){if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl="";preview.hidden=true;return;}
- if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>2.5*1024*1024){preview.hidden=false;preview.textContent="JPEG, PNG, WebP یا GIF منتخب کریں؛ فائل 2.5 MB سے بڑی نہ ہو۔";$("mediaFile").value="";return;}
- if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=URL.createObjectURL(file);preview.hidden=false;preview.replaceChildren();const image=document.createElement("img");image.src=previewObjectUrl;image.alt="Upload preview";image.style.maxWidth="100%";image.style.maxHeight="180px";preview.appendChild(image);
+ const isImage=["image/jpeg","image/png","image/webp","image/gif"].includes(file.type);
+ const isVideo=["video/mp4","video/webm"].includes(file.type);
+ const limit=isVideo?100*1024*1024:2.5*1024*1024;
+ if((!isImage&&!isVideo)||file.size>limit){preview.hidden=false;preview.textContent=isVideo?"MP4 یا WebM ویڈیو منتخب کریں؛ زیادہ سے زیادہ 100 MB۔":"JPEG, PNG, WebP یا GIF منتخب کریں؛ زیادہ سے زیادہ 2.5 MB۔";$("mediaFile").value="";return;}
+ if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=URL.createObjectURL(file);preview.hidden=false;preview.replaceChildren();
+ const media=document.createElement(isVideo?"video":"img");media.src=previewObjectUrl;if(isVideo){media.controls=true;media.muted=true;media.playsInline=true;}else media.alt="Upload preview";media.style.maxWidth="100%";media.style.maxHeight="180px";preview.appendChild(media);
 });
 $("uploadMedia").addEventListener("click",async()=>{
  const file=$("mediaFile").files?.[0];const altText=$("mediaAlt").value.trim();
- if(!file){$("mediaStatus").textContent="پہلے تصویر منتخب کریں۔";return;}
+ if(!file){$("mediaStatus").textContent="پہلے تصویر یا ویڈیو منتخب کریں۔";return;}
  $("uploadMedia").disabled=true;
  try{
-  const bytes=new Uint8Array(await file.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
-  const fileBase64=btoa(binary);
-  await mediaApi("POST",{fileBase64,contentType:file.type,altText,rightsStatus:$("mediaRights").value,sourceUrl:$("mediaSource").value.trim(),articleId:$("mediaArticle").value||null});
-  $("mediaStatus").textContent="تصویر private storage اور media_assets میں محفوظ ہوگئی۔ Alt text خالی ہو تو public card پر خالی ہی رہے گا۔";$("mediaFile").value="";$("mediaAlt").value="";$("mediaSource").value="";if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl="";$("mediaPreview").hidden=true;await loadMedia();
+  if(file.type.startsWith("video/")){
+   $("mediaStatus").textContent="ویڈیو براہ راست private storage میں upload ہو رہی ہے…";
+   const {upload}=await import("https://esm.sh/@vercel/blob@2.9.0/client");
+   await upload(file.name,file,{access:"private",handleUploadUrl:"/api/admin/media-upload",multipart:true,clientPayload:JSON.stringify({contentType:file.type,altText,rightsStatus:$("mediaRights").value,sourceUrl:$("mediaSource").value.trim(),articleId:$("mediaArticle").value||null}),onUploadProgress(progress){$("mediaStatus").textContent="Video upload: "+Math.round(progress.percentage)+"%";}});
+  }else{
+   const bytes=new Uint8Array(await file.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+   const fileBase64=btoa(binary);
+   await mediaApi("POST",{fileBase64,contentType:file.type,altText,rightsStatus:$("mediaRights").value,sourceUrl:$("mediaSource").value.trim(),articleId:$("mediaArticle").value||null});
+  }
+  $("mediaStatus").textContent=(file.type.startsWith("video/")?"ویڈیو":"تصویر")+" private storage اور media_assets میں محفوظ ہوگئی۔ Public video publishing بند ہے؛ ویڈیو صرف Admin Media Library میں دستیاب ہوگی۔";$("mediaFile").value="";$("mediaAlt").value="";$("mediaSource").value="";if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl="";$("mediaPreview").hidden=true;await loadMedia();
  }catch(e){$("mediaStatus").textContent=e.message;}
  finally{$("uploadMedia").disabled=!adminAuthenticated;}
 });
