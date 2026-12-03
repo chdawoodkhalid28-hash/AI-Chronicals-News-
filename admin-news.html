@@ -190,7 +190,7 @@ function renderMedia(items){
   const card=node("article","","article");card.style.display="grid";card.style.gridTemplateColumns="minmax(100px,180px) 1fr";card.style.gap="12px";
   const img=document.createElement("img");img.src=item.image_url;img.alt=item.alt_text||"News image";img.loading="lazy";img.style.width="100%";img.style.maxHeight="140px";img.style.objectFit="cover";img.style.borderRadius="8px";card.appendChild(img);
   const details=node("div","");details.appendChild(node("strong",item.alt_text||"Image"));details.appendChild(node("p","Rights: "+item.rights_status+" · "+(item.article_id?"خبر کے ساتھ منسلک":"Unattached"),"meta"));
-  const remove=node("button","تصویر حذف کریں","danger");remove.type="button";remove.addEventListener("click",async()=>{if(!confirm("کیا یہ تصویر مستقل حذف کرنی ہے؟"))return;remove.disabled=true;try{await mediaApi("DELETE",{id:item.id,confirmDelete:true});await loadMedia();}catch(e){alert(e.message);remove.disabled=false;}});details.appendChild(remove);card.appendChild(details);root.appendChild(card);
+  const remove=node("button","تصویر حذف کریں","danger");remove.type="button";remove.addEventListener("click",async()=>{if(!confirm("کیا یہ تصویر مستقل حذف کرنی ہے؟"))return;remove.disabled=true;try{const result=await mediaApi("DELETE",{id:item.id,confirmDelete:true});$("mediaStatus").textContent=result.storageCleanup==="pending"?"Database record deleted; Blob cleanup is pending and requires storage review.":"تصویر اور اس کا database record حذف ہوگیا۔";await loadMedia();}catch(e){alert(e.message);remove.disabled=false;}});details.appendChild(remove);card.appendChild(details);root.appendChild(card);
  }
 }
 async function loadMedia(){const data=await mediaApi("GET");renderMedia(data.items||[]);}
