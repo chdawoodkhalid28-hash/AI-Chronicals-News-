@@ -114,7 +114,7 @@ test("health status reports website publishing as paused unless explicitly enabl
 
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.websitePublishingEnabled, false);
-  assert.equal(res.body.publishing, "website-publishing-paused-video-disabled");
+  assert.equal(res.body.publishing, "website-publishing-paused-final-admin-yes-required-video-disabled");
 });
 
 
