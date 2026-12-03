@@ -28,7 +28,7 @@ export default async function handler(req, res) {
       const query = new URLSearchParams({
         select: "id,headline,summary,body,language,category,assigned_desk,created_at,updated_at",
         publication_status: "eq.published",
-        editorial_status: "eq.approved_not_published",
+        or: "(editorial_status.eq.verified,editorial_status.eq.approved_not_published)",
         order: "created_at.desc",
         limit: "50"
       });
@@ -209,7 +209,7 @@ export default async function handler(req, res) {
     status: "online",
     mode: "foundation",
     capabilities,
-    publishing: "website-enabled-admin-approval-required-video-disabled",
+    publishing: "website-auto-publish-after-admin-verification-video-disabled",
     checkedAt: new Date().toISOString()
   });
 }
