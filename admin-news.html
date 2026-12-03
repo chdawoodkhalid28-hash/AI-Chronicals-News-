@@ -100,8 +100,9 @@ let currentArticles=[];
 let previewObjectUrl="";
 const statuses=[
  ["pending_verification","تصدیق زیرِ انتظار"],
- ["verified","تصدیق کریں — ویب سائٹ پر خودکار اشاعت"],
- ["needs_revision","نظرثانی درکار"],
+ ["verified","Verified — Final YES/NO کا انتظار"],
+ ["approved_not_published","YES — Final Approval اور Publish"],
+ ["needs_revision","NO — نظرثانی درکار"],
 
  ["rejected","مسترد"]
 ];
@@ -128,7 +129,8 @@ function render(items){
    const retryVerify=value==="verified"&&item.editorial_status==="verified"&&item.publication_status!=="published";
    const buttonLabel=retryVerify?"تصدیق دوبارہ کریں / شائع کریں":label;
    const b=node("button",buttonLabel);b.type="button";b.disabled=value===item.editorial_status&&!retryVerify;b.addEventListener("click",async()=>{
-    if(value==="verified"&&!confirm("آپ اس خبر کی تصدیق مکمل کر رہے ہیں۔ دو آزاد ذرائع یا ایک allowlisted سرکاری ذریعہ لازم ہے۔ Publishing enabled ہونے پر تصدیق ہوتے ہی خبر ویب سائٹ پر خودکار شائع ہوگی؛ ویڈیو شائع نہیں ہوگی۔ جاری رکھیں؟"))return;
+    if(value==="verified"&&!confirm("صرف Editorial Verification مکمل ہوگی؛ خبر شائع نہیں ہوگی۔ دو آزاد ذرائع یا ایک allowlisted سرکاری ذریعہ لازم ہے۔ Final YES/NO بعد میں الگ ہوگا۔ جاری رکھیں؟"))return;
+    if(value==="approved_not_published"&&!confirm("FINAL YES: کیا آپ اس verified خبر کو عوامی ویب سائٹ پر شائع کرنے کی منظوری دیتے ہیں؟ صرف YES پر اشاعت ہوگی۔"))return;
     b.disabled=true;
     try{await api("PATCH",{id:item.id,editorialStatus:value,note:"Admin decision via News Management"});await load();}
     catch(e){alert(e.message);b.disabled=false;}
@@ -137,7 +139,7 @@ function render(items){
   card.appendChild(actions);root.appendChild(card);
  }
 }
-async function load(){const data=await api("GET");currentArticles=data.items||[];render(currentArticles);populateMediaArticles();try{await loadMedia();}catch(mediaError){$("mediaStatus").textContent=mediaError.message;} $("connectionStatus").textContent="Database connected. "+(data.items||[]).length+" records loaded. Website auto-publishing is enabled after admin verification and source checks when NEWS_PUBLISHING_ENABLED=true. Videos remain disabled.";}
+async function load(){const data=await api("GET");currentArticles=data.items||[];render(currentArticles);populateMediaArticles();try{await loadMedia();}catch(mediaError){$("mediaStatus").textContent=mediaError.message;} $("connectionStatus").textContent="Database connected. "+(data.items||[]).length+" records loaded. Verification is separate from final YES/NO publication approval. Videos remain private.";}
 function resetForm(){editingId="";$("headline").value="";$("summary").value="";$("body").value="";$("sources").value="";$("save").textContent="Draft کو PostgreSQL میں محفوظ کریں";$("cancelEdit").hidden=true;}
 $("cancelEdit").addEventListener("click",resetForm);
 async function restoreSession(){
@@ -236,7 +238,7 @@ $("save").addEventListener("click",async()=>{
  try{
   const article={headline:$("headline").value,summary:$("summary").value,body:$("body").value,language:$("language").value,category:$("category").value,assignedDesk:$("desk").value,sources};
    if(editingId)await api("PATCH",{id:editingId,article});else await api("POST",{article});
-   const noSources=sources.length===0; $("saveStatus").textContent=(editingId?"تبدیلیاں محفوظ ہوگئیں؛ دوبارہ verification درکار ہے.":(noSources?"Draft محفوظ ہوگیا؛ Sources Pending.":"Draft محفوظ ہوگیا؛ Pending Verification."))+" Website publication occurs automatically immediately after admin verification when enabled; videos remain disabled.";
+   const noSources=sources.length===0; $("saveStatus").textContent=(editingId?"تبدیلیاں محفوظ ہوگئیں؛ دوبارہ verification درکار ہے.":(noSources?"Draft محفوظ ہوگیا؛ Sources Pending.":"Draft محفوظ ہوگیا؛ Pending Verification."))+" Final YES/NO approval is required before website publication; videos remain private.";
    resetForm();
    await load();
   }catch(e){$("saveStatus").textContent=e.message;}
