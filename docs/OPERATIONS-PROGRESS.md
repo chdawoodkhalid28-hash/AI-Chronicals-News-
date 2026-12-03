@@ -235,3 +235,19 @@ Pull request: #18 (open, not merged).
 - Do not merge PR #18 or deploy Production without explicit owner release approval.
 - News publication remains paused; video publishing remains disabled. No real news was published by this work.
 
+
+
+## 2026-12-03 — Verified website auto-publishing acceptance work
+
+- Existing repository and existing Vercel project retained. Work remains on `fix/production-compatible-news-publishing`; no new repository was created.
+- PR #18 remains open and targets `main`; it is not merged and Production has not been changed.
+- Latest fully inspected Preview deployment before the final UI-only commit: READY, deployment `dpl_4SzkvnAURGQaUYfPVUFR5UN8kHEN`, commit `9559c04de837cd0b458292b1ac46a178fac16a4f`.
+- Preview-only Vercel environment variable `NEWS_PUBLISHING_ENABLED=true` is confirmed, scoped only to branch `fix/production-compatible-news-publishing`. No Production target is configured for this flag.
+- On that commit, CI completed successfully: Newsroom regression tests **88 total, 85 passed, 0 failed, 3 skipped**. Backend source checks and the pull-request Newsroom regression workflow also passed.
+- Regression coverage includes automatic publication at the administrator's verified transition after server-side source checks, fail-closed behaviour while the flag is false, and compensation/rollback if the editorial audit event fails.
+- The public feed reads only records with `publication_status=published` and editorial state `verified` or the legacy `approved_not_published`; the health route exposes whether the feature flag is active. The API still requires an administrator's explicit verification action.
+- Removed the redundant legacy `approved_not_published` action from the News Management UI in commit `36e0b49454a41634fb89c1c44c74b537db1ff2ba`; the backend retains legacy compatibility. CI for this final UI-only commit is running; its Preview deployment has not yet been confirmed.
+- Three Blob-dependent CI tests remain skipped because the CI runner does not have the Vercel Blob package/runtime credentials. Private queue and media upload/read/delete still require authenticated live acceptance.
+- Authenticated Admin login, cookie persistence after refresh, and read-only 8-table database probe have not been owner-verified in the live browser. Unauthenticated requests correctly return HTTP 401, but that is not a substitute for a positive-path test.
+- Vercel environment metadata reports a `readable-secret` warning for `SESSION_SECRET`. Do not expose, rotate, or replace the signing secret automatically: converting its visibility and coordinating any rotation must be done in Vercel with owner approval because it may invalidate active sessions.
+- Production release remains blocked on owner-authenticated Admin/DB/Blob acceptance, full 26-department end-to-end QA, mobile/RTL visual QA, and final security review. Video publishing remains disabled.
