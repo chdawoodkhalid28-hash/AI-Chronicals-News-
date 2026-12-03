@@ -147,7 +147,7 @@ $("save").addEventListener("click",async()=>{
  try{
   const article={headline:$("headline").value,summary:$("summary").value,body:$("body").value,language:$("language").value,category:$("category").value,assignedDesk:$("desk").value,sources};
    if(editingId)await api("PATCH",{id:editingId,article});else await api("POST",{article});
-   const noSources=sources.length===0; $("saveStatus").textContent=(editingId?"تبدیلیاں محفوظ ہوگئیں؛ دوبارہ verification درکار ہے.":(noSources?"Draft محفوظ ہوگیا؛ Sources Pending.":"Draft محفوظ ہوگیا؛ Pending Verification."))+" Website publication occurs automatically immediately after admin verification; videos remain disabled.";
+   const noSources=sources.length===0; $("saveStatus").textContent=(editingId?"تبدیلیاں محفوظ ہوگئیں؛ دوبارہ verification درکار ہے.":(noSources?"Draft محفوظ ہوگیا؛ Sources Pending.":"Draft محفوظ ہوگیا؛ Pending Verification."))+" Public release remains locked until the user gives final explicit YES; videos remain disabled.";
    resetForm();
    await load();
   }catch(e){$("saveStatus").textContent=e.message;}
