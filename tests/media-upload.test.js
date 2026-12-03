@@ -83,9 +83,9 @@ test("media API enforces private Blob storage, authenticated writes and public r
   assert.match(api, /item\.media_type !== "image"/);
   assert.match(api, /media_url/);
   const videoRoute = await readFile(new URL("../api/admin/media-upload.js", import.meta.url), "utf8");
-  assert.match(videoRoute, /video\\/mp4/);
+  assert.ok(videoRoute.includes("video/mp4"));
   assert.match(videoRoute, /maximumSizeInBytes: MAX_VIDEO_BYTES/);
-  assert.match(videoRoute, /isAdminRequest\\(req\\)/);
+  assert.ok(videoRoute.includes("isAdminRequest(req)"));
   assert.match(videoRoute, /media_type: "other"/);
 });
 
