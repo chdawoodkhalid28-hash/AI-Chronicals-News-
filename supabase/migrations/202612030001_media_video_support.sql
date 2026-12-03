@@ -1,7 +1,8 @@
 -- Add private video asset support and source-credit metadata.
 -- Safe to apply repeatedly; no existing media objects are changed.
 alter table public.media_assets
-  add column if not exists source_credit text not null default '';
+  add column if not exists source_credit text not null default '',
+  add column if not exists ai_generated boolean not null default false;
 
 alter table public.media_assets
   drop constraint if exists media_assets_media_type_check;
