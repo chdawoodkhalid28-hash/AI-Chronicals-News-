@@ -14,7 +14,7 @@ const TABLES = Object.freeze([
 
 function authorized(req) {
   const expected = process.env.BULAND_CRON_SECRET || "";
-  const supplied = String(req.headers?.authorization || "").replace(/^Bearer\\s+/i, "");
+  const supplied = String(req.headers?.authorization || "").replace(/^Bearer\s+/i, "");
   return safeEqual(supplied, expected);
 }
 
