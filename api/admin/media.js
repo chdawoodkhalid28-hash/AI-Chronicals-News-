@@ -34,7 +34,9 @@ export default async function handler(req, res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
 
-  if (!isAdminRequest(req)) return fail(res, 401, "Admin authentication required");
+  const admin = isAdminRequest(req);
+  const requestedImageId = typeof req.query?.id === "string" ? req.query.id : "";
+  if (!admin && !(req.method === "GET" && requestedImageId)) return fail(res, 401, "Admin authentication required");
   if (!process.env.BLOB_READ_WRITE_TOKEN) return fail(res, 503, "Private Blob storage is not configured");
 
   try {
@@ -44,6 +46,17 @@ export default async function handler(req, res) {
         if (!UUID.test(id)) return fail(res, 400, "Invalid media ID");
         const item = await getMedia(id);
         if (!item || item.media_type !== "image" || item.rights_status === "rejected") return fail(res, 404, "Image not found");
+        if (!admin) {
+          if (!item.article_id || !["licensed", "public_domain", "permission_granted"].includes(item.rights_status)) {
+            return fail(res, 404, "Published image not found");
+          }
+          const articles = await supabaseRequest("news_articles", {
+            query: new URLSearchParams({ select: "publication_status", id: "eq." + item.article_id, limit: "1" }).toString()
+          });
+          if (!articles?.[0] || articles[0].publication_status !== "published") {
+            return fail(res, 404, "Published image not found");
+          }
+        }
         const extension = String(item.blob_pathname || "").split(".").pop().toLowerCase();
         const contentType = ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" })[extension];
         if (!contentType) return fail(res, 415, "Unsupported image format");
