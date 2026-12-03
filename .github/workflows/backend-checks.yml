@@ -10,6 +10,7 @@ on:
     branches:
       - main
       - ai-newsroom-foundation
+      - feat/admin-image-library
   workflow_dispatch:
 
 permissions:
