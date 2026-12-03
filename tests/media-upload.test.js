@@ -65,5 +65,5 @@ test("story association must reference an existing article",async()=>{
 test("blob is rolled back when media metadata insert fails",async()=>{
  configure();let removed="";
  await assert.rejects(()=>saveUploadedMedia({data:png.toString("base64"),mimeType:"image/png"},{upload:async path=>({pathname:path}),insert:async()=>{throw new Error("db down");},remove:async path=>{removed=path;}}),/db down/);
- assert.match(removed,/^newsroom-media\\//);
+ assert.match(removed,/^newsroom-media\//);
 });
