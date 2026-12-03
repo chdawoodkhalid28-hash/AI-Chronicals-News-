@@ -3,12 +3,10 @@ import { Readable } from "node:stream";
 import { del, get, put } from "@vercel/blob";
 import { supabaseRequest } from "../../lib/supabase-rest.js";
 import { isAdminRequest } from "../../lib/admin-auth.js";
+import { ALLOWED_IMAGE_TYPES, ALLOWED_RIGHTS_STATUS, validateImageBuffer } from "../../lib/media-validation.js";
 
 export const config = { api: { bodyParser: { sizeLimit: "4mb" } } };
 
-const MAX_BYTES = Math.floor(2.5 * 1024 * 1024);
-const TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
-const RIGHTS = new Set(["pending_review", "licensed", "public_domain", "permission_granted", "rejected"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function fail(res, status, error) {
@@ -89,9 +87,9 @@ export default async function handler(req, res) {
       const contentType = typeof body.contentType === "string" ? body.contentType.toLowerCase() : "";
       const encoded = typeof body.fileBase64 === "string" ? body.fileBase64 : "";
 
-      if (!TYPES.has(contentType)) return fail(res, 415, "Only JPEG, PNG, WebP and GIF images are allowed");
+      if (!Object.hasOwn(ALLOWED_IMAGE_TYPES, contentType)) return fail(res, 415, "Only JPEG, PNG, WebP and GIF images are allowed");
       if (!altText || altText.length > 500) return fail(res, 400, "Alt text is required and must be 500 characters or fewer");
-      if (!RIGHTS.has(rightsStatus)) return fail(res, 400, "Invalid image rights status");
+      if (!ALLOWED_RIGHTS_STATUS.includes(rightsStatus)) return fail(res, 400, "Invalid image rights status");
       if (sourceUrl && (!/^https:\/\//i.test(sourceUrl) || sourceUrl.length > 2048)) {
         return fail(res, 400, "Original source URL must be HTTPS and 2048 characters or fewer");
       }
@@ -99,9 +97,8 @@ export default async function handler(req, res) {
       if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) return fail(res, 400, "A valid image file is required");
 
       const buffer = Buffer.from(encoded, "base64");
-      if (!buffer.length || buffer.length > MAX_BYTES || buffer.toString("base64") !== encoded) {
-        return fail(res, 413, "Image must be 2.5 MB or smaller");
-      }
+      if (buffer.toString("base64") !== encoded) return fail(res, 400, "Invalid base64 image data");
+      if (!validateImageBuffer(buffer, contentType)) return fail(res, 415, "Image content does not match its declared format or exceeds 2.5 MB");
       if (articleId) {
         const articleRows = await supabaseRequest("news_articles", {
           query: new URLSearchParams({ select: "id", id: "eq." + articleId, limit: "1" }).toString()
@@ -110,7 +107,7 @@ export default async function handler(req, res) {
       }
 
       const id = randomUUID();
-      const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" })[contentType];
+      const extension = ALLOWED_IMAGE_TYPES[contentType];
       const pathname = "news-media/" + id + "." + extension;
       const blob = await put(pathname, buffer, {
         access: "private",
@@ -148,13 +145,19 @@ export default async function handler(req, res) {
       }
       const item = await getMedia(id);
       if (!item) return fail(res, 404, "Image not found");
-      await del(item.blob_pathname, { access: "private" });
       await supabaseRequest("media_assets", {
         method: "DELETE",
         query: new URLSearchParams({ id: "eq." + id }).toString(),
         prefer: "return=minimal"
       });
-      return res.status(200).json({ ok: true, deletedId: id });
+      let storageCleanup = "complete";
+      try {
+        await del(item.blob_pathname, { access: "private" });
+      } catch (cleanupError) {
+        storageCleanup = "pending";
+        console.error("deleted media row but Blob cleanup failed", { mediaId: id, message: cleanupError.message });
+      }
+      return res.status(200).json({ ok: true, deletedId: id, storageCleanup });
     }
 
     res.setHeader("Allow", "GET, POST, DELETE");
