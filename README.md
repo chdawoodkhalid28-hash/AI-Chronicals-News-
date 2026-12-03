@@ -68,13 +68,13 @@ The five specialist roles are separate model invocations coordinated by the depa
 - The admin browser tab must remain open until the run completes.
 - A full run can consume substantial model API usage because it performs central research plus 26 department search and package workflows. Department runs are throttled in batches of two, with a short pause between batches; transient upstream failures receive one retry and requests have a timeout. These safeguards reduce but do not eliminate rate-limit failures.
 - The legacy public Blob store is not used for draft persistence.
-- No news is automatically published. Do not enable publishing or production deployment without explicit admin approval.
+- Website publishing is controlled by the fail-closed `NEWS_PUBLISHING_ENABLED=true` environment flag. When enabled, an administrator's verification action automatically publishes after the server rechecks two independent HTTPS publisher hosts or one server-allowlisted official source; a second approval is not required. Drafts and edits remain unpublished until reverified. Video publishing remains disabled.
 
 ## Graphics and department TemplateFlyers
 - Ten distinct department master flyers: [Open the 10 Department Master TemplateFlyers](/graphics/department-templateflyers.html).
 - Director-to-template routing rules: `graphics/templateflyer-routing.json`.
 - The ten masters are reusable by all 26 director workflows; cross-functional teams inherit the story's assigned beat. Unclear beats are held for Assignment Desk.
-- Preview-only; no automatic publishing. All stories remain pending explicit admin approval.
+- TemplateFlyers are preview assets; using a template never verifies or publishes a story.
 
 ## Required Vercel environment variables
 - `OPENAI_API_KEY`
@@ -95,4 +95,4 @@ Never put secrets in source files, commits, browser code, logs, or chat messages
 - Public homepage visual system: dark broadcast newsroom theme with HUD styling, cinematic accents, departmental desk overview, and a design-only Breaking News lower-third preview.
 - Admin Graphics & Presentation panel links to the three separate review drafts under `graphics/drafts/`.
 - Review drafts are not production approvals. Verified story copy, image rights, sources and administrator sign-off are required before publication.
-- Development changes are held on `ai-newsroom-foundation`; do not merge or deploy to Production without explicit admin approval.
+- Development changes are held on feature branches. Promote only after CI, database, authenticated Admin, mobile/accessibility and publication-flow release gates pass.
