@@ -102,14 +102,32 @@ export default async function handler(req, res) {
       }
     }));
     const connected = tables.filter((item) => item.status === "connected").length;
+    let mediaSchema = { status: "ready" };
+    try {
+      await supabaseRequest("media_assets", {
+        query: new URLSearchParams({
+          select: "id,media_type,source_credit,ai_generated,article_id",
+          limit: "1"
+        }).toString()
+      });
+    } catch (error) {
+      const upstreamStatus = Number.isInteger(error.statusCode) ? error.statusCode : null;
+      mediaSchema = {
+        status: upstreamStatus === 400 || upstreamStatus === 404 ? "migration_required" : "unavailable",
+        reasonCode: error.code || (upstreamStatus ? "SUPABASE_HTTP_" + upstreamStatus : "SUPABASE_REQUEST_FAILED")
+      };
+    }
+    const mediaSchemaReady = mediaSchema.status === "ready";
+    const allReady = connected === tableNames.length && mediaSchemaReady;
     return res.status(200).json({
       service: "AI Chronicals News",
-      ok: connected === tableNames.length,
+      ok: allReady,
       provider: "supabase",
-      status: connected === tableNames.length ? "all_tables_connected" : "partial_schema_or_access",
-      probe: "read_only_select_all_tables",
+      status: allReady ? "all_tables_and_media_schema_ready" : "partial_schema_or_access",
+      probe: "read_only_select_all_tables_and_media_columns",
       connectedTables: connected,
       totalTables: tableNames.length,
+      mediaSchema,
       tables,
       capabilities
     });
