@@ -40,11 +40,11 @@ test("health does not claim Blob queue persistence is verified from token presen
   assert.equal(JSON.stringify(res.body).includes("test-blob-token"), false);
 });
 
-test("health reports automatic website publishing after admin verification while video generation stays disabled", async () => {
+test("health reports public release locked pending final user approval", async () => {
   const res = responseRecorder();
   await handler({ method: "GET", query: {} }, res);
   assert.equal(res.statusCode, 200);
-  assert.equal(res.body.publishing, "website-auto-publish-after-admin-verification-video-disabled");
+  assert.equal(res.body.publishing, "locked-pending-final-user-approval");
 });
 
 test("public feed returns only published and admin-approved articles with source attribution", async () => {
