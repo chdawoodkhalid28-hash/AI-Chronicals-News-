@@ -14,9 +14,7 @@ function fail(res, status, error) {
 }
 
 function mediaUrl(req, id) {
-  const host = String(req.headers?.host || "");
-  if (!/^[a-z0-9.-]+(?::\d{1,5})?$/i.test(host)) throw new Error("Invalid request host");
-  return "https://" + host + "/api/admin/media?id=" + encodeURIComponent(id);
+  return "/api/admin/media?id=" + encodeURIComponent(id);
 }
 
 async function getMedia(id) {
