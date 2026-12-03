@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import {
+  ALLOWED_IMAGE_TYPES,
+  ALLOWED_RIGHTS_STATUS,
+  MAX_IMAGE_BYTES,
+  validateImageBuffer
+} from "../lib/media-validation.js";
+
+test("accepts matching JPEG, PNG, WebP and GIF signatures", () => {
+  assert.equal(validateImageBuffer(Buffer.from([0xff, 0xd8, 0xff, 0x00]), "image/jpeg"), true);
+  assert.equal(validateImageBuffer(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]), "image/png"), true);
+  assert.equal(validateImageBuffer(Buffer.from("RIFF0000WEBP", "ascii"), "image/webp"), true);
+  assert.equal(validateImageBuffer(Buffer.from("GIF89a", "ascii"), "image/gif"), true);
+});
+
+test("rejects MIME spoofing and unsupported image formats", () => {
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0x00]);
+  assert.equal(validateImageBuffer(jpeg, "image/png"), false);
+  assert.equal(validateImageBuffer(Buffer.from("not an image"), "image/jpeg"), false);
+  assert.equal(validateImageBuffer(Buffer.from("BM000000"), "image/bmp"), false);
+});
+
+test("rejects empty and oversized image buffers", () => {
+  assert.equal(validateImageBuffer(Buffer.alloc(0), "image/jpeg"), false);
+  assert.equal(validateImageBuffer(Buffer.alloc(MAX_IMAGE_BYTES + 1), "image/jpeg"), false);
+  assert.equal(validateImageBuffer(null, "image/jpeg"), false);
+});
+
+test("exports only the database-approved media types and rights statuses", () => {
+  assert.deepEqual(ALLOWED_IMAGE_TYPES, {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/gif": "gif"
+  });
+  assert.deepEqual(ALLOWED_RIGHTS_STATUS, [
+    "pending_review", "licensed", "public_domain", "permission_granted", "rejected"
+  ]);
+});
+
+test("News Management exposes image upload, preview, source attribution and article linking", async () => {
+  const html = await readFile(new URL("../admin-news.html", import.meta.url), "utf8");
+  assert.match(html, /id="mediaFile"/);
+  assert.match(html, /id="mediaPreview"/);
+  assert.match(html, /id="mediaSource"/);
+  assert.match(html, /id="mediaArticle"/);
+  assert.match(html, /id="mediaRights"/);
+  assert.match(html, /id="uploadMedia"/);
+  assert.match(html, /id="mediaItems"/);
+});
+
+test("public newsroom feed renders images only from the server-provided media list", async () => {
+  const health = await readFile(new URL("../api/health.js", import.meta.url), "utf8");
+  const home = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(health, /rights_status: "in\.\(licensed,public_domain,permission_granted\)"/);
+  assert.match(health, /media: mediaByArticle\.get\(row\.id\) \|\| \[\]/);
+  assert.match(home, /const images=Array\.isArray\(item\.media\)\?item\.media:\[\]/);
+  assert.match(home, /imageUrl\.origin===window\.location\.origin/);
+});
