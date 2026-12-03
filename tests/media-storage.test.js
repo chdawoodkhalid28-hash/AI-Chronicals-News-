@@ -35,6 +35,8 @@ test("generated graphics are uploaded privately and indexed with rights pending 
   assert.equal(uploaded.options.contentType, "image/png");
   assert.equal(inserted.blob_pathname, uploaded.pathname);
   assert.equal(inserted.media_type, "image");
+  assert.equal(inserted.ai_generated, true);
+  assert.match(inserted.source_credit, /AI-generated/);
   assert.equal(inserted.rights_status, "pending_review");
   assert.equal(inserted.source_url, "");
   assert.equal(asset.id, "123e4567-e89b-12d3-a456-426614174000");
