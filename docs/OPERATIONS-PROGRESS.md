@@ -275,3 +275,15 @@ Pull request: #18 (open, not merged).
 - PR #18 remains open and unmerged. Production remains unchanged; production News Management still needs integration through the release PR.
 - Remaining release blockers: owner-authenticated Admin login/session acceptance; authenticated eight-table Supabase probe and disposable CRUD/rollback; private Blob round-trip; final 26-department end-to-end QA; mobile/Urdu RTL/accessibility/performance QA; and coordinated Vercel secret-visibility review.
 - No real news or video was published. Video publishing remains disabled.
+
+## 2026-12-03 — Supabase read-only connectivity acceptance
+
+- Owner ran the authenticated Preview diagnostic from Admin and reported **ALL 8 TABLES CONNECTED** at `2026-12-03T04:25:44.975Z`.
+- Confirmed tables: `news_articles`, `news_sources`, `news_verification_checks`, `editorial_events`, `department_outputs`, `media_assets`, `approval_queue`, and `department_knowledge`.
+- The probe used `select=*&limit=0`; no rows were read or modified. This verifies Preview REST connectivity and table visibility, not insert/update/delete permissions or transactional behaviour.
+- The authenticated one-click diagnostic is included in Admin; it establishes the signed Admin session before calling the read-only health probe.
+- Latest diagnostic UI deployment: READY — `dpl_9wwSgaaU8GeU5TrShsLXvJkwEqdj`, commit `aa1153a25be03a3fdc1574a07a28c9cdcdf8c2f7`.
+- GitHub Actions for that commit: Newsroom regression tests passed; backend source checks passed. The regression job and backend validation job both completed successfully.
+- Live authenticated CRUD, compensating rollback under real Supabase failures, private Blob round-trip, and media deletion remain unverified. These require an authenticated owner browser session and a controlled disposable test record; do not use a real news story as test data.
+- Vercel runtime-log query for the latest 30 minutes returned no records. A 24-hour query is unavailable on the Hobby plan's runtime-log retention window; this is not evidence that no historical errors exist.
+- PR #18 remains open and unmerged. Production remains untouched. Do not publish test content or enable video publishing.
