@@ -4,10 +4,12 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../admin-news.html", import.meta.url), "utf8");
 
-test("News Management exposes verification as the single website publication action", () => {
-  assert.match(html, /\["verified","تصدیق کریں — ویب سائٹ پر خودکار اشاعت"\]/);
-  assert.doesNotMatch(html, /\["approved_not_published"/);
-  assert.doesNotMatch(html, /value==="approved_not_published"/);
+test("News Management separates verification from the final YES or NO publication decision", () => {
+  assert.match(html, /\["verified","Verified — Final YES\/NO کا انتظار"\]/);
+  assert.match(html, /\["approved_not_published","YES — Final Approval اور Publish"\]/);
+  assert.match(html, /\["needs_revision","NO — نظرثانی درکار"\]/);
+  assert.match(html, /value==="approved_not_published"/);
+  assert.match(html, /FINAL YES:/);
   assert.match(html, /دو آزاد ذرائع یا ایک allowlisted سرکاری ذریعہ/);
   assert.match(html, /ویڈیو شائع نہیں ہوگی/);
 });
