@@ -164,54 +164,42 @@ test("PATCH refuses verification without two independent publishers or one offic
   assert.equal(calls.some(call => call.method === "PATCH"), false);
 });
 
-test("PATCH automatically publishes a verified article immediately after source checks", async () => {
+test("PATCH verifies a story but keeps public publication disabled pending final user YES", async () => {
   const calls = mockDatabase(({ table, method, body }) => {
-    if (table === "news_articles" && method === "GET") {
-      return [{ id: ARTICLE_ID, editorial_status: "pending_verification", publication_status: "disabled" }];
-    }
-    if (table === "news_sources") return [
-      { source_url: "https://one.example/story" },
-      { source_url: "https://two.example/story" }
-    ];
+    if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "pending_verification", publication_status: "disabled" }];
+    if (table === "news_sources") return [{ source_url: "https://one.example/story" }, { source_url: "https://two.example/story" }];
     if (table === "news_articles" && method === "PATCH") {
       assert.equal(body.editorial_status, "verified");
-      assert.equal(body.publication_status, "published");
+      assert.equal(body.publication_status, "disabled");
       return [{ id: ARTICLE_ID, ...body }];
     }
     return [];
   });
   const res = responseRecorder();
-  await handleNewsRequest({
-    method: "PATCH",
-    body: { id: ARTICLE_ID, editorialStatus: "verified", note: "Admin verified two independent sources" }
-  }, res);
+  await handleNewsRequest({ method: "PATCH", body: { id: ARTICLE_ID, editorialStatus: "verified", note: "Verified two sources" } }, res);
   assert.equal(res.statusCode, 200);
-  assert.equal(res.body.publication, "PUBLISHED");
-  assert.equal(res.body.item.editorial_status, "verified");
-  assert.equal(res.body.item.publication_status, "published");
-  assert.equal(calls.some(call => call.table === "editorial_events" && call.method === "POST" && call.body.new_status === "published"), true);
+  assert.equal(res.body.publication, "NOT_PUBLISHED");
+  assert.equal(res.body.item.publication_status, "disabled");
+  assert.equal(calls.some(call => call.table === "editorial_events" && call.body.new_status === "published"), false);
 });
 
-test("PATCH automatically publishes a verified article when admin approves it", async () => {
+test("PATCH moves verified story into release queue without publishing it", async () => {
   const calls = mockDatabase(({ table, method, body }) => {
     if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "verified", publication_status: "disabled" }];
-    if (table === "news_sources") return [
-      { publisher: "one.example", is_official: false, source_url: "https://one.example/story" },
-      { publisher: "two.example", is_official: false, source_url: "https://two.example/story" }
-    ];
+    if (table === "news_sources") return [{ publisher: "one.example", source_url: "https://one.example/story" }, { publisher: "two.example", source_url: "https://two.example/story" }];
     if (table === "news_articles" && method === "PATCH") {
       assert.equal(body.editorial_status, "approved_not_published");
-      assert.equal(body.publication_status, "published");
+      assert.equal(body.publication_status, "disabled");
       return [{ id: ARTICLE_ID, ...body }];
     }
     return [];
   });
   const res = responseRecorder();
-  await handleNewsRequest({ method: "PATCH", body: { id: ARTICLE_ID, editorialStatus: "approved_not_published", note: "Approved after verification" } }, res);
+  await handleNewsRequest({ method: "PATCH", body: { id: ARTICLE_ID, editorialStatus: "approved_not_published", note: "Ready for final user approval" } }, res);
   assert.equal(res.statusCode, 200);
-  assert.equal(res.body.publication, "PUBLISHED");
-  assert.equal(res.body.item.publication_status, "published");
-  assert.equal(calls.some(call => call.table === "editorial_events" && call.method === "POST"), true);
+  assert.equal(res.body.publication, "NOT_PUBLISHED");
+  assert.equal(res.body.item.publication_status, "disabled");
+  assert.equal(calls.some(call => call.table === "editorial_events" && call.body.new_status === "published"), false);
 });
 
 test("PATCH rejects admin approval and auto-publication if source evidence is insufficient", async () => {
@@ -229,29 +217,18 @@ test("PATCH rejects admin approval and auto-publication if source evidence is in
   assert.equal(writes, 0);
 });
 
-test("PATCH publishes only a verified and admin-approved article after source recheck", async () => {
-  const calls = mockDatabase(({ table, method, body }) => {
-    if (table === "news_articles" && method === "GET") {
-      return [{ id: ARTICLE_ID, editorial_status: "approved_not_published", publication_status: "disabled" }];
-    }
-    if (table === "news_sources") {
-      return [
-        { source_url: "https://one.example/story" },
-        { source_url: "https://two.example/story" }
-      ];
-    }
-    if (table === "news_articles" && method === "PATCH") {
-      assert.deepEqual(body, { publication_status: "published" });
-      return [{ id: ARTICLE_ID, editorial_status: "approved_not_published", publication_status: "published" }];
-    }
+test("PATCH blocks publication endpoint until final user YES is received", async () => {
+  let writes = 0;
+  mockDatabase(({ table, method }) => {
+    if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "approved_not_published", publication_status: "disabled" }];
+    if (method === "PATCH" || method === "POST") writes++;
     return [];
   });
   const res = responseRecorder();
   await handleNewsRequest({ method: "PATCH", body: { id: ARTICLE_ID, publish: true } }, res);
-  assert.equal(res.statusCode, 200);
-  assert.equal(res.body.publication, "PUBLISHED");
-  assert.equal(res.body.item.publication_status, "published");
-  assert.equal(calls.some(call => call.table === "editorial_events" && call.method === "POST"), true);
+  assert.equal(res.statusCode, 423);
+  assert.equal(res.body.publication, "NOT_PUBLISHED");
+  assert.equal(writes, 0);
 });
 
 test("PATCH refuses website publication until editorial approval is complete", async () => {
