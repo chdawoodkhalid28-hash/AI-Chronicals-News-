@@ -11,7 +11,7 @@ function safeEqual(a, b) {
 
 function adminOnly(req) {
   const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   return safeEqual(supplied, expected);
 }
 
@@ -82,7 +82,7 @@ export function createMediaHandler(adapters = {}) {
       if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: "Valid media asset ID required" });
       const patch = {};
       if (typeof req.body.altText === "string") patch.alt_text = req.body.altText.slice(0, 500);
-      if (typeof req.body.sourceUrl === "string" && (!req.body.sourceUrl || /^https:\\/\\//i.test(req.body.sourceUrl))) patch.source_url = req.body.sourceUrl.slice(0, 2000);
+      if (typeof req.body.sourceUrl === "string" && (!req.body.sourceUrl || /^https:\/\/\//i.test(req.body.sourceUrl))) patch.source_url = req.body.sourceUrl.slice(0, 2000);
       if (typeof req.body.sourceCredit === "string") patch.source_credit = req.body.sourceCredit.slice(0, 500);
       if (["pending_review","licensed","public_domain","permission_granted","rejected"].includes(req.body.rightsStatus)) patch.rights_status = req.body.rightsStatus;
       if (req.body.articleId === null || (typeof req.body.articleId === "string" && /^[0-9a-f-]{36}$/i.test(req.body.articleId))) {
