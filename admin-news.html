@@ -80,11 +80,11 @@ a{color:#e5c77f}
 </section>
 <section class="panel" id="mediaLibrary">
 <h2>News Images — Upload & Media Library</h2>
-<p class="muted">JPEG, PNG, WebP یا GIF؛ زیادہ سے زیادہ 3 MB۔ ہر تصویر private storage میں محفوظ ہوگی اور صرف Admin session کے ذریعے دکھائی جائے گی۔ اشاعت سے پہلے image rights کی جانچ ضروری ہے۔</p>
+<p class="muted">JPEG, PNG, WebP یا GIF؛ زیادہ سے زیادہ 2.5 MB۔ ہر تصویر private storage میں محفوظ ہوگی اور صرف Admin session کے ذریعے دکھائی جائے گی۔ اشاعت سے پہلے image rights کی جانچ ضروری ہے۔</p>
 <label for="mediaFile">تصویر منتخب کریں</label><input id="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
 <div id="mediaPreview" class="status" hidden></div>
 <label for="mediaAlt">تصویر کی وضاحت (Alt text — لازمی)</label><input id="mediaAlt" maxlength="500" placeholder="مثلاً سیلاب سے متاثرہ علاقے کا فضائی منظر">
-<label for="mediaRights">Image rights status</label><select id="mediaRights"><option value="pending_review">Pending review — پہلے حقوق چیک کریں</option><option value="licensed">Licensed</option><option value="public_domain">Public domain</option><option value="permission_granted">Permission granted</option><option value="rejected">Rejected — استعمال نہ کریں</option></select>
+<label for="mediaSource">اصل تصویر کا Source URL (اختیاری، HTTPS)</label><input id="mediaSource" type="url" maxlength="2048" placeholder="https://source.example/image"><label for="mediaRights">Image rights status</label><select id="mediaRights"><option value="pending_review">Pending review — پہلے حقوق چیک کریں</option><option value="licensed">Licensed</option><option value="public_domain">Public domain</option><option value="permission_granted">Permission granted</option><option value="rejected">Rejected — استعمال نہ کریں</option></select>
 <label for="mediaArticle">متعلقہ خبر (اختیاری)</label><select id="mediaArticle"><option value="">کسی خبر کے ساتھ منسلک نہ کریں</option></select>
 <div class="actions"><button id="uploadMedia" disabled>تصویر Upload کریں</button><button id="refreshMedia" type="button" disabled>Media Refresh</button></div>
 <div id="mediaStatus" class="status" role="status">پہلے Admin کی تصدیق کریں۔</div>
@@ -196,7 +196,7 @@ async function loadMedia(){const data=await mediaApi("GET");renderMedia(data.ite
 $("mediaFile").addEventListener("change",()=>{
  const file=$("mediaFile").files?.[0];const preview=$("mediaPreview");
  if(!file){preview.hidden=true;return;}
- if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>3*1024*1024){preview.hidden=false;preview.textContent="JPEG, PNG, WebP یا GIF منتخب کریں؛ فائل 3 MB سے بڑی نہ ہو۔";$("mediaFile").value="";return;}
+ if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>2.5*1024*1024){preview.hidden=false;preview.textContent="JPEG, PNG, WebP یا GIF منتخب کریں؛ فائل 2.5 MB سے بڑی نہ ہو۔";$("mediaFile").value="";return;}
  preview.hidden=false;preview.replaceChildren();const image=document.createElement("img");image.src=URL.createObjectURL(file);image.alt="Upload preview";image.style.maxWidth="100%";image.style.maxHeight="180px";preview.appendChild(image);
 });
 $("uploadMedia").addEventListener("click",async()=>{
@@ -206,8 +206,8 @@ $("uploadMedia").addEventListener("click",async()=>{
  try{
   const bytes=new Uint8Array(await file.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
   const fileBase64=btoa(binary);
-  await mediaApi("POST",{fileBase64,contentType:file.type,altText,rightsStatus:$("mediaRights").value,articleId:$("mediaArticle").value||null});
-  $("mediaStatus").textContent="تصویر private storage اور media_assets میں محفوظ ہوگئی۔";$("mediaFile").value="";$("mediaAlt").value="";$("mediaPreview").hidden=true;await loadMedia();
+  await mediaApi("POST",{fileBase64,contentType:file.type,altText,rightsStatus:$("mediaRights").value,sourceUrl:$("mediaSource").value.trim(),articleId:$("mediaArticle").value||null});
+  $("mediaStatus").textContent="تصویر private storage اور media_assets میں محفوظ ہوگئی۔";$("mediaFile").value="";$("mediaAlt").value="";$("mediaSource").value="";$("mediaPreview").hidden=true;await loadMedia();
  }catch(e){$("mediaStatus").textContent=e.message;}
  finally{$("uploadMedia").disabled=!adminAuthenticated;}
 });
