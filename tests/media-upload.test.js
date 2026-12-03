@@ -82,11 +82,24 @@ test("media API enforces private Blob storage, authenticated writes and public r
   assert.match(api, /storageCleanup/);
   assert.match(api, /item\.media_type !== "image"/);
   assert.match(api, /media_url/);
+  assert.match(api, /mp4: "video\/mp4", webm: "video\/webm"/);
+  assert.match(api, /contentType\?\.startsWith\("video\/"\)/);
+
   const videoRoute = await readFile(new URL("../api/admin/media-upload.js", import.meta.url), "utf8");
   assert.ok(videoRoute.includes("video/mp4"));
   assert.match(videoRoute, /maximumSizeInBytes: MAX_VIDEO_BYTES/);
   assert.ok(videoRoute.includes("isAdminRequest(req)"));
   assert.match(videoRoute, /media_type: "other"/);
+});
+
+test("verification alone cannot publish news; final approval is a separate action", async () => {
+  const handler = await readFile(new URL("../lib/news-handler.js", import.meta.url), "utf8");
+  const ui = await readFile(new URL("../admin-news.html", import.meta.url), "utf8");
+  assert.doesNotMatch(handler, /nextStatus === "verified"[\\s\\S]{0,1200}publication_status: "published"/);
+  assert.match(handler, /nextStatus === "approved_not_published"/);
+  assert.match(ui, /Verified — Final YES\/NO کا انتظار/);
+  assert.match(ui, /YES — Final Approval اور Publish/);
+  assert.match(ui, /NO — نظرثانی درکار/);
 });
 
 test("private Blob SDK dependency is pinned to a release supporting private stores", async () => {
