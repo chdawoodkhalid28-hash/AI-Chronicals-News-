@@ -194,5 +194,37 @@ test("Supabase all-table probe checks all eight newsroom tables with read-only s
     "approval_queue", "department_knowledge", "department_outputs", "editorial_events",
     "media_assets", "news_articles", "news_sources", "news_verification_checks"
   ]);
-  assert.ok(requested.every(item => item.method === "GET" && item.query === "?select=id&limit=1"));
+  assert.ok(requested.every(item => item.method === "GET"));
+  const mediaSchemaProbe = requested.find(item =>
+    item.table === "media_assets" &&
+    new URLSearchParams(item.query).get("select") === "id,media_type,source_credit,ai_generated,article_id"
+  );
+  assert.ok(mediaSchemaProbe, "media schema probe must verify video and provenance columns");
+  assert.equal(res.body.mediaSchema.status, "ready");
+  assert.equal(res.body.status, "all_tables_and_media_schema_ready");
+});
+
+
+test("Supabase all-table probe flags a missing media migration column", async () => {
+  process.env.SUPABASE_URL = "https://example.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role";
+  globalThis.fetch = async (url) => {
+    const parsed = new URL(String(url));
+    if (parsed.pathname.endsWith("/media_assets") &&
+        parsed.searchParams.get("select") === "id,media_type,source_credit,ai_generated,article_id") {
+      return new Response(JSON.stringify({ message: "column media_assets.ai_generated does not exist" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const res = responseRecorder();
+  await handler({ method: "GET", query: { supabase: "all" } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.connectedTables, 8);
+  assert.equal(res.body.mediaSchema.status, "migration_required");
+  assert.equal(res.body.ok, false);
+  assert.equal(res.body.status, "partial_schema_or_access");
+  assert.equal(JSON.stringify(res.body).includes("does not exist"), false);
 });
