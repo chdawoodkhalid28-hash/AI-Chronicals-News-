@@ -86,7 +86,7 @@ export default async function handler(req, res) {
       const encoded = typeof body.fileBase64 === "string" ? body.fileBase64 : "";
 
       if (!Object.hasOwn(ALLOWED_IMAGE_TYPES, contentType)) return fail(res, 415, "Only JPEG, PNG, WebP and GIF images are allowed");
-      if (!altText || altText.length > 500) return fail(res, 400, "Alt text is required and must be 500 characters or fewer");
+      if (altText.length > 500) return fail(res, 400, "Alt text must be 500 characters or fewer");
       if (!ALLOWED_RIGHTS_STATUS.includes(rightsStatus)) return fail(res, 400, "Invalid image rights status");
       if (!isValidSourceUrl(sourceUrl)) return fail(res, 400, "Original source URL must be a valid HTTPS URL without embedded credentials and 2048 characters or fewer");
       if (articleId && !UUID.test(articleId)) return fail(res, 400, "Invalid article ID");
