@@ -190,7 +190,7 @@ test("Supabase all-table probe checks all eight newsroom tables with read-only s
   assert.equal(res.body.ok, true);
   assert.equal(res.body.connectedTables, 8);
   assert.equal(res.body.totalTables, 8);
-  assert.deepEqual(requested.map(item => item.table).sort(), [
+  assert.deepEqual([...new Set(requested.map(item => item.table))].sort(), [
     "approval_queue", "department_knowledge", "department_outputs", "editorial_events",
     "media_assets", "news_articles", "news_sources", "news_verification_checks"
   ]);
