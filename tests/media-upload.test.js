@@ -66,7 +66,7 @@ test("media API enforces private Blob storage, authenticated writes and public r
   assert.match(api, /isAdminRequest\(req\)/);
   assert.match(api, /validateImageBuffer\(buffer, contentType\)/);
   assert.match(api, /ALLOWED_RIGHTS_STATUS\.includes\(rightsStatus\)/);
-  assert.match(api, /publication_status: "eq\.published"/);
+  assert.match(api, /publication_status !== "published"/);
   assert.match(api, /"licensed", "public_domain", "permission_granted"/);
   assert.match(api, /storageCleanup/);
 });
