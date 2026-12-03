@@ -5,6 +5,7 @@ import {
   ALLOWED_IMAGE_TYPES,
   ALLOWED_RIGHTS_STATUS,
   MAX_IMAGE_BYTES,
+  isValidSourceUrl,
   validateImageBuffer
 } from "../lib/media-validation.js";
 
@@ -74,4 +75,13 @@ test("media API enforces private Blob storage, authenticated writes and public r
 test("private Blob SDK dependency is pinned to a release supporting private stores", async () => {
   const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   assert.match(pkg.dependencies["@vercel/blob"], /^\^2\.9\.0$/);
+});
+
+test("accepts optional HTTPS image source URLs and rejects unsafe or malformed URLs", () => {
+  assert.equal(isValidSourceUrl(""), true);
+  assert.equal(isValidSourceUrl("https://news.example/photo.jpg"), true);
+  assert.equal(isValidSourceUrl("http://news.example/photo.jpg"), false);
+  assert.equal(isValidSourceUrl("https://user:pass@news.example/photo.jpg"), false);
+  assert.equal(isValidSourceUrl("https://"), false);
+  assert.equal(isValidSourceUrl("x".repeat(2049)), false);
 });
