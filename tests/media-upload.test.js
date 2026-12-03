@@ -95,7 +95,11 @@ test("media API enforces private Blob storage, authenticated writes and public r
 test("verification alone cannot publish news; final approval is a separate action", async () => {
   const handler = await readFile(new URL("../lib/news-handler.js", import.meta.url), "utf8");
   const ui = await readFile(new URL("../admin-news.html", import.meta.url), "utf8");
-  assert.doesNotMatch(handler, /nextStatus === "verified"[\\s\\S]{0,1200}publication_status: "published"/);
+  const verificationStart = handler.indexOf('if (nextStatus === "verified"');
+  const finalApprovalStart = handler.indexOf('if (nextStatus === "approved_not_published"');
+  assert.ok(verificationStart >= 0 && finalApprovalStart > verificationStart);
+  const verificationBlock = handler.slice(verificationStart, finalApprovalStart);
+  assert.doesNotMatch(verificationBlock, /publication_status:\s*"published"/);
   assert.match(handler, /nextStatus === "approved_not_published"/);
   assert.match(ui, /Verified — Final YES\/NO کا انتظار/);
   assert.match(ui, /YES — Final Approval اور Publish/);
