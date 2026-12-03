@@ -41,7 +41,8 @@ export default async function handler(req, res) {
       if (id) {
         if (!UUID.test(id)) return fail(res, 400, "Invalid media ID");
         const item = await getMedia(id);
-        if (!item || item.media_type !== "image" || item.rights_status === "rejected") return fail(res, 404, "Image not found");
+        if (!item || !["image", "other"].includes(item.media_type) || item.rights_status === "rejected") return fail(res, 404, "Media not found");
+        if (!admin && item.media_type !== "image") return fail(res, 404, "Published image not found");
         if (!admin) {
           if (!item.article_id || !["licensed", "public_domain", "permission_granted"].includes(item.rights_status)) {
             return fail(res, 404, "Published image not found");
@@ -64,7 +65,7 @@ export default async function handler(req, res) {
       }
 
       const articleId = typeof req.query?.articleId === "string" ? req.query.articleId : "";
-      const query = new URLSearchParams({ select: "*", media_type: "eq.image", order: "created_at.desc", limit: "100" });
+      const query = new URLSearchParams({ select: "*", order: "created_at.desc", limit: "100" });
       if (articleId) {
         if (!UUID.test(articleId)) return fail(res, 400, "Invalid article ID");
         query.set("article_id", "eq." + articleId);
@@ -72,7 +73,7 @@ export default async function handler(req, res) {
       const items = await supabaseRequest("media_assets", { query: query.toString() }) || [];
       return res.status(200).json({ ok: true, items: items.map(item => ({
         ...item,
-        image_url: mediaUrl(req, item.id)
+        image_url: item.media_type === "image" ? mediaUrl(req, item.id) : null, media_url: mediaUrl(req, item.id)
       })) });
     }
 
