@@ -164,6 +164,77 @@ test("PATCH refuses verification without two independent publishers or one offic
   assert.equal(calls.some(call => call.method === "PATCH"), false);
 });
 
+test("PATCH automatically publishes when the admin verifies an article and source checks pass", async () => {
+  process.env.NEWS_PUBLISHING_ENABLED = "true";
+  const calls = mockDatabase(({ table, method, body }) => {
+    if (table === "news_articles" && method === "GET") {
+      return [{ id: ARTICLE_ID, editorial_status: "pending_verification", publication_status: "disabled" }];
+    }
+    if (table === "news_sources") return [
+      { source_url: "https://one.example/story" },
+      { source_url: "https://two.example/story" }
+    ];
+    if (table === "news_articles" && method === "PATCH") {
+      assert.equal(body.editorial_status, "verified");
+      assert.equal(body.publication_status, "published");
+      return [{ id: ARTICLE_ID, ...body }];
+    }
+    return [];
+  });
+  const res = responseRecorder();
+  await handleNewsRequest({
+    method: "PATCH",
+    body: { id: ARTICLE_ID, editorialStatus: "verified", note: "Admin completed source verification" }
+  }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.publication, "PUBLISHED");
+  assert.equal(res.body.item.editorial_status, "verified");
+  assert.equal(res.body.item.publication_status, "published");
+  assert.equal(calls.some(call => call.table === "editorial_events" && call.method === "POST" && call.body.new_status === "published"), true);
+});
+
+test("PATCH does not auto-publish after verification while the feature flag is disabled", async () => {
+  process.env.NEWS_PUBLISHING_ENABLED = "false";
+  const calls = mockDatabase(({ table, method, body }) => {
+    if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "pending_verification", publication_status: "disabled" }];
+    if (table === "news_sources") return [
+      { source_url: "https://one.example/story" },
+      { source_url: "https://two.example/story" }
+    ];
+    if (table === "news_articles" && method === "PATCH") {
+      assert.equal(body.editorial_status, "verified");
+      assert.equal(body.publication_status, "disabled");
+      return [{ id: ARTICLE_ID, ...body }];
+    }
+    return [];
+  });
+  const res = responseRecorder();
+  await handleNewsRequest({ method: "PATCH", body: { id: ARTICLE_ID, editorialStatus: "verified" } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.publication, "NOT_PUBLISHED");
+  assert.equal(res.body.item.publication_status, "disabled");
+  assert.equal(calls.some(call => call.table === "editorial_events" && call.method === "POST"), true);
+});
+
+test("PATCH rolls back auto-publication if the verification audit event fails", async () => {
+  process.env.NEWS_PUBLISHING_ENABLED = "true";
+  const calls = mockDatabase(({ table, method, body }) => {
+    if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "pending_verification", publication_status: "disabled", verification_notes: "old" }];
+    if (table === "news_sources") return [
+      { source_url: "https://one.example/story" },
+      { source_url: "https://two.example/story" }
+    ];
+    if (table === "news_articles" && method === "PATCH" && body.publication_status === "published") return [{ id: ARTICLE_ID, ...body }];
+    if (table === "editorial_events" && method === "POST") return { status: 500, data: { message: "audit insert failed" } };
+    return [];
+  });
+  const res = responseRecorder();
+  await handleNewsRequest({ method: "PATCH", body: { id: ARTICLE_ID, editorialStatus: "verified" } }, res);
+  assert.equal(res.statusCode, 502);
+  assert.equal(res.body.publication, "NOT_PUBLISHED");
+  assert.equal(calls.some(call => call.table === "news_articles" && call.method === "PATCH" && call.body.publication_status === "disabled"), true);
+});
+
 test("PATCH automatically publishes a verified article when admin approves it", async () => {
   process.env.NEWS_PUBLISHING_ENABLED = "true";
   const calls = mockDatabase(({ table, method, body }) => {
