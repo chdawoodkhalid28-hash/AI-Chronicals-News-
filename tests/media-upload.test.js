@@ -50,6 +50,9 @@ test("News Management exposes image upload, preview, source attribution and arti
   assert.match(html, /id="mediaRights"/);
   assert.match(html, /id="uploadMedia"/);
   assert.match(html, /id="mediaItems"/);
+  assert.match(html, /Alt text اختیاری ہے/);
+  assert.match(html, /AI سے تیار کردہ تصویر upload کر سکتے ہیں/);
+  assert.doesNotMatch(html, /if\(!file\|\|!altText\)/);
   assert.match(html, /Blob cleanup is pending/);
 });
 
@@ -68,6 +71,8 @@ test("media API enforces private Blob storage, authenticated writes and public r
   assert.match(api, /isAdminRequest\(req\)/);
   assert.match(api, /validateImageBuffer\(buffer, contentType\)/);
   assert.match(api, /ALLOWED_RIGHTS_STATUS\.includes\(rightsStatus\)/);
+  assert.match(api, /if \(altText\.length > 500\)/);
+  assert.doesNotMatch(api, /!altText \|\| altText\.length/);
   assert.match(api, /publication_status !== "published"/);
   assert.match(api, /"licensed", "public_domain", "permission_granted"/);
   assert.match(api, /storageCleanup/);
