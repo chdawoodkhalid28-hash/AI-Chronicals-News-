@@ -66,6 +66,28 @@ export default async function handler(req, res) {
         });
         sources = await supabaseRequest("news_sources", { query: sourceQuery.toString() }) || [];
       }
+      let media = [];
+      if (ids.length) {
+        const mediaQuery = new URLSearchParams({
+          select: "id,article_id,alt_text,rights_status,media_type,created_at",
+          article_id: "in.(" + ids.join(",") + ")",
+          media_type: "eq.image",
+          rights_status: "in.(licensed,public_domain,permission_granted)",
+          order: "created_at.asc"
+        });
+        media = await supabaseRequest("media_assets", { query: mediaQuery.toString() }) || [];
+      }
+      const mediaByArticle = new Map();
+      const host = String(req.headers?.host || "");
+      const imageBase = /^[a-z0-9.-]+(?::\\d{1,5})?$/i.test(host) ? "https://" + host : "";
+      for (const asset of media) {
+        if (!mediaByArticle.has(asset.article_id)) mediaByArticle.set(asset.article_id, []);
+        if (imageBase) mediaByArticle.get(asset.article_id).push({
+          id: asset.id,
+          alt_text: asset.alt_text,
+          image_url: imageBase + "/api/admin/media?id=" + encodeURIComponent(asset.id)
+        });
+      }
       const grouped = new Map();
       for (const source of sources) {
         if (!grouped.has(source.article_id)) grouped.set(source.article_id, []);
@@ -74,7 +96,7 @@ export default async function handler(req, res) {
       res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
       return res.status(200).json({
         ok: true,
-        items: rows.map(row => ({ ...row, sources: grouped.get(row.id) || [] })),
+        items: rows.map(row => ({ ...row, sources: grouped.get(row.id) || [], media: mediaByArticle.get(row.id) || [] })),
         publication: "WEBSITE_ENABLED_VIDEO_DISABLED"
       });
     } catch {
