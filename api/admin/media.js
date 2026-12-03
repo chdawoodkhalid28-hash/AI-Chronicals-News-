@@ -4,7 +4,7 @@ import { del, get, put } from "@vercel/blob";
 import { supabaseRequest } from "../../lib/supabase-rest.js";
 import { isAdminRequest } from "../../lib/admin-auth.js";
 
-const MAX_BYTES = 3 * 1024 * 1024;
+export const config = { api: { bodyParser: { sizeLimit: "4mb" } } };\n\nconst MAX_BYTES = Math.floor(2.5 * 1024 * 1024);
 const TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const RIGHTS = new Set(["pending_review", "licensed", "public_domain", "permission_granted", "rejected"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -69,13 +69,13 @@ export default async function handler(req, res) {
     if (req.method === "POST") {
       const body = req.body && typeof req.body === "object" ? req.body : {};
       const altText = typeof body.altText === "string" ? body.altText.trim() : "";
-      const rightsStatus = typeof body.rightsStatus === "string" ? body.rightsStatus : "pending_review";
+      const rightsStatus = typeof body.rightsStatus === "string" ? body.rightsStatus : "pending_review";\n      const sourceUrl = typeof body.sourceUrl === "string" ? body.sourceUrl.trim() : "";
       const articleId = typeof body.articleId === "string" && body.articleId ? body.articleId : null;
       const contentType = typeof body.contentType === "string" ? body.contentType.toLowerCase() : "";
       const encoded = typeof body.fileBase64 === "string" ? body.fileBase64 : "";
       if (!TYPES.has(contentType)) return fail(res, 415, "Only JPEG, PNG, WebP and GIF images are allowed");
       if (!altText || altText.length > 500) return fail(res, 400, "Alt text is required and must be 500 characters or fewer");
-      if (!RIGHTS.has(rightsStatus)) return fail(res, 400, "Invalid image rights status");
+      if (!RIGHTS.has(rightsStatus)) return fail(res, 400, "Invalid image rights status");\n      if (sourceUrl && (!/^https:\\/\\//i.test(sourceUrl) || sourceUrl.length > 2048)) return fail(res, 400, "Original source URL must be HTTPS and 2048 characters or fewer");
       if (articleId && !UUID.test(articleId)) return fail(res, 400, "Invalid article ID");
       if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) return fail(res, 400, "A valid image file is required");
       const buffer = Buffer.from(encoded, "base64");
