@@ -1,11 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
-
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
+import { isAdminRequest } from "../../lib/admin-auth.js";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -14,11 +7,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, expected)) {
-    return res.status(401).json({ error: "Admin authentication failed" });
-  }
+  if (!isAdminRequest(req)) return res.status(401).json({ error: "Admin authentication failed" });
 
   if (!process.env.OPENAI_API_KEY) {
     return res.status(503).json({ error: "OPENAI_API_KEY is not configured for this deployment" });
@@ -129,7 +118,7 @@ Departments:
     });
     const data = await response.json();
     if (!response.ok) {
-      return res.status(502).json({ error: "AI draft service returned an error", detail: data.error?.message || "Upstream request failed" });
+      console.error("draft upstream error", data.error?.message); return res.status(502).json({ error: "AI draft service returned an error", detail: "Upstream request failed" });
     }
     const raw = data.choices?.[0]?.message?.content;
     if (!raw) return res.status(502).json({ error: "AI draft service returned an empty response" });
@@ -137,6 +126,6 @@ Departments:
     parsed.editorialStatus = "PENDING_ADMIN_APPROVAL";
     return res.status(200).json({ ok: true, draft: parsed });
   } catch (error) {
-    return res.status(500).json({ error: "Draft generation failed", detail: error.message });
+    console.error("draft generation error", error.message); return res.status(500).json({ error: "Draft generation failed" });
   }
 }

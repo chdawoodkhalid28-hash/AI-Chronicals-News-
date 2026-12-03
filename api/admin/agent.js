@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { isAdminRequest } from "../../lib/admin-auth.js";
 
 const DEPARTMENTS = {
   "newsroom": {
@@ -368,22 +368,13 @@ const DEPARTMENTS = {
   }
 };
 
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
-
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
-  const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, expected)) return res.status(401).json({ error: "Admin authentication failed" });
+  if (!isAdminRequest(req)) return res.status(401).json({ error: "Admin authentication failed" });
   if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: "OPENAI_API_KEY is not configured" });
 
   const body = req.body || {};
@@ -434,7 +425,7 @@ export default async function handler(req, res) {
       })
     });
     const data = await response.json();
-    if (!response.ok) return res.status(502).json({ error: "AI director request failed", detail: data.error && data.error.message ? data.error.message : "Upstream error" });
+    if (!response.ok) { console.error("agent upstream error", data.error && data.error.message); return res.status(502).json({ error: "AI director request failed", detail: "Upstream error" }); }
     const raw = data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : null;
     if (!raw) return res.status(502).json({ error: "AI director returned empty output" });
     const result = JSON.parse(raw);
@@ -442,6 +433,6 @@ export default async function handler(req, res) {
     result.directorTitle = role.title;
     return res.status(200).json({ ok: true, department, directorTitle: role.title, result });
   } catch (error) {
-    return res.status(500).json({ error: "Director execution failed", detail: error.message });
+    console.error("agent execution error", error.message); return res.status(500).json({ error: "Director execution failed" });
   }
 }

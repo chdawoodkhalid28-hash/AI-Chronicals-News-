@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>News Management | AI Chronicals News</title>
+<style>
+:root{color-scheme:light;--navy:#071a35;--blue:#1264bd;--bg:#f2f5fa;--ink:#182338}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Noto Nastaliq Urdu",sans-serif}
+header{background:linear-gradient(110deg,#061326,#12365a 62%,#241a3e);color:#fff;padding:20px 4%}header a{color:#9ceeff}main{width:min(1100px,95%);margin:22px auto}.panel{background:#fff;border-radius:12px;padding:20px;margin:14px 0;box-shadow:0 4px 18px #071a3510}
+h1,h2{margin-top:0}label{display:block;font-weight:bold;margin:12px 0 5px}input,textarea,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font:inherit}textarea{min-height:90px}button{border:0;border-radius:7px;padding:10px 14px;background:var(--blue);color:#fff;font-weight:bold;cursor:pointer;margin:5px}button:disabled{opacity:.5}.muted{color:#66758a;font-size:13px;line-height:1.8}.status{padding:12px;background:#eef4fb;border-radius:8px;white-space:pre-wrap;margin-top:12px}.article{border:1px solid #d9e2ed;border-radius:10px;padding:14px;margin:12px 0}.article h3{margin:0 0 8px}.meta{font-size:12px;color:#64748b}.pill{display:inline-block;padding:4px 8px;background:#eef4fb;border-radius:30px;font-size:12px}.actions{display:flex;gap:5px;flex-wrap:wrap}.actions button{font-size:12px}.danger{background:#8a2632}
+@media(max-width:600px){.panel{padding:14px}button{min-height:42px}.actions button{flex:1 1 45%}}
+
+/* 2026 DIGITAL NEON ADMIN THEME */
+:root{color-scheme:dark;--navy:#09152d;--blue:#4b7bff;--red:#ff5c91;--bg:#070b1c;--ink:#f4f6ff}
+body{background:radial-gradient(ellipse at 8% 0%,#153b76 0,transparent 32%),radial-gradient(ellipse at 95% 12%,#65285f 0,transparent 30%),#070b1c!important;color:#f4f6ff!important}
+header{background:linear-gradient(110deg,#08162e,#164b79 52%,#54245d)!important;border-bottom:1px solid #647ce0!important}
+main{color:#f4f6ff!important}
+.panel,.card,.section,.admin-card,.tool-card,.queue-card,.team-roster-card,.graphics-card{background:linear-gradient(145deg,#172447,#0b142b)!important;color:#f4f6ff!important;border:1px solid #46558e!important;box-shadow:0 12px 32px #0006,0 0 18px #5964b51a!important}
+h1,h2,h3,h4,label,strong,b{color:inherit}
+p,small,.muted{color:#bdcbe4}
+input,select,textarea{background:#09152e!important;color:#fff!important;border:1px solid #6076b5!important}
+input::placeholder,textarea::placeholder{color:#91a6cb!important}
+button,.button,a.button{background:linear-gradient(110deg,#087fba,#4b59d5 55%,#9c45ba)!important;color:#fff!important;border:1px solid #7deeff!important;box-shadow:0 6px 18px #4b7bff33}
+a{color:#77efff}
+table{color:#f4f6ff}th{background:#1d3159!important;color:#fff!important}td{border-color:#3c4e82!important}
+.status,.notice,.alert{background:#16264a!important;color:#e9f4ff!important;border-color:#596bb0!important}
+hr{border-color:#46558e}
+
+</style><style id="acn-colourful-admin-refresh">
+:root{color-scheme:dark!important;--navy:#0b1734;--blue:#4d7cff;--red:#ff65a6;--bg:#080d20;--ink:#f7f8ff}
+html{background:#080d20}body{background:radial-gradient(ellipse at 5% 0%,#1764a866,transparent 34%),radial-gradient(ellipse at 96% 8%,#a23b8b55,transparent 31%),linear-gradient(140deg,#080d20,#0d1530 60%,#160d2a)!important;color:#f7f8ff!important}
+header{background:linear-gradient(110deg,#07152c,#13527f 45%,#4a286d 78%,#81245f)!important;border-bottom:1px solid #63eaff!important;box-shadow:0 12px 34px #0007}
+.panel,.report-card,.article,.team-roster-card,.department-state,.admin-tool-access{background:linear-gradient(145deg,#19284a,#0b142b 72%,#211638)!important;color:#f7f8ff!important;border:1px solid #4b6397!important;box-shadow:0 12px 30px #0005,0 0 20px #5c6bca18!important}
+h1,h2,h3,h4,label,strong,b{color:#f7f8ff}
+p,small,.muted,.report-meta,.team-roster-card p,.department-state small{color:#c0cee6!important}
+input,select,textarea{background:#08142c!important;color:#fff!important;border:1px solid #6078b8!important}
+input::placeholder,textarea::placeholder{color:#9aadd0!important}
+button,.admin-tool-access a{background:linear-gradient(110deg,#087fbd,#455ee4 55%,#a23fc1)!important;color:#fff!important;border:1px solid #76edff!important;box-shadow:0 6px 18px #4b7bff33}
+.status,.notice,.alert{background:#18274a!important;color:#eaf6ff!important;border:1px solid #6379b8!important}
+.tag{background:#45203d!important;color:#ffb1d8!important}
+.newsroom-nav a{border-color:#6078b8!important;background:#111f3d}
+.newsroom-nav a:hover,.newsroom-nav a:focus{background:linear-gradient(100deg,#075b87,#463e9c)!important}
+.team-vector-icon{background:linear-gradient(145deg,#0d3b5c,#392354)!important;stroke:#54f1ff!important}
+a{color:#79efff}
+@media(max-width:680px){.panel{box-shadow:0 8px 24px #0006!important}}
+</style>
+<style id="acn-world-news-reference-theme">
+:root{color-scheme:dark;--navy:#061326;--blue:#1766a4;--red:#d71920;--bg:#050d1b;--ink:#f7f8fc}
+body{background:radial-gradient(ellipse at 75% 0%,#0b477788,transparent 36%),linear-gradient(145deg,#030a16,#0a1c31)!important;color:#f7f8fc!important}
+header{background:linear-gradient(110deg,#030b19,#0a3153 64%,#061326)!important;border-bottom:2px solid #9c2028!important}
+.panel,.article{background:linear-gradient(145deg,#11243a,#091626)!important;color:#f7f8fc!important;border:1px solid #354e69!important}
+h1,h2,h3,label,strong,b{color:#f7f8fc}
+p,.muted,.meta{color:#b7c5d6!important}
+input,select,textarea{background:#071629!important;color:#fff!important;border:1px solid #4b6580!important}
+button{background:linear-gradient(100deg,#a90e18,#d71920 58%,#7d111a)!important;color:#fff!important;border:1px solid #d7b15b!important}
+.status,.pill{background:#15283d!important;color:#f2f5fa!important;border:1px solid #4b6077!important}
+a{color:#e5c77f}
+</style>
+</head>
+<body>
+<header><h1>AI CHRONICALS NEWS — News Management</h1><a href="/admin.html">مرکزی Admin Panel پر واپس جائیں</a></header>
+<main>
+<section class="panel">
+<h2>ایڈمن تصدیق</h2><label for="adminPassword">Admin Password</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="اپنا Admin password درج کریں">
+<div class="actions"><button id="connect">محفوظ Database سے رابطہ کریں</button><button id="refresh" disabled>فہرست Refresh کریں</button><button id="logout" disabled>Admin Logout</button></div>
+<div id="connectionStatus" class="status" role="status">Password صرف اس صفحے کی موجودہ نشست میں استعمال ہوگا؛ براؤزر میں محفوظ نہیں کیا جائے گا۔</div>
+</section>
+<section class="panel">
+<h2>نیا خبر ڈرافٹ</h2><p class="muted">خبر Source URL کے بغیر بھی Draft کے طور پر محفوظ ہو سکتی ہے۔ Source شامل ہونے تک حیثیت Sources Pending رہے گی؛ تصدیق کے لیے دو آزاد ذرائع لازم ہیں؛ ایک سرکاری ذریعہ صرف اسی وقت قبول ہوگا جب اس کا domain Vercel کے OFFICIAL_SOURCE_DOMAINS میں درج ہو۔ ایڈمن جب خبر کی تصدیق مکمل کرے گا تو دو آزاد ذرائع یا ایک allowlisted سرکاری ذریعہ پاس ہونے پر خبر فوراً ویب سائٹ پر خودکار شائع ہوگی؛ الگ approval step نہیں ہوگا۔ ویڈیو اشاعت بند رہے گی۔</p>
+<label for="headline">سرخی</label><input id="headline" maxlength="240" placeholder="خبر کی سرخی">
+<label for="summary">خلاصہ</label><textarea id="summary" maxlength="1200"></textarea>
+<label for="body">خبر کا مکمل مسودہ</label><textarea id="body" maxlength="30000"></textarea>
+<label for="language">زبان</label><select id="language"><option value="ur">اردو</option><option value="en">English</option></select>
+<label for="category">شعبہ / Category</label><input id="category" value="general" maxlength="80">
+<label for="desk">Assigned Desk</label><input id="desk" value="newsroom" maxlength="100">
+<label for="sources">Source URLs — اختیاری؛ ہر سطر میں ایک HTTPS URL</label><textarea id="sources" placeholder="Source موجود ہو تو یہاں HTTPS URL درج کریں؛ ورنہ خالی چھوڑ دیں"></textarea>
+<div class="actions"><button id="save" disabled>Draft کو PostgreSQL میں محفوظ کریں</button><button id="cancelEdit" type="button" hidden>ترمیم منسوخ کریں</button></div>
+<div id="saveStatus" class="status" role="status">پہلے Admin کی تصدیق کریں۔</div>
+</section>
+<section class="panel"><h2>News Desk — محفوظ شدہ خبریں</h2><div id="articles" class="muted">Database سے رابطہ قائم ہونے کے بعد فہرست یہاں آئے گی۔</div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let adminAuthenticated=false;
+let editingId="";
+const statuses=[
+ ["pending_verification","تصدیق زیرِ انتظار"],
+ ["verified","تصدیق کریں — ویب سائٹ پر خودکار اشاعت"],
+ ["needs_revision","نظرثانی درکار"],
+
+ ["rejected","مسترد"]
+];
+async function api(method,body,query=""){
+ if(!adminAuthenticated)throw new Error("Admin session expired; please sign in again.");
+ const response=await fetch("/api/admin/queue?resource=news"+query,{method,credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+ const data=await response.json().catch(()=>({error:"Invalid server response"}));
+ if(!response.ok)throw new Error(data.error||"Database request failed");
+ return data;
+}
+function node(tag,text,className){const el=document.createElement(tag);el.textContent=text||"";if(className)el.className=className;return el;}
+function render(items){
+ const root=$("articles");root.replaceChildren();
+ if(!items.length){root.textContent="ابھی کوئی خبر محفوظ نہیں۔";return;}
+ for(const item of items){
+  const card=node("article","", "article");card.appendChild(node("h3",item.headline));
+  const visibleStatus=(item.editorial_status==="pending_verification"&&!(item.sources||[]).length)?"Draft — Sources Pending":item.editorial_status;card.appendChild(node("div","حیثیت: "+visibleStatus+" | اشاعت: "+item.publication_status,"meta"));
+  if(item.summary)card.appendChild(node("p",item.summary));
+  card.appendChild(node("div","ذرائع: "+(item.sources||[]).length+((item.sources||[]).length?"":" · ابھی Source شامل نہیں؛ Verification بند ہے"),"meta"));
+  for(const source of item.sources||[]){const a=node("a",source.source_title||source.publisher||source.source_url);a.href=source.source_url;a.target="_blank";a.rel="noopener noreferrer";a.dir="ltr";a.style.display="block";card.appendChild(a);}
+  const actions=node("div","","actions");
+  const edit=node("button","خبر میں ترمیم");edit.type="button";edit.addEventListener("click",()=>{editingId=item.id;$("headline").value=item.headline||"";$("summary").value=item.summary||"";$("body").value=item.body||"";$("language").value=item.language||"ur";$("category").value=item.category||"general";$("desk").value=item.assigned_desk||"newsroom";$("sources").value=(item.sources||[]).map(x=>x.source_url).join("\n");$("save").textContent="تبدیلیاں محفوظ کریں";$("cancelEdit").hidden=false;$("saveStatus").textContent="خبر میں ترمیم جاری ہے؛ محفوظ کرنے پر دوبارہ verification درکار ہوگی۔";window.scrollTo({top:0,behavior:"smooth"});});actions.appendChild(edit);const remove=node("button","خبر حذف کریں","danger");remove.type="button";remove.addEventListener("click",async()=>{if(!confirm("کیا آپ یہ خبر مستقل حذف کرنا چاہتے ہیں؟ یہ عمل واپس نہیں ہوگا۔"))return;remove.disabled=true;try{await api("DELETE",{id:item.id,confirmDelete:true});if(editingId===item.id)resetForm();await load();}catch(e){alert(e.message);remove.disabled=false;}});actions.appendChild(remove);
+  for(const [value,label] of statuses){
+   const retryVerify=value==="verified"&&item.editorial_status==="verified"&&item.publication_status!=="published";
+   const buttonLabel=retryVerify?"تصدیق دوبارہ کریں / شائع کریں":label;
+   const b=node("button",buttonLabel);b.type="button";b.disabled=value===item.editorial_status&&!retryVerify;b.addEventListener("click",async()=>{
+    if(value==="verified"&&!confirm("آپ اس خبر کی تصدیق مکمل کر رہے ہیں۔ دو آزاد ذرائع یا ایک allowlisted سرکاری ذریعہ لازم ہے۔ Publishing enabled ہونے پر تصدیق ہوتے ہی خبر ویب سائٹ پر خودکار شائع ہوگی؛ ویڈیو شائع نہیں ہوگی۔ جاری رکھیں؟"))return;
+    b.disabled=true;
+    try{await api("PATCH",{id:item.id,editorialStatus:value,note:"Admin decision via News Management"});await load();}
+    catch(e){alert(e.message);b.disabled=false;}
+   });actions.appendChild(b);
+  }
+  card.appendChild(actions);root.appendChild(card);
+ }
+}
+async function load(){const data=await api("GET");render(data.items||[]);$("connectionStatus").textContent="Database connected. "+(data.items||[]).length+" records loaded. Website auto-publishing is enabled after admin verification and source checks when NEWS_PUBLISHING_ENABLED=true. Videos remain disabled.";}
+function resetForm(){editingId="";$("headline").value="";$("summary").value="";$("body").value="";$("sources").value="";$("save").textContent="Draft کو PostgreSQL میں محفوظ کریں";$("cancelEdit").hidden=true;}
+$("cancelEdit").addEventListener("click",resetForm);
+async function restoreSession(){
+ const response=await fetch("/api/admin/access",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
+ const data=await response.json().catch(()=>({}));
+ adminAuthenticated=Boolean(response.ok&&data.ok);
+ $("save").disabled=!adminAuthenticated;$("refresh").disabled=!adminAuthenticated;$("logout").disabled=!adminAuthenticated;
+ if(adminAuthenticated){await load();$("connectionStatus").textContent="محفوظ Admin session فعال ہے؛ پاس ورڈ دوبارہ درج کرنے کی ضرورت نہیں۔";}
+ else $("connectionStatus").textContent="Admin session موجود نہیں یا ختم ہو چکا ہے؛ محفوظ رابطے کے لیے دوبارہ تصدیق کریں۔";
+}
+$("connect").addEventListener("click",async()=>{
+ const supplied=$("adminPassword").value;
+ if(!supplied){$("connectionStatus").textContent="Admin password required.";return;}
+ $("connect").disabled=true;
+ try{
+  const response=await fetch("/api/admin/access",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{Authorization:"Bearer "+supplied,Accept:"application/json"}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.error||"Admin authentication failed");
+  adminAuthenticated=true;$("adminPassword").value="";
+  $("save").disabled=false;$("refresh").disabled=false;$("logout").disabled=false;
+  await load();
+ }catch(e){adminAuthenticated=false;$("connectionStatus").textContent=e.message;}
+ finally{$("connect").disabled=false;}
+});
+$("logout").addEventListener("click",async()=>{
+ $("logout").disabled=true;
+ try{
+  const response=await fetch("/api/admin/access",{method:"DELETE",credentials:"same-origin",cache:"no-store"});
+  if(!response.ok)throw new Error("Logout failed");
+  adminAuthenticated=false;$("save").disabled=true;$("refresh").disabled=true;
+  $("connectionStatus").textContent="Admin session ختم کر دیا گیا ہے۔";
+ }catch(e){$("connectionStatus").textContent=e.message;$("logout").disabled=false;}
+});
+window.addEventListener("DOMContentLoaded",()=>restoreSession().catch(e=>{$("connectionStatus").textContent=e.message;}));
+$("refresh").addEventListener("click",()=>load().catch(e=>$("connectionStatus").textContent=e.message));
+$("save").addEventListener("click",async()=>{
+ const urls=$("sources").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const sources=urls.map(url=>({url}));
+ $("save").disabled=true;
+ try{
+  const article={headline:$("headline").value,summary:$("summary").value,body:$("body").value,language:$("language").value,category:$("category").value,assignedDesk:$("desk").value,sources};
+   if(editingId)await api("PATCH",{id:editingId,article});else await api("POST",{article});
+   const noSources=sources.length===0; $("saveStatus").textContent=(editingId?"تبدیلیاں محفوظ ہوگئیں؛ دوبارہ verification درکار ہے.":(noSources?"Draft محفوظ ہوگیا؛ Sources Pending.":"Draft محفوظ ہوگیا؛ Pending Verification."))+" Website publication occurs automatically immediately after admin verification when enabled; videos remain disabled.";
+   resetForm();
+   await load();
+  }catch(e){$("saveStatus").textContent=e.message;}
+ finally{$("save").disabled=false;}
+});
+</script></body></html>

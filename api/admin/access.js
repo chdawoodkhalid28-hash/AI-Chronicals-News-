@@ -1,31 +1,35 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
-
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
-  const left = Buffer.from(a), right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
+import { adminSessionCookie, clearAdminSessionCookie, createAdminSession, isAdminRequest, safeEqual } from "../../lib/admin-auth.js";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  res.setHeader("Vary", "Authorization");
+  res.setHeader("Vary", "Cookie, Authorization");
+
+  if (req.method === "GET") {
+    const ok = isAdminRequest(req);
+    return res.status(ok ? 200 : 401).json({ ok, role: ok ? "ADMIN" : null });
+  }
+
+  if (req.method === "DELETE") {
+    res.setHeader("Set-Cookie", clearAdminSessionCookie());
+    return res.status(200).json({ ok: true, loggedOut: true });
+  }
+
   if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
+    res.setHeader("Allow", "GET, POST, DELETE");
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
-  const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+
+  const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD || "";
+  const supplied = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!safeEqual(supplied, expected)) {
-    return res.status(401).json({ ok: false, error: "Admin authentication failed" });
+    return res.status(expected ? 401 : 503).json({
+      ok: false,
+      error: expected ? "Admin authentication failed" : "Admin password is not configured"
+    });
   }
-  const expiresAt = String(Date.now() + 30 * 60 * 1000);
-  const signature = createHmac("sha256", expected).update(expiresAt).digest("base64url");
-  const token = expiresAt + "." + signature;
-  res.setHeader("Set-Cookie", "acn_admin_access=" + token + "; Path=/connectors.html; Max-Age=1800; HttpOnly; Secure; SameSite=Strict");
-  return res.status(200).json({
-    ok: true,
-    role: "ADMIN",
-    access: ["connectors", "tools", "integration-status"],
-    expiresAt: Number(expiresAt)
-  });
+
+  const session = createAdminSession();
+  if (!session) return res.status(503).json({ ok: false, error: "Admin session signing is not configured" });
+  res.setHeader("Set-Cookie", adminSessionCookie(session.token));
+  return res.status(200).json({ ok: true, role: "ADMIN", expiresAt: session.expiresAt });
 }

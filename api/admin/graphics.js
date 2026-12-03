@@ -1,11 +1,5 @@
-import { timingSafeEqual } from "node:crypto";
+import { isAdminRequest } from "../../lib/admin-auth.js";
 import { resolveTemplate } from "./templateflyer-routing.js";
-
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
-  const left = Buffer.from(a), right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -14,9 +8,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, expected)) return res.status(401).json({ error: "Admin authentication failed" });
+  if (!isAdminRequest(req)) return res.status(401).json({ error: "Admin authentication failed" });
   if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: "OPENAI_API_KEY is not configured" });
 
   const body = req.body || {};
@@ -33,7 +25,7 @@ export default async function handler(req, res) {
   try {
     route = await resolveTemplate(director, storyBeat);
   } catch (error) {
-    return res.status(500).json({ error: "TemplateFlyer routing configuration could not be loaded", detail: error.message });
+    console.error("routing config error", error.message); return res.status(500).json({ error: "TemplateFlyer routing configuration could not be loaded" });
   }
   if (route.status !== "ROUTED" || !route.template) {
     return res.status(422).json({
@@ -84,7 +76,7 @@ export default async function handler(req, res) {
   } catch (error) {
     return res.status(error.status || 502).json({
       error: "Graphics generation failed",
-      detail: error.message
+      detail: "Image generation is unavailable right now"
     });
   }
 }

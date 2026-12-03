@@ -66,7 +66,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #45e6f2!important;outl
 </head>
 <body>
 <a class="skip-link" href="#main-content">مرکزی مواد پر جائیں</a>
-<header><strong>AI CHRONICALS NEWS</strong><span>ADMIN NEWSROOM</span><a class="user-preview-link" href="/" target="_blank" rel="noopener" aria-label="Open public website user preview">USER PREVIEW ↗</a></header>
+<header><strong>AI CHRONICALS NEWS</strong><span>ADMIN NEWSROOM</span><a class="user-preview-link" href="/admin-news.html" style="display:inline-flex;align-items:center;margin:10px 10px 0 0;padding:9px 13px;border:1px solid #45e6f2;border-radius:8px;color:#fff;text-decoration:none;background:#123b5b;font:700 12px Arial" rel="noopener">NEWS MANAGEMENT ↗</a><a class="user-preview-link" href="/" target="_blank" rel="noopener" aria-label="Open public website user preview">USER PREVIEW ↗</a></header>
 <main id="main-content">
 <nav class="newsroom-nav" aria-label="Newsroom sections">
 <a href="#dashboardPanel">مرکزی ڈیش بورڈ</a>
@@ -116,7 +116,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #45e6f2!important;outl
 <p class="muted">یہاں سے مرکزی ہدایت دیں؛ Buland کے بعد 26 شعبہ جاتی ٹیمیں مرحلہ وار کام کریں گی۔ مکمل رن مہنگا ہو سکتا ہے، اس لیے صرف واضح Admin action پر شروع ہوگا۔</p>
 <label for="password">ایڈمن پاس ورڈ</label>
 <input id="password" type="password" autocomplete="current-password" placeholder="Vercel میں محفوظ ایڈمن پاس ورڈ">
-<div class="admin-tool-access"><button id="verifyAdminTools" type="button">Admin تصدیق کریں اور Connector Tools کھولیں</button><a id="connectorsAdminLink" href="/connectors.html" hidden>CONNECTORS & TOOLS — ADMIN ONLY ↗</a><div id="adminToolStatus" class="muted" role="status">Connector کا بٹن صرف درست Admin پاس ورڈ کی تصدیق کے بعد ظاہر ہوگا۔</div></div>
+<div class="admin-tool-access"><button id="verifyAdminTools" type="button">Admin تصدیق کریں اور Connector Tools کھولیں</button><button id="logoutAdminSession" type="button">Admin Logout</button><a id="connectorsAdminLink" href="/connectors.html" hidden>CONNECTORS & TOOLS — ADMIN ONLY ↗</a><div id="adminToolStatus" class="muted" role="status">محفوظ Admin session چیک ہو رہا ہے…</div></div>
 <label for="instruction">بلند کو اپنی ہدایت دیں</label>
 <textarea id="instruction" placeholder="مثلاً پاکستان کی آج کی اہم سیاسی، معاشی اور عوامی خبریں تلاش کرو، معتبر ذرائع سے تحقیق کرو اور اردو میں نیوز ڈرافٹ تیار کرو۔"></textarea>
 <label for="language">ڈرافٹ کی زبان</label>
@@ -128,7 +128,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #45e6f2!important;outl
 <section class="panel" id="researchPanel">
 <h2>ریسرچ اور فیکٹ چیک — Research & Fact-check</h2>
 <p class="muted">ہر شعبے کے نتائج، ذرائع، ثبوت، تضادات اور مزید تصدیق کی ضرورت کو رپورٹ میں دیکھیں۔ سرچ citation خود بخود اس بات کا ثبوت نہیں کہ اصل صفحہ آزادانہ طور پر verify کیا گیا ہے۔</p>
-<section class="panel" id="diagnosticsPanel"><h3>سسٹم تشخیص — System Diagnostics</h3><p class="muted">یہ چیک صرف کنفیگریشن کی موجودگی بتاتا ہے؛ کوئی API key یا پاس ورڈ ظاہر نہیں کرتا۔</p><button id="diagnosticsButton" type="button">سسٹم چیک کریں</button><div id="diagnosticsResult" class="status" role="status">ابھی تشخیص نہیں چلائی گئی۔</div></section>
+<section class="panel" id="diagnosticsPanel"><h3>سسٹم تشخیص — System Diagnostics</h3><p class="muted">یہ چیک صرف کنفیگریشن کی موجودگی بتاتا ہے؛ کوئی API key یا پاس ورڈ ظاہر نہیں کرتا۔</p><button id="diagnosticsButton" type="button">سسٹم چیک کریں</button><button id="databaseDiagnosticsButton" type="button">Admin تصدیق + 8 Database Tables چیک کریں</button><div id="diagnosticsResult" class="status" role="status">ابھی تشخیص نہیں چلائی گئی۔</div></section>
 <section class="panel" id="outputPanel" hidden>
 <h2>غیر شائع شدہ ڈرافٹ <span class="tag">منظوری درکار</span></h2>
 <div id="reportView"></div><details class="raw-data"><summary>مکمل خام JSON رپورٹ</summary><div id="result"></div></details><button id="exportCurrent" type="button">اس رپورٹ کا JSON Export کریں</button>
@@ -152,7 +152,18 @@ const outputPanel=document.getElementById("outputPanel");
 const resultBox=document.getElementById("result");
 const reportView=document.getElementById("reportView");
 let currentReport=null;
-let activeAdminPassword="";
+let adminSessionReady=false;
+async function ensureAdminSession(password=""){
+  const options={method:password?"POST":"GET",headers:{Accept:"application/json"},cache:"no-store",credentials:"same-origin"};
+  if(password)options.headers.Authorization="Bearer "+password;
+  const response=await fetch("/api/admin/access",options);
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.error||"Admin session expired; sign in again.");
+  adminSessionReady=true;
+  return true;
+}
+fetch("/api/admin/access",{method:"GET",cache:"no-store",credentials:"same-origin",headers:{Accept:"application/json"}}).then(r=>r.ok?r.json():null).then(d=>{adminSessionReady=Boolean(d&&d.ok);const status=document.getElementById("adminToolStatus");if(status)status.textContent=adminSessionReady?"محفوظ Admin session فعال ہے؛ دوبارہ پاس ورڈ درج کرنے کی ضرورت نہیں۔":"Admin session موجود نہیں یا expire ہو چکا ہے؛ کام کے لیے Admin تصدیق کریں۔";}).catch(()=>{adminSessionReady=false;});
+document.getElementById("logoutAdminSession").addEventListener("click",async()=>{const status=document.getElementById("adminToolStatus");try{const response=await fetch("/api/admin/access",{method:"DELETE",credentials:"same-origin",cache:"no-store"});if(!response.ok)throw new Error("Logout failed");adminSessionReady=false;document.getElementById("password").value="";document.getElementById("connectorsAdminLink").hidden=true;status.textContent="Admin session ختم کر دیا گیا ہے۔";}catch(error){status.textContent="Logout مکمل نہیں ہو سکا: "+error.message;}});
 function addText(parent,tag,textValue,className){const el=document.createElement(tag);el.textContent=textValue==null?"":String(textValue);if(className)el.className=className;parent.appendChild(el);return el;}
 function renderReport(data){
   currentReport=data;reportView.replaceChildren();
@@ -165,13 +176,13 @@ function renderReport(data){
   if(retryableFailures.length){
     const retryButton=document.createElement("button");retryButton.type="button";retryButton.textContent="ناکام شعبوں کو دوبارہ چلائیں ("+retryableFailures.length+")";
     retryButton.addEventListener("click",async()=>{
-      if(!activeAdminPassword){statusBox.textContent="دوبارہ کوشش کے لیے ایڈمن سیشن درکار ہے۔";return;}
+      try{await ensureAdminSession();}catch(error){statusBox.textContent=error.message;return;}
       retryButton.disabled=true;statusBox.textContent="صرف ناکام شعبہ جاتی ٹیموں کو دوبارہ چلایا جا رہا ہے…";
       const retryPayload={instruction:data.buland&&data.buland.instruction||"",centralBrief:data.buland&&data.buland.centralResearchBrief||"",language:data.language||"ur"};
       const remaining=[];
       for(let i=0;i<retryableFailures.length;i+=2){
         const batch=retryableFailures.slice(i,i+2);
-        const settled=await Promise.allSettled(batch.map(f=>callDepartmentTeam(f.department,retryPayload,activeAdminPassword)));
+        const settled=await Promise.allSettled(batch.map(f=>callDepartmentTeam(f.department,retryPayload)));
         settled.forEach((result,index)=>{
           const key=batch[index].department;
           if(result.status==="fulfilled")data.departmentTeams[key]=result.value;
@@ -215,10 +226,10 @@ function renderReport(data){
        graphicButton.textContent="اصل گرافک تیار کریں";
        const graphicStatus=addText(card,"p","Approved master template اس شعبے اور خبر کے موضوع کے مطابق منتخب ہوگا۔","report-meta");
        graphicButton.addEventListener("click",async()=>{
-         if(!activeAdminPassword){graphicStatus.textContent="ایڈمن سیشن دستیاب نہیں؛ دوبارہ لاگ اِن کریں۔";return;}
+         try{await ensureAdminSession();}catch(error){graphicStatus.textContent=error.message;return;}
          graphicButton.disabled=true;graphicStatus.textContent="گرافک تیار ہو رہا ہے…";
          try{
-           const response=await fetch("/api/admin/graphics",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+activeAdminPassword},body:JSON.stringify({prompt:graphic.imagePrompt,headline:story.headline||"",director:(team.directorTitle||key).replace(/^Director\s+/,""),storyBeat:story.category||story.desk||""})});
+           const response=await fetch("/api/admin/graphics",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({prompt:graphic.imagePrompt,headline:story.headline||"",director:(team.directorTitle||key).replace(/^Director\s+/,""),storyBeat:story.category||story.desk||""})});
            const result=await response.json();
            if(!response.ok)throw new Error(result.detail||result.error||"Graphics request failed");
            graphicStatus.textContent="Selected master: "+result.templateName+" — "+(result.storyBeat||"fixed department mapping");
@@ -252,11 +263,10 @@ const QUEUE_KEY="aiChronicalsNewsApprovalQueueV1";
 let latestRun=null;
 function readQueue(){try{const value=JSON.parse(localStorage.getItem(QUEUE_KEY)||"[]");return Array.isArray(value)?value:[]}catch{return []}}
 function writeQueue(items){localStorage.setItem(QUEUE_KEY,JSON.stringify(items.slice(0,20)));}
-function queuePassword(){const value=document.getElementById("password").value.trim();if(value)activeAdminPassword=value;return activeAdminPassword;}
+function queuePassword(){return adminSessionReady;}
 async function queueApi(method,body){
-  const password=queuePassword();
-  if(!password)throw new Error("سرور Queue کے لیے ایڈمن پاس ورڈ درج کریں۔");
-  const options={method,headers:{"Authorization":"Bearer "+password,"Accept":"application/json"}};
+  if(!queuePassword())await ensureAdminSession();
+  const options={method,headers:{"Accept":"application/json"},credentials:"same-origin"};
   if(body){options.headers["Content-Type"]="application/json";options.body=JSON.stringify(body);}
   const response=await fetch("/api/admin/queue",options);
   const data=await response.json().catch(()=>({}));
@@ -356,6 +366,25 @@ document.getElementById("importQueue").addEventListener("change",async(event)=>{
   finally{event.target.value="";}
 });
 renderQueue();
+document.getElementById("databaseDiagnosticsButton").addEventListener("click",async()=>{
+  const button=document.getElementById("databaseDiagnosticsButton");
+  const output=document.getElementById("diagnosticsResult");
+  const password=document.getElementById("password").value;
+  if(!password){output.textContent="پہلے Assignment Center میں Admin پاس ورڈ درج کریں۔";return;}
+  button.disabled=true;output.textContent="Admin session قائم کرکے Supabase کی 8 tables کا read-only test چل رہا ہے…";
+  try{
+    const login=await fetch("/api/admin/access",{method:"POST",credentials:"same-origin",headers:{"Authorization":"Bearer "+password,"Accept":"application/json"},cache:"no-store"});
+    const loginData=await login.json();
+    if(!login.ok||!loginData.ok)throw new Error(loginData.error||"Admin authentication failed");
+    const response=await fetch("/api/health?database=check",{method:"GET",credentials:"same-origin",headers:{"Accept":"application/json"},cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok||!Array.isArray(data.checks))throw new Error(data.error||"Database diagnostic did not return table checks (HTTP "+response.status+")");
+    const lines=data.checks.map(item=>(item.ok?"✓ CONNECTED":"✗ FAILED")+" — "+item.table+(item.statusCode?" (HTTP "+item.statusCode+")":""));
+    output.textContent=["Supabase read-only diagnostic: "+(data.ok?"ALL 8 TABLES CONNECTED":"DATABASE CHECK FAILED"),...lines,"Checked: "+(data.checkedAt||"unknown"),"No rows were read or modified."].join("\\n");
+  }catch(error){output.textContent="Database check failed: "+error.message;}
+  finally{button.disabled=false;}
+});
+
 document.getElementById("diagnosticsButton").addEventListener("click",async()=>{
   const button=document.getElementById("diagnosticsButton");
   const output=document.getElementById("diagnosticsResult");
@@ -478,7 +507,7 @@ document.getElementById("verifyAdminTools").addEventListener("click",async()=>{
     const response=await fetch("/api/admin/access",{method:"POST",headers:{"Authorization":"Bearer "+password,"Accept":"application/json"},cache:"no-store"});
     const data=await response.json();
     if(!response.ok||!data.ok)throw new Error(data.error||"Admin verification failed");
-    activeAdminPassword=password;
+    adminSessionReady=true;
     link.hidden=false;
     status.textContent="Admin تصدیق کامیاب۔ Connector کا بٹن اب صرف اس Admin session میں ظاہر ہے۔";
   }catch(error){status.textContent="تصدیق ناکام: "+error.message;}
@@ -496,13 +525,14 @@ function renderDepartmentProgress(states){
   });
 }
 
-async function callDepartmentTeam(department,payload,password){
+async function callDepartmentTeam(department,payload){
   let lastError;
   for(let attempt=0;attempt<2;attempt++){
     try{
       const response=await fetch("/api/admin/department-team",{
         method:"POST",
-        headers:{"Content-Type":"application/json","Authorization":"Bearer "+password},
+        headers:{"Content-Type":"application/json"},
+        credentials:"same-origin",
         body:JSON.stringify({...payload,department})
       });
       let data;
@@ -522,16 +552,15 @@ async function callDepartmentTeam(department,payload,password){
 
 button.addEventListener("click",async()=>{
   const password=document.getElementById("password").value;
-  activeAdminPassword=password;
   const instruction=document.getElementById("instruction").value.trim();
   const language=document.getElementById("language").value;
-  if(!password||!instruction){
-    statusBox.textContent="براہ کرم ایڈمن پاس ورڈ اور بلند کے لیے ہدایت درج کریں۔";return;
+  if(!instruction){
+    statusBox.textContent="براہ کرم بلند کے لیے ہدایت درج کریں۔";return;
   }
   button.disabled=true;
   outputPanel.hidden=true;
   resultBox.textContent="";
-  const headers={"Content-Type":"application/json","Authorization":"Bearer "+password};
+  const headers={"Content-Type":"application/json"};
   const departmentTeams={};
   const failures=[];
   const departmentStates=Object.fromEntries(departments.map(([key])=>[key,"QUEUED"]));
@@ -539,10 +568,11 @@ button.addEventListener("click",async()=>{
   let research=null;
   renderDepartmentProgress(departmentStates);
   try{
+    await ensureAdminSession(password);
     statusBox.textContent="بلند مرکزی اسائنمنٹ تیار کر رہا ہے…";
     progressBox.textContent="مرحلہ 1 / 3 — بلند مرکزی تحقیق اور assignment brief تیار کر رہا ہے";
     const researchResponse=await fetch("/api/admin/buland",{
-      method:"POST",headers,
+      method:"POST",headers,credentials:"same-origin",
       body:JSON.stringify({instruction,language})
     });
     research=await researchResponse.json();
@@ -556,7 +586,7 @@ button.addEventListener("click",async()=>{
       batch.forEach(([key])=>{departmentStates[key]="RUNNING";});
       renderDepartmentProgress(departmentStates);
       const settled=await Promise.allSettled(batch.map(async([key])=>{
-        const result=await callDepartmentTeam(key,payload,password);
+        const result=await callDepartmentTeam(key,payload);
         return [key,result];
       }));
       for(let j=0;j<settled.length;j++){

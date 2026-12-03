@@ -1,10 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
-
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
-  const left = Buffer.from(a), right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
+import { isAdminRequest } from "../../lib/admin-auth.js";
 
 function uniqueSources(items, brief) {
   const seen = new Set();
@@ -107,9 +101,7 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
-  const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, expected)) return res.status(401).json({ error: "Admin authentication failed" });
+  if (!isAdminRequest(req)) return res.status(401).json({ error: "Admin authentication failed" });
 
   const body = req.body || {};
   const instruction = typeof body.instruction === "string" ? body.instruction.trim() : "";
@@ -137,9 +129,10 @@ export default async function handler(req, res) {
     try {
       result = await researchWithGemini(instruction, language);
     } catch (error) {
+      console.error("buland research error", error.message);
       return res.status(error.status || 502).json({
         error: "Buland research providers unavailable",
-        detail: error.message,
+        detail: "Research providers did not respond",
         openAI: openAIError ? "failed; Gemini fallback attempted" : "not configured",
         fallbackProvider: "gemini"
       });

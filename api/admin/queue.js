@@ -1,16 +1,10 @@
 import { del, get, list, put } from "@vercel/blob";
-import { timingSafeEqual } from "node:crypto";
-import { ALLOWED_DECISIONS, canCreateRecord, isValidId, sanitizeItem, validateItem } from "./queue-core.js";
+import { handleNewsRequest } from "../../lib/news-handler.js";
+import { isAdminRequest } from "../../lib/admin-auth.js";
+import { ALLOWED_DECISIONS, canCreateRecord, isValidId, sanitizeItem, validateItem } from "../../lib/queue-core.js";
 
 const PREFIX = "approval-queue/";
 const MAX_RECORDS = 20;
-
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
 
 function recordPath(id) {
   return PREFIX + id + ".json";
@@ -59,16 +53,16 @@ async function readAllRecords() {
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  res.setHeader("Vary", "Authorization");
+  res.setHeader("Vary", "Cookie, Authorization");
   res.setHeader("X-Content-Type-Options", "nosniff");
 
-  const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, expected)) {
-    return res.status(expected ? 401 : 503).json({
-      error: expected ? "Admin authentication failed" : "Admin password is not configured"
+  if (!isAdminRequest(req)) {
+    const configured = Boolean(process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD);
+    return res.status(configured ? 401 : 503).json({
+      error: configured ? "Admin authentication failed" : "Admin password is not configured"
     });
   }
+  if (req.query && req.query.resource === "news") return handleNewsRequest(req, res);
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     return res.status(503).json({ error: "Private Blob storage is not configured" });
   }
@@ -120,8 +114,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   } catch (error) {
     const status = Number.isInteger(error.statusCode) ? error.statusCode : 500;
+    console.error("approval queue error", { status, message: error.message });
+    // Only 503 configuration messages are safe to show; other messages can echo database internals.
     return res.status(status).json({
-      error: status === 500 ? "Approval queue operation failed" : error.message
+      error: status === 503 ? error.message : "Approval queue operation failed"
     });
   }
 }

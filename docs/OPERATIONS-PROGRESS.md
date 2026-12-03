@@ -199,3 +199,102 @@ Working branch: `ai-newsroom-foundation`
 - The source branch-head commit `2b0893d3d9901b7bb179f5874deecee074870534` passed the Vercel Git commit status check and its Preview deployment reached READY: `https://ai-chronicals-news-hawfgqqwu-chdawoodkhalid28-5713.vercel.app`.
 - Production alias promotion is not yet confirmed; the last verified Production record still points to the earlier commit. Confirm the Git-triggered Production deployment before claiming the public site has updated.
 - Publishing remains disabled; every story remains pending explicit Admin approval.
+
+
+## 2026-12-01 — Secure Admin sessions and editorial write-failure protection
+
+Working branch: `fix/production-compatible-news-publishing`
+Latest verified commit: `d10ef229bd306a47c26e5891114511d6ecfea98b`
+Pull request: #18 (open, not merged).
+
+### Implemented
+- Added a shared 30-minute HMAC-signed Admin session with a site-wide HttpOnly, Secure, SameSite=Strict cookie and explicit logout.
+- Admin dashboard checks the cookie session after page reload; raw Admin passwords are not persisted in browser storage.
+- Protected Admin endpoints use the shared session verifier while retaining legacy Bearer authentication compatibility.
+- Cookie-authenticated mutations require same-origin Origin/Host validation.
+- Read-only database diagnostics now accept the same signed Admin session cookie.
+- Article create, edit, editorial status changes and approval paths include compare-and-set checks or best-effort compensating rollback when a subsequent source/audit write fails.
+- Article edit rollback snapshots existing sources and attempts to restore prior article fields and sources on failure.
+
+### Verified
+- Latest Newsroom regression workflow: 85 tests total, 82 passed, 0 failed, 3 skipped. The skipped tests are Blob-dependent queue tests.
+- Backend source checks: success.
+- Vercel Preview for latest commit: READY — `https://ai-chronicals-news-874m7ak36-chdawoodkhalid28-5713.vercel.app`.
+- Preview Admin and News Management pages return HTTP 200.
+- Preview health returns HTTP 200 and reports website publication disabled.
+- Public news feed returns an empty item list with `publication: PAUSED`.
+- Unauthenticated Admin session and database diagnostics return HTTP 401.
+- No authenticated browser login or live positive-path queue/database operation is claimed from these unauthenticated checks.
+
+### Remaining blockers / safety
+- Database write compensation is **not a true PostgreSQL transaction**. A secured SQL RPC transaction must not be authored until the authoritative schema, constraints, foreign keys, RLS policies and function privileges are confirmed.
+- The repository currently contains only migration `003_enable_admin_approved_website_publishing.sql`; no baseline schema migrations are present in the repository.
+- Authenticated live checks for all eight tables remain pending: `news_articles`, `news_sources`, `news_verification_checks`, `editorial_events`, `department_outputs`, `media_assets`, `approval_queue`, `department_knowledge`.
+- Three Blob-dependent tests remain skipped in GitHub Actions; authenticated queue GET/POST/PATCH/DELETE still requires owner-side acceptance in the browser.
+- Admin login must be confirmed by the owner in a real browser, including refresh and logout.
+- Do not merge PR #18 or deploy Production without explicit owner release approval.
+- News publication remains paused; video publishing remains disabled. No real news was published by this work.
+
+
+
+## 2026-12-03 — Verified website auto-publishing acceptance work
+
+- Existing repository and existing Vercel project retained. Work remains on `fix/production-compatible-news-publishing`; no new repository was created.
+- PR #18 remains open and targets `main`; it is not merged and Production has not been changed.
+- Latest fully inspected Preview deployment before the final UI-only commit: READY, deployment `dpl_4SzkvnAURGQaUYfPVUFR5UN8kHEN`, commit `9559c04de837cd0b458292b1ac46a178fac16a4f`.
+- Preview-only Vercel environment variable `NEWS_PUBLISHING_ENABLED=true` is confirmed, scoped only to branch `fix/production-compatible-news-publishing`. No Production target is configured for this flag.
+- On that commit, CI completed successfully: Newsroom regression tests **88 total, 85 passed, 0 failed, 3 skipped**. Backend source checks and the pull-request Newsroom regression workflow also passed.
+- Regression coverage includes automatic publication at the administrator's verified transition after server-side source checks, fail-closed behaviour while the flag is false, and compensation/rollback if the editorial audit event fails.
+- The public feed reads only records with `publication_status=published` and editorial state `verified` or the legacy `approved_not_published`; the health route exposes whether the feature flag is active. The API still requires an administrator's explicit verification action.
+- Removed the redundant legacy `approved_not_published` action from the News Management UI in commit `36e0b49454a41634fb89c1c44c74b537db1ff2ba`; the backend retains legacy compatibility. CI for this final UI-only commit is running; its Preview deployment has not yet been confirmed.
+- Three Blob-dependent CI tests remain skipped because the CI runner does not have the Vercel Blob package/runtime credentials. Private queue and media upload/read/delete still require authenticated live acceptance.
+- Authenticated Admin login, cookie persistence after refresh, and read-only 8-table database probe have not been owner-verified in the live browser. Unauthenticated requests correctly return HTTP 401, but that is not a substitute for a positive-path test.
+- Vercel environment metadata reports a `readable-secret` warning for `SESSION_SECRET`. Do not expose, rotate, or replace the signing secret automatically: converting its visibility and coordinating any rotation must be done in Vercel with owner approval because it may invalidate active sessions.
+- Production release remains blocked on owner-authenticated Admin/DB/Blob acceptance, full 26-department end-to-end QA, mobile/RTL visual QA, and final security review. Video publishing remains disabled.
+
+
+## Production route regression check — 3 December 2026
+
+- Current Production root `/` returns HTTP 200.
+- Current Production `/en` returns HTTP 200 and serves a distinct English-language homepage (`lang="en"`). It is not an obsolete alias.
+- Current Production `/admin.html` returns HTTP 200, but `/admin-news.html` returns HTTP 404 because the current `main` deployment does not include the News Management page.
+- Current Production `/api/health` reports the legacy `disabled-pending-admin-approval` publishing mode. The Preview branch is the only environment where the new verified auto-publishing implementation and feature flag have been validated.
+- PR #19 proposes redirecting `/en` to `/`. This would remove the English-language homepage; a review comment was added asking that PR not be merged as written.
+- Production has not been changed. PR #18 remains the intended integration path after owner-authenticated acceptance.
+
+
+## Latest UI regression pass — 3 December 2026
+
+- Removed the obsolete legacy approval confirmation prompt from News Management; the administrator has one visible publication action: verify the story. Backend legacy compatibility remains for old clients, but the UI does not expose it.
+- Added `tests/news-publishing-ui.test.js` to guard the single-step verification flow, required source-threshold copy, video-disabled notice, and draft/edit non-publication messaging.
+- Latest commit: `80312fc1a48a92ecb159184e0fd73ddf9519af19`.
+- GitHub Actions Newsroom regression suite: **90 total, 87 passed, 0 failed, 3 skipped**. All three skips remain Blob-dependent queue tests.
+- Vercel Preview deployment: **READY** — `https://ai-chronicals-news-ocjnkd932-chdawoodkhalid28-5713.vercel.app`.
+- Preview health returns HTTP 200 and confirms `websitePublishingEnabled=true`, `website-auto-publish-after-admin-verification-video-disabled`, and configured Gemini/Blob providers. Public feed returns HTTP 200 with an empty item list; no news was published during this check.
+- Homepage, Admin, and News Management routes return HTTP 200. Unauthenticated Admin session access returns the expected HTTP 401.
+- PR #18 remains open and unmerged. Production remains unchanged; production News Management still needs integration through the release PR.
+- Remaining release blockers: owner-authenticated Admin login/session acceptance; authenticated eight-table Supabase probe and disposable CRUD/rollback; private Blob round-trip; final 26-department end-to-end QA; mobile/Urdu RTL/accessibility/performance QA; and coordinated Vercel secret-visibility review.
+- No real news or video was published. Video publishing remains disabled.
+
+## 2026-12-03 — Supabase read-only connectivity acceptance
+
+- Owner ran the authenticated Preview diagnostic from Admin and reported **ALL 8 TABLES CONNECTED** at `2026-12-03T04:25:44.975Z`.
+- Confirmed tables: `news_articles`, `news_sources`, `news_verification_checks`, `editorial_events`, `department_outputs`, `media_assets`, `approval_queue`, and `department_knowledge`.
+- The probe used `select=*&limit=0`; no rows were read or modified. This verifies Preview REST connectivity and table visibility, not insert/update/delete permissions or transactional behaviour.
+- The authenticated one-click diagnostic is included in Admin; it establishes the signed Admin session before calling the read-only health probe.
+- Latest diagnostic UI deployment: READY — `dpl_9wwSgaaU8GeU5TrShsLXvJkwEqdj`, commit `aa1153a25be03a3fdc1574a07a28c9cdcdf8c2f7`.
+- GitHub Actions for that commit: Newsroom regression tests passed; backend source checks passed. The regression job and backend validation job both completed successfully.
+- Live authenticated CRUD, compensating rollback under real Supabase failures, private Blob round-trip, and media deletion remain unverified. These require an authenticated owner browser session and a controlled disposable test record; do not use a real news story as test data.
+- Vercel runtime-log query for the latest 30 minutes returned no records. A 24-hour query is unavailable on the Hobby plan's runtime-log retention window; this is not evidence that no historical errors exist.
+- PR #18 remains open and unmerged. Production remains untouched. Do not publish test content or enable video publishing.
+
+## 2026-12-03 — Iterative engineering review: News Management media upload
+
+- Re-inspected the exact PR #18 branch at `d9b8b269482cb8048154e1bae72fe8e9137b5ac3`; the News Management form still has no file input, preview, replace/remove controls, or media API integration.
+- `api/admin/graphics.js` returns generated PNG bytes to the browser but does not persist an asset to Blob or connect it to an article. `api/admin/queue.js` uses private Blob only for legacy approval-queue JSON records.
+- The branch has only migration `003_enable_admin_approved_website_publishing.sql`; the authoritative baseline DDL for the existing `media_assets` and `news_articles` tables is not in this repository. The operations record already documents that schema/constraints/RLS must be confirmed before writing transactional SQL. Therefore a media schema migration or DB write endpoint must not guess column names, ID types, or foreign keys.
+- News imagery must appear on the public website after editorial publication. Private Blob objects cannot simply be used as public image URLs; the storage/public-delivery policy must be deliberately designed and verified before exposing URLs.
+- Latest GitHub Actions for commit `d9b8b269482cb8048154e1bae72fe8e9137b5ac3`: Newsroom regression tests **SUCCESS**; Backend source checks **SUCCESS**. Latest run URLs: https://github.com/chdawoodkhalid28-hash/AI-Chronicals-News-/actions/runs/47035631630 and https://github.com/chdawoodkhalid28-hash/AI-Chronicals-News-/actions/runs/47035631828.
+- The successful CI checks do not cover the missing media feature or skipped Blob integration tests. No media upload code was added in this review because the database schema and public/private media delivery contract are not established. This is an explicit safety block, not a completed feature.
+- User-confirmed PASS remains limited to disposable news draft save, refresh persistence, and delete. Owner-reported read-only 8-table diagnostic remains PASS. CRUD rollback, Blob upload/read/delete, media-to-article linking, and browser upload acceptance remain OPEN.
+- PR #18 remains open and unmerged; Production publishing settings are untouched; no news or video was published.
