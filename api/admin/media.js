@@ -18,7 +18,7 @@ function adminOnly(req) {
 export function createMediaHandler(adapters = {}) {
   const list = adapters.list || (query => supabaseRequest("media_assets", { query }));
   const find = adapters.find || (id => supabaseRequest("media_assets", {
-    query: new URLSearchParams({ select: "id,blob_pathname,media_type,alt_text,source_url,source_credit,rights_status,article_id,created_at", id: "eq." + id, limit: "1" }).toString()
+    query: new URLSearchParams({ select: "id,blob_pathname,media_type,alt_text,source_url,source_credit,ai_generated,rights_status,article_id,created_at", id: "eq." + id, limit: "1" }).toString()
   }));
   const update = adapters.update || ((id, body) => supabaseRequest("media_assets", {
     method: "PATCH", query: new URLSearchParams({ id: "eq." + id }).toString(), body
@@ -43,7 +43,7 @@ export function createMediaHandler(adapters = {}) {
       try {
         if (!id) {
           const items = await list(new URLSearchParams({
-            select: "id,media_type,alt_text,source_url,source_credit,rights_status,article_id,created_at",
+            select: "id,media_type,alt_text,source_url,source_credit,ai_generated,rights_status,article_id,created_at",
             order: "created_at.desc", limit: "50"
           }).toString());
           return res.status(200).json({ ok: true, items: items || [], publication: "DISABLED" });
