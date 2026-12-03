@@ -261,3 +261,17 @@ Pull request: #18 (open, not merged).
 - Current Production `/api/health` reports the legacy `disabled-pending-admin-approval` publishing mode. The Preview branch is the only environment where the new verified auto-publishing implementation and feature flag have been validated.
 - PR #19 proposes redirecting `/en` to `/`. This would remove the English-language homepage; a review comment was added asking that PR not be merged as written.
 - Production has not been changed. PR #18 remains the intended integration path after owner-authenticated acceptance.
+
+
+## Latest UI regression pass — 3 December 2026
+
+- Removed the obsolete legacy approval confirmation prompt from News Management; the administrator has one visible publication action: verify the story. Backend legacy compatibility remains for old clients, but the UI does not expose it.
+- Added `tests/news-publishing-ui.test.js` to guard the single-step verification flow, required source-threshold copy, video-disabled notice, and draft/edit non-publication messaging.
+- Latest commit: `80312fc1a48a92ecb159184e0fd73ddf9519af19`.
+- GitHub Actions Newsroom regression suite: **90 total, 87 passed, 0 failed, 3 skipped**. All three skips remain Blob-dependent queue tests.
+- Vercel Preview deployment: **READY** — `https://ai-chronicals-news-ocjnkd932-chdawoodkhalid28-5713.vercel.app`.
+- Preview health returns HTTP 200 and confirms `websitePublishingEnabled=true`, `website-auto-publish-after-admin-verification-video-disabled`, and configured Gemini/Blob providers. Public feed returns HTTP 200 with an empty item list; no news was published during this check.
+- Homepage, Admin, and News Management routes return HTTP 200. Unauthenticated Admin session access returns the expected HTTP 401.
+- PR #18 remains open and unmerged. Production remains unchanged; production News Management still needs integration through the release PR.
+- Remaining release blockers: owner-authenticated Admin login/session acceptance; authenticated eight-table Supabase probe and disposable CRUD/rollback; private Blob round-trip; final 26-department end-to-end QA; mobile/Urdu RTL/accessibility/performance QA; and coordinated Vercel secret-visibility review.
+- No real news or video was published. Video publishing remains disabled.
