@@ -81,8 +81,12 @@ test("media API enforces private Blob storage, authenticated writes and public r
   assert.match(api, /"licensed", "public_domain", "permission_granted"/);
   assert.match(api, /storageCleanup/);
   assert.match(api, /item\.media_type !== "image"/);
-  assert.match(api, /video\/mp4/);
   assert.match(api, /media_url/);
+  const videoRoute = await readFile(new URL("../api/admin/media-upload.js", import.meta.url), "utf8");
+  assert.match(videoRoute, /video\\/mp4/);
+  assert.match(videoRoute, /maximumSizeInBytes: MAX_VIDEO_BYTES/);
+  assert.match(videoRoute, /isAdminRequest\\(req\\)/);
+  assert.match(videoRoute, /media_type: "other"/);
 });
 
 test("private Blob SDK dependency is pinned to a release supporting private stores", async () => {
