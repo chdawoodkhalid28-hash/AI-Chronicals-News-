@@ -128,7 +128,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #45e6f2!important;outl
 <section class="panel" id="researchPanel">
 <h2>ریسرچ اور فیکٹ چیک — Research & Fact-check</h2>
 <p class="muted">ہر شعبے کے نتائج، ذرائع، ثبوت، تضادات اور مزید تصدیق کی ضرورت کو رپورٹ میں دیکھیں۔ سرچ citation خود بخود اس بات کا ثبوت نہیں کہ اصل صفحہ آزادانہ طور پر verify کیا گیا ہے۔</p>
-<section class="panel" id="diagnosticsPanel"><h3>سسٹم تشخیص — System Diagnostics</h3><p class="muted">یہ چیک صرف کنفیگریشن کی موجودگی بتاتا ہے؛ کوئی API key یا پاس ورڈ ظاہر نہیں کرتا۔</p><button id="diagnosticsButton" type="button">سسٹم چیک کریں</button><div id="diagnosticsResult" class="status" role="status">ابھی تشخیص نہیں چلائی گئی۔</div></section>
+<section class="panel" id="diagnosticsPanel"><h3>سسٹم تشخیص — System Diagnostics</h3><p class="muted">یہ چیک صرف کنفیگریشن کی موجودگی بتاتا ہے؛ کوئی API key یا پاس ورڈ ظاہر نہیں کرتا۔</p><button id="diagnosticsButton" type="button">سسٹم چیک کریں</button><button id="databaseDiagnosticsButton" type="button">Admin تصدیق + 8 Database Tables چیک کریں</button><div id="diagnosticsResult" class="status" role="status">ابھی تشخیص نہیں چلائی گئی۔</div></section>
 <section class="panel" id="outputPanel" hidden>
 <h2>غیر شائع شدہ ڈرافٹ <span class="tag">منظوری درکار</span></h2>
 <div id="reportView"></div><details class="raw-data"><summary>مکمل خام JSON رپورٹ</summary><div id="result"></div></details><button id="exportCurrent" type="button">اس رپورٹ کا JSON Export کریں</button>
@@ -366,6 +366,25 @@ document.getElementById("importQueue").addEventListener("change",async(event)=>{
   finally{event.target.value="";}
 });
 renderQueue();
+document.getElementById("databaseDiagnosticsButton").addEventListener("click",async()=>{
+  const button=document.getElementById("databaseDiagnosticsButton");
+  const output=document.getElementById("diagnosticsResult");
+  const password=document.getElementById("password").value;
+  if(!password){output.textContent="پہلے Assignment Center میں Admin پاس ورڈ درج کریں۔";return;}
+  button.disabled=true;output.textContent="Admin session قائم کرکے Supabase کی 8 tables کا read-only test چل رہا ہے…";
+  try{
+    const login=await fetch("/api/admin/access",{method:"POST",credentials:"same-origin",headers:{"Authorization":"Bearer "+password,"Accept":"application/json"},cache:"no-store"});
+    const loginData=await login.json();
+    if(!login.ok||!loginData.ok)throw new Error(loginData.error||"Admin authentication failed");
+    const response=await fetch("/api/health?database=check",{method:"GET",credentials:"same-origin",headers:{"Accept":"application/json"},cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok||!Array.isArray(data.checks))throw new Error(data.error||"Database diagnostic did not return table checks (HTTP "+response.status+")");
+    const lines=data.checks.map(item=>(item.ok?"✓ CONNECTED":"✗ FAILED")+" — "+item.table+(item.statusCode?" (HTTP "+item.statusCode+")":""));
+    output.textContent=["Supabase read-only diagnostic: "+(data.ok?"ALL 8 TABLES CONNECTED":"DATABASE CHECK FAILED"),...lines,"Checked: "+(data.checkedAt||"unknown"),"No rows were read or modified."].join("\\n");
+  }catch(error){output.textContent="Database check failed: "+error.message;}
+  finally{button.disabled=false;}
+});
+
 document.getElementById("diagnosticsButton").addEventListener("click",async()=>{
   const button=document.getElementById("diagnosticsButton");
   const output=document.getElementById("diagnosticsResult");
