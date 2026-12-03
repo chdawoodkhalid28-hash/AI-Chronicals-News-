@@ -170,3 +170,29 @@ test("Gemini health probe classifies empty candidate responses without exposing 
   assert.equal(res.body.diagnostic.finishReason, "MAX_TOKENS");
   assert.equal(JSON.stringify(res.body).includes("test-gemini-key"), false);
 });
+
+test("Supabase all-table probe checks all eight newsroom tables with read-only selects", async () => {
+  process.env.SUPABASE_URL = "https://example.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role";
+  const requested = [];
+  globalThis.fetch = async (url, options) => {
+    const parsed = new URL(String(url));
+    requested.push({
+      table: parsed.pathname.split("/").pop(),
+      method: options.method,
+      query: parsed.search
+    });
+    return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const res = responseRecorder();
+  await handler({ method: "GET", query: { supabase: "all" } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.ok, true);
+  assert.equal(res.body.connectedTables, 8);
+  assert.equal(res.body.totalTables, 8);
+  assert.deepEqual(requested.map(item => item.table).sort(), [
+    "approval_queue", "department_knowledge", "department_outputs", "editorial_events",
+    "media_assets", "news_articles", "news_sources", "news_verification_checks"
+  ]);
+  assert.ok(requested.every(item => item.method === "GET" && item.query === "?select=id&limit=1"));
+});
