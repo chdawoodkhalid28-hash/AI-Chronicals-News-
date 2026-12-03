@@ -195,12 +195,13 @@ test("Supabase all-table probe checks all eight newsroom tables with read-only s
     "media_assets", "news_articles", "news_sources", "news_verification_checks"
   ]);
   assert.ok(requested.every(item => item.method === "GET"));
-  const mediaSchemaProbe = requested.find(item =>
-    item.table === "media_assets" &&
-    new URLSearchParams(item.query).get("select") === "id,media_type,source_credit,ai_generated,article_id"
-  );
-  assert.ok(mediaSchemaProbe, "media schema probe must verify video and provenance columns");
+  const mediaColumnProbes = requested
+    .filter(item => item.table === "media_assets")
+    .map(item => new URLSearchParams(item.query).get("select"))
+    .filter(Boolean);
+  assert.deepEqual(mediaColumnProbes.sort(), ["ai_generated", "article_id", "media_type", "source_credit"]);
   assert.equal(res.body.mediaSchema.status, "ready");
+  assert.deepEqual(res.body.mediaSchema.missingColumns, []);
   assert.equal(res.body.status, "all_tables_and_media_schema_ready");
 });
 
@@ -211,7 +212,7 @@ test("Supabase all-table probe flags a missing media migration column", async ()
   globalThis.fetch = async (url) => {
     const parsed = new URL(String(url));
     if (parsed.pathname.endsWith("/media_assets") &&
-        parsed.searchParams.get("select") === "id,media_type,source_credit,ai_generated,article_id") {
+        ["source_credit", "ai_generated"].includes(parsed.searchParams.get("select"))) {
       return new Response(JSON.stringify({ message: "column media_assets.ai_generated does not exist" }), {
         status: 400,
         headers: { "Content-Type": "application/json" }
@@ -224,6 +225,7 @@ test("Supabase all-table probe flags a missing media migration column", async ()
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.connectedTables, 8);
   assert.equal(res.body.mediaSchema.status, "migration_required");
+  assert.deepEqual(res.body.mediaSchema.missingColumns, ["source_credit", "ai_generated"]);
   assert.equal(res.body.ok, false);
   assert.equal(res.body.status, "partial_schema_or_access");
   assert.equal(JSON.stringify(res.body).includes("does not exist"), false);
