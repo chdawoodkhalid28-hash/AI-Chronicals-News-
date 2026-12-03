@@ -79,9 +79,9 @@ a{color:#e5c77f}
 <div id="saveStatus" class="status" role="status">پہلے Admin کی تصدیق کریں۔</div>
 </section>
 <section class="panel" id="mediaLibrary">
-<h2>News Images — Upload & Media Library</h2>
-<p class="muted">JPEG, PNG, WebP یا GIF؛ زیادہ سے زیادہ 2.5 MB۔ اپنی، قانونی طور پر حاصل کردہ، یا AI سے تیار کردہ تصویر upload کر سکتے ہیں۔ Alt text اختیاری ہے؛ AI image کے لیے بھی خالی چھوڑ سکتے ہیں۔ اشاعت سے پہلے image rights کی جانچ ضروری ہے۔</p>
-<label for="mediaFile">تصویر منتخب کریں</label><input id="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+<h2>News Media — Image & Video Upload</h2>
+<p class="muted">تصاویر: JPEG, PNG, WebP, GIF (2.5 MB تک)۔ ویڈیوز: MP4 یا WebM (100 MB تک)؛ بڑی ویڈیوز براہ راست private Blob storage میں upload ہوں گی۔ AI سے تیار کردہ تصاویر بھی upload ہو سکتی ہیں۔ Alt text اختیاری ہے۔ ویڈیو اور تصویر دونوں Pending Review رہیں گے جب تک حقوق کی جانچ نہ ہو۔</p>
+<label for="mediaFile">تصویر یا ویڈیو منتخب کریں</label><input id="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm">
 <div id="mediaPreview" class="status" hidden></div>
 <label for="mediaAlt">تصویر کی وضاحت (Alt text — اختیاری)</label><input id="mediaAlt" maxlength="500" placeholder="اختیاری: مثلاً سیلاب سے متاثرہ علاقے کا فضائی منظر">
 <label for="mediaSource">اصل تصویر کا Source URL (اختیاری، HTTPS)</label><input id="mediaSource" type="url" maxlength="2048" placeholder="https://source.example/image"><label for="mediaRights">Media rights status</label><select id="mediaRights"><option value="pending_review">Pending review — پہلے حقوق چیک کریں</option><option value="licensed">Licensed</option><option value="public_domain">Public domain</option><option value="permission_granted">Permission granted</option><option value="rejected">Rejected — استعمال نہ کریں</option></select>
