@@ -50,6 +50,7 @@ test("News Management exposes image upload, preview, source attribution and arti
   assert.match(html, /id="mediaRights"/);
   assert.match(html, /id="uploadMedia"/);
   assert.match(html, /id="mediaItems"/);
+  assert.match(html, /Blob cleanup is pending/);
 });
 
 test("public newsroom feed renders images only from the server-provided media list", async () => {
