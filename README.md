@@ -77,9 +77,13 @@ The five specialist roles are separate model invocations coordinated by the depa
 - TemplateFlyers are preview assets; using a template never verifies or publishes a story.
 
 ## Required Vercel environment variables
-- `OPENAI_API_KEY`
-- `ADMIN_PASSWORD` (or legacy `ADMINPASSWORD`)
-- `BLOB_READ_WRITE_TOKEN` (connected to the private newsroom Blob store)
+- `ADMIN_PASSWORD` (or legacy `ADMINPASSWORD`) and `SESSION_SECRET` — authenticated Admin sessions; keep server-side only.
+- `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY1` (or `SUPABASE_SERVICE_ROLE_KEY`) — server-side database access.
+- `BLOB_READ_WRITE_TOKEN` — private newsroom queue and media storage.
+- `GEMINI_API_KEY` — Gemini newsroom research and department fallback.
+- `OFFICIAL_SOURCE_DOMAINS` — comma-separated allowlist of official source hostnames; one official source qualifies only when its hostname matches this server-side list.
+- `NEWS_PUBLISHING_ENABLED=true` — explicitly enables website publication. The current Preview branch has this flag enabled for acceptance testing; Production remains paused until release gates pass.
+- `OPENAI_API_KEY` — optional for image generation only; may incur API usage costs.
 
 Never put secrets in source files, commits, browser code, logs, or chat messages.
 
