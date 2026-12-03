@@ -5,10 +5,13 @@ on:
     branches:
       - main
       - ai-newsroom-foundation
+      - feat/admin-image-library
   pull_request:
     branches:
       - main
       - ai-newsroom-foundation
+      - fix/production-compatible-news-publishing
+      - feat/admin-image-library
   workflow_dispatch:
 
 permissions:

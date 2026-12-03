@@ -164,7 +164,7 @@ test("PATCH refuses verification without two independent publishers or one offic
   assert.equal(calls.some(call => call.method === "PATCH"), false);
 });
 
-test("PATCH automatically publishes when the admin verifies an article and source checks pass", async () => {
+test("PATCH completes verification without publishing even when publishing is enabled", async () => {
   process.env.NEWS_PUBLISHING_ENABLED = "true";
   const calls = mockDatabase(({ table, method, body }) => {
     if (table === "news_articles" && method === "GET") {
@@ -176,7 +176,7 @@ test("PATCH automatically publishes when the admin verifies an article and sourc
     ];
     if (table === "news_articles" && method === "PATCH") {
       assert.equal(body.editorial_status, "verified");
-      assert.equal(body.publication_status, "published");
+      assert.equal(body.publication_status, "disabled");
       return [{ id: ARTICLE_ID, ...body }];
     }
     return [];
@@ -184,13 +184,14 @@ test("PATCH automatically publishes when the admin verifies an article and sourc
   const res = responseRecorder();
   await handleNewsRequest({
     method: "PATCH",
-    body: { id: ARTICLE_ID, editorialStatus: "verified", note: "Admin completed source verification" }
+    body: { id: ARTICLE_ID, editorialStatus: "verified", note: "Buland completed source verification" }
   }, res);
   assert.equal(res.statusCode, 200);
-  assert.equal(res.body.publication, "PUBLISHED");
+  assert.equal(res.body.publication, "NOT_PUBLISHED");
   assert.equal(res.body.item.editorial_status, "verified");
-  assert.equal(res.body.item.publication_status, "published");
-  assert.equal(calls.some(call => call.table === "editorial_events" && call.method === "POST" && call.body.new_status === "published"), true);
+  assert.equal(res.body.item.publication_status, "disabled");
+  assert.equal(calls.some(call => call.table === "editorial_events" && call.method === "POST" && call.body.new_status === "verified"), true);
+  assert.equal(calls.some(call => call.table === "news_articles" && call.method === "PATCH" && call.body.publication_status === "published"), false);
 });
 
 test("PATCH does not auto-publish after verification while the feature flag is disabled", async () => {
@@ -216,7 +217,7 @@ test("PATCH does not auto-publish after verification while the feature flag is d
   assert.equal(calls.some(call => call.table === "editorial_events" && call.method === "POST"), true);
 });
 
-test("PATCH rolls back auto-publication if the verification audit event fails", async () => {
+test("PATCH rolls back verification if the verification audit event fails", async () => {
   process.env.NEWS_PUBLISHING_ENABLED = "true";
   const calls = mockDatabase(({ table, method, body }) => {
     if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "pending_verification", publication_status: "disabled", verification_notes: "old" }];
@@ -224,7 +225,7 @@ test("PATCH rolls back auto-publication if the verification audit event fails", 
       { source_url: "https://one.example/story" },
       { source_url: "https://two.example/story" }
     ];
-    if (table === "news_articles" && method === "PATCH" && body.publication_status === "published") return [{ id: ARTICLE_ID, ...body }];
+    if (table === "news_articles" && method === "PATCH" && body.editorial_status) return [{ id: ARTICLE_ID, ...body }];
     if (table === "editorial_events" && method === "POST") return { status: 500, data: { message: "audit insert failed" } };
     return [];
   });
@@ -232,7 +233,9 @@ test("PATCH rolls back auto-publication if the verification audit event fails", 
   await handleNewsRequest({ method: "PATCH", body: { id: ARTICLE_ID, editorialStatus: "verified" } }, res);
   assert.equal(res.statusCode, 502);
   assert.equal(res.body.publication, "NOT_PUBLISHED");
-  assert.equal(calls.some(call => call.table === "news_articles" && call.method === "PATCH" && call.body.publication_status === "disabled"), true);
+  const rollback = calls.find(call => call.table === "news_articles" && call.method === "PATCH" && call.body.editorial_status === "pending_verification");
+  assert.ok(rollback);
+  assert.equal(rollback.body.publication_status, "disabled");
 });
 
 test("PATCH automatically publishes a verified article when admin approves it", async () => {

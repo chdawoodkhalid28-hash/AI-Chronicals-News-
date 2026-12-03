@@ -334,6 +334,24 @@ search.addEventListener("input",()=>{
   for(const item of items){
    const article=document.createElement("article");
    article.className="daily-news-item published-news-item";
+   const images=Array.isArray(item.media)?item.media:[];
+   if(images.length){
+    const image=document.createElement("img");
+    try{
+     const imageUrl=new URL(images[0].image_url,window.location.origin);
+     if(imageUrl.origin===window.location.origin){
+      image.src=imageUrl.href;
+      image.alt=images[0].alt_text||"News image";
+      image.loading="lazy";
+      image.decoding="async";
+      image.style.width="100%";
+      image.style.maxHeight="320px";
+      image.style.objectFit="cover";
+      image.style.borderRadius="10px";
+      article.appendChild(image);
+     }
+    }catch{}
+   }
    const category=document.createElement("small");
    category.textContent=String(item.category||"NEWS").toUpperCase()+" · "+(item.language==="en"?"ENGLISH":"اردو");
    const headline=document.createElement("b");
