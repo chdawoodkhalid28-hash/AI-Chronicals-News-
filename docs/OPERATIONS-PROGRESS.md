@@ -287,3 +287,14 @@ Pull request: #18 (open, not merged).
 - Live authenticated CRUD, compensating rollback under real Supabase failures, private Blob round-trip, and media deletion remain unverified. These require an authenticated owner browser session and a controlled disposable test record; do not use a real news story as test data.
 - Vercel runtime-log query for the latest 30 minutes returned no records. A 24-hour query is unavailable on the Hobby plan's runtime-log retention window; this is not evidence that no historical errors exist.
 - PR #18 remains open and unmerged. Production remains untouched. Do not publish test content or enable video publishing.
+
+## 2026-12-03 — Iterative engineering review: News Management media upload
+
+- Re-inspected the exact PR #18 branch at `d9b8b269482cb8048154e1bae72fe8e9137b5ac3`; the News Management form still has no file input, preview, replace/remove controls, or media API integration.
+- `api/admin/graphics.js` returns generated PNG bytes to the browser but does not persist an asset to Blob or connect it to an article. `api/admin/queue.js` uses private Blob only for legacy approval-queue JSON records.
+- The branch has only migration `003_enable_admin_approved_website_publishing.sql`; the authoritative baseline DDL for the existing `media_assets` and `news_articles` tables is not in this repository. The operations record already documents that schema/constraints/RLS must be confirmed before writing transactional SQL. Therefore a media schema migration or DB write endpoint must not guess column names, ID types, or foreign keys.
+- News imagery must appear on the public website after editorial publication. Private Blob objects cannot simply be used as public image URLs; the storage/public-delivery policy must be deliberately designed and verified before exposing URLs.
+- Latest GitHub Actions for commit `d9b8b269482cb8048154e1bae72fe8e9137b5ac3`: Newsroom regression tests **SUCCESS**; Backend source checks **SUCCESS**. Latest run URLs: https://github.com/chdawoodkhalid28-hash/AI-Chronicals-News-/actions/runs/47035631630 and https://github.com/chdawoodkhalid28-hash/AI-Chronicals-News-/actions/runs/47035631828.
+- The successful CI checks do not cover the missing media feature or skipped Blob integration tests. No media upload code was added in this review because the database schema and public/private media delivery contract are not established. This is an explicit safety block, not a completed feature.
+- User-confirmed PASS remains limited to disposable news draft save, refresh persistence, and delete. Owner-reported read-only 8-table diagnostic remains PASS. CRUD rollback, Blob upload/read/delete, media-to-article linking, and browser upload acceptance remain OPEN.
+- PR #18 remains open and unmerged; Production publishing settings are untouched; no news or video was published.
