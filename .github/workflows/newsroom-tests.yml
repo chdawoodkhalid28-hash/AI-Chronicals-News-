@@ -2,9 +2,9 @@ name: Newsroom regression tests
 
 on:
   pull_request:
-    branches: [main, fix/production-compatible-news-publishing]
+    branches: [main, fix/production-compatible-news-publishing, feat/admin-image-library]
   push:
-    branches: [fix/production-compatible-news-publishing]
+    branches: [fix/production-compatible-news-publishing, feat/admin-image-library]
 
 permissions:
   contents: read
