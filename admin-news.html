@@ -155,7 +155,7 @@ $("save").addEventListener("click",async()=>{
 });
 
 const mediaApi=async(method,body,query="")=>{
- const response=await fetch("/api/admin/media"+query,{method,headers:{"Authorization":"Bearer "+password,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+ const response=await fetch("/api/admin/graphics?resource=media"+query,{method,headers:{"Authorization":"Bearer "+password,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
  const data=await response.json().catch(()=>({error:"Invalid media response"}));
  if(!response.ok)throw new Error(data.error||"Media request failed");
  return {data,response};
@@ -167,7 +167,7 @@ function fillArticleOptions(items){
  if([...select.options].some(o=>o.value===current))select.value=current;
 }
 async function previewMedia(id,type,container){
- const response=await fetch("/api/admin/media?id="+encodeURIComponent(id),{headers:{"Authorization":"Bearer "+password}});
+ const response=await fetch("/api/admin/graphics?resource=media&id="+encodeURIComponent(id),{headers:{"Authorization":"Bearer "+password}});
  if(!response.ok)throw new Error("Private preview failed");
  const blob=await response.blob();const url=URL.createObjectURL(blob);
  const el=document.createElement(type==="video"?"video":"img");el.src=url;el.controls=type==="video";el.alt="Private media preview";el.style.cssText="max-width:100%;max-height:260px;display:block;margin:10px auto;border-radius:8px";
