@@ -1,0 +1,43 @@
+name: Buland scheduled health monitor
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: buland-scheduled-health
+  cancel-in-progress: true
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validate monitor configuration
+        env:
+          MONITOR_URL: ${{ vars.BULAND_MONITOR_URL }}
+          MONITOR_SECRET: ${{ secrets.BULAND_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$MONITOR_URL" || { echo "Missing repository variable BULAND_MONITOR_URL"; exit 1; }
+          test -n "$MONITOR_SECRET" || { echo "Missing repository secret BULAND_CRON_SECRET"; exit 1; }
+          case "$MONITOR_URL" in
+            https://*) ;;
+            *) echo "BULAND_MONITOR_URL must use HTTPS"; exit 1 ;;
+          esac
+      - name: Run read-only Buland health check
+        env:
+          MONITOR_URL: ${{ vars.BULAND_MONITOR_URL }}
+          MONITOR_SECRET: ${{ secrets.BULAND_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error \
+            --max-time 90 \
+            --retry 2 --retry-delay 5 \
+            -H "Authorization: Bearer $MONITOR_SECRET" \
+            -H "Accept: application/json" \
+            "$MONITOR_URL"
