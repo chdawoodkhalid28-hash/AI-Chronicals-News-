@@ -212,7 +212,8 @@ $("uploadMedia").addEventListener("click",async()=>{
  finally{$("uploadMedia").disabled=!adminAuthenticated;}
 });
 $("refreshMedia").addEventListener("click",()=>loadMedia().catch(e=>$("mediaStatus").textContent=e.message));
-\nwindow.addEventListener("DOMContentLoaded",()=>restoreSession().catch(e=>{$("connectionStatus").textContent=e.message;}));
+
+window.addEventListener("DOMContentLoaded",()=>restoreSession().catch(e=>{$("connectionStatus").textContent=e.message;}));
 $("refresh").addEventListener("click",()=>load().catch(e=>$("connectionStatus").textContent=e.message));
 $("save").addEventListener("click",async()=>{
  const urls=$("sources").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
