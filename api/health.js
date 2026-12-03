@@ -78,14 +78,12 @@ export default async function handler(req, res) {
         media = await supabaseRequest("media_assets", { query: mediaQuery.toString() }) || [];
       }
       const mediaByArticle = new Map();
-      const host = String(req.headers?.host || "");
-      const imageBase = /^[a-z0-9.-]+(?::\\d{1,5})?$/i.test(host) ? "https://" + host : "";
       for (const asset of media) {
         if (!mediaByArticle.has(asset.article_id)) mediaByArticle.set(asset.article_id, []);
-        if (imageBase) mediaByArticle.get(asset.article_id).push({
+        mediaByArticle.get(asset.article_id).push({
           id: asset.id,
           alt_text: asset.alt_text,
-          image_url: imageBase + "/api/admin/media?id=" + encodeURIComponent(asset.id)
+          image_url: "/api/admin/media?id=" + encodeURIComponent(asset.id)
         });
       }
       const grouped = new Map();
