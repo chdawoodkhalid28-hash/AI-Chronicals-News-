@@ -55,12 +55,14 @@ export default async function handler(req, res) {
           }
         }
         const extension = String(item.blob_pathname || "").split(".").pop().toLowerCase();
-        const contentType = ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" })[extension];
-        if (!contentType) return fail(res, 415, "Unsupported image format");
+        const contentType = ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", webm: "video/webm" })[extension];
+        const expectedType = item.media_type === "image" ? contentType?.startsWith("image/") : contentType?.startsWith("video/");
+        if (!contentType || !expectedType) return fail(res, 415, "Unsupported media format");
         const blob = await get(item.blob_pathname, { access: "private", useCache: false });
         if (!blob || blob.statusCode !== 200 || !blob.stream) return fail(res, 404, "Image file not found");
         res.setHeader("Content-Type", contentType);
-        res.setHeader("Content-Disposition", "inline; filename=\"news-image\"");
+        res.setHeader("Content-Disposition", item.media_type === "other" ? "inline; filename=\"news-video\"" : "inline; filename=\"news-image\"");
+        res.setHeader("Accept-Ranges", "none");
         return Readable.fromWeb(blob.stream).pipe(res);
       }
 
