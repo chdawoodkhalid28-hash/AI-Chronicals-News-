@@ -1,0 +1,140 @@
+import { randomUUID } from "node:crypto";
+import { Readable } from "node:stream";
+import { del, get, put } from "@vercel/blob";
+import { supabaseRequest } from "../../lib/supabase-rest.js";
+import { isAdminRequest } from "../../lib/admin-auth.js";
+
+const MAX_BYTES = 5 * 1024 * 1024;
+const TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const RIGHTS = new Set(["pending_review", "licensed", "public_domain", "permission_granted", "rejected"]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function fail(res, status, error) {
+  return res.status(status).json({ ok: false, error });
+}
+
+function publicMediaUrl(req, id) {
+  const host = String(req.headers?.host || "");
+  if (!/^[a-z0-9.-]+(?::\d{1,5})?$/i.test(host)) throw new Error("Invalid request host");
+  return "https://" + host + "/api/admin/media?id=" + encodeURIComponent(id);
+}
+
+async function getMedia(id) {
+  const rows = await supabaseRequest("media_assets", {
+    query: new URLSearchParams({ select: "*", id: "eq." + id, limit: "1" }).toString()
+  });
+  return rows?.[0] || null;
+}
+
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("Vary", "Cookie, Authorization");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+
+  if (!isAdminRequest(req)) return fail(res, 401, "Admin authentication required");
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return fail(res, 503, "Private Blob storage is not configured");
+
+  try {
+    if (req.method === "GET") {
+      const id = typeof req.query?.id === "string" ? req.query.id : "";
+      if (id) {
+        if (!UUID.test(id)) return fail(res, 400, "Invalid media ID");
+        const item = await getMedia(id);
+        if (!item || item.media_type !== "image" || item.rights_status === "rejected") return fail(res, 404, "Image not found");
+        const blob = await get(item.blob_pathname, { access: "private", useCache: false });
+        if (!blob || blob.statusCode !== 200 || !blob.stream) return fail(res, 404, "Image file not found");
+        res.setHeader("Content-Type", item.content_type || "application/octet-stream");
+        res.setHeader("Content-Disposition", "inline; filename=\"news-image\"");
+        res.setHeader("Content-Length", String(item.size_bytes || ""));
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        return Readable.fromWeb(blob.stream).pipe(res);
+      }
+      const articleId = typeof req.query?.articleId === "string" ? req.query.articleId : "";
+      const query = new URLSearchParams({ select: "*", media_type: "eq.image", order: "created_at.desc", limit: "100" });
+      if (articleId) {
+        if (!UUID.test(articleId)) return fail(res, 400, "Invalid article ID");
+        query.set("article_id", "eq." + articleId);
+      }
+      const items = await supabaseRequest("media_assets", { query: query.toString() }) || [];
+      return res.status(200).json({ ok: true, items: items.map(item => ({
+        ...item,
+        image_url: publicMediaUrl(req, item.id)
+      })) });
+    }
+
+    if (req.method === "POST") {
+      const body = req.body && typeof req.body === "object" ? req.body : {};
+      const altText = typeof body.altText === "string" ? body.altText.trim() : "";
+      const rightsStatus = typeof body.rightsStatus === "string" ? body.rightsStatus : "pending_review";
+      const articleId = typeof body.articleId === "string" && body.articleId ? body.articleId : null;
+      const contentType = typeof body.contentType === "string" ? body.contentType.toLowerCase() : "";
+      const encoded = typeof body.fileBase64 === "string" ? body.fileBase64 : "";
+      if (!TYPES.has(contentType)) return fail(res, 415, "Only JPEG, PNG, WebP and GIF images are allowed");
+      if (!altText || altText.length > 500) return fail(res, 400, "Alt text is required and must be 500 characters or fewer");
+      if (!RIGHTS.has(rightsStatus)) return fail(res, 400, "Invalid image rights status");
+      if (articleId && !UUID.test(articleId)) return fail(res, 400, "Invalid article ID");
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) return fail(res, 400, "A valid image file is required");
+      const buffer = Buffer.from(encoded, "base64");
+      if (!buffer.length || buffer.length > MAX_BYTES || buffer.toString("base64") !== encoded) {
+        return fail(res, 413, "Image must be smaller than 5 MB");
+      }
+      if (articleId) {
+        const articleRows = await supabaseRequest("news_articles", {
+          query: new URLSearchParams({ select: "id", id: "eq." + articleId, limit: "1" }).toString()
+        });
+        if (!articleRows?.length) return fail(res, 404, "Selected news article was not found");
+      }
+
+      const id = randomUUID();
+      const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" })[contentType];
+      const pathname = "news-media/" + id + "." + extension;
+      const blob = await put(pathname, buffer, {
+        access: "private",
+        addRandomSuffix: false,
+        contentType,
+        cacheControlMaxAge: 31536000
+      });
+      try {
+        const row = {
+          id,
+          article_id: articleId,
+          blob_pathname: blob.pathname,
+          media_type: "image",
+          alt_text: altText,
+          source_url: publicMediaUrl(req, id),
+          rights_status: rightsStatus
+        };
+        const inserted = await supabaseRequest("media_assets", { method: "POST", body: row });
+        const item = Array.isArray(inserted) ? inserted[0] : inserted;
+        return res.status(201).json({ ok: true, item: { ...item, image_url: publicMediaUrl(req, id) } });
+      } catch (error) {
+        await del(blob.pathname, { access: "private" }).catch(cleanupError => {
+          console.error("orphan media cleanup failed", { pathname: blob.pathname, message: cleanupError.message });
+        });
+        throw error;
+      }
+    }
+
+    if (req.method === "DELETE") {
+      const id = typeof req.body?.id === "string" ? req.body.id : "";
+      if (!UUID.test(id) || req.body?.confirmDelete !== true) return fail(res, 400, "Valid media ID and confirmDelete=true are required");
+      const item = await getMedia(id);
+      if (!item) return fail(res, 404, "Image not found");
+      await del(item.blob_pathname, { access: "private" });
+      await supabaseRequest("media_assets", {
+        method: "DELETE",
+        query: new URLSearchParams({ id: "eq." + id }).toString(),
+        prefer: "return=minimal"
+      });
+      return res.status(200).json({ ok: true, deletedId: id });
+    }
+
+    res.setHeader("Allow", "GET, POST, DELETE");
+    return fail(res, 405, "Method not allowed");
+  } catch (error) {
+    const status = Number.isInteger(error.statusCode) ? error.statusCode : 502;
+    console.error("admin media operation failed", { status, message: error.message });
+    return fail(res, status, status === 503 ? error.message : "Image storage or database operation failed");
+  }
+}
