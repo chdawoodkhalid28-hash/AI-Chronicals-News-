@@ -47,6 +47,18 @@ BEGIN
     RAISE EXCEPTION 'invalid lease duration' USING ERRCODE = '22023';
   END IF;
 
+  UPDATE public.buland_tasks AS t
+  SET status = 'failed',
+      last_error = COALESCE(t.last_error, 'Worker lease expired after the final attempt'),
+      locked_at = NULL,
+      locked_until = NULL,
+      locked_by = NULL,
+      updated_at = now(),
+      finished_at = now()
+  WHERE t.status = 'running'
+    AND t.locked_until < now()
+    AND t.attempts >= t.max_attempts;
+
   RETURN QUERY
   WITH candidate AS (
     SELECT t.id
