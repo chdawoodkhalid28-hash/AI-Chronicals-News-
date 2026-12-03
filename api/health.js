@@ -102,21 +102,29 @@ export default async function handler(req, res) {
       }
     }));
     const connected = tables.filter((item) => item.status === "connected").length;
-    let mediaSchema = { status: "ready" };
-    try {
-      await supabaseRequest("media_assets", {
-        query: new URLSearchParams({
-          select: "id,media_type,source_credit,ai_generated,article_id",
-          limit: "1"
-        }).toString()
-      });
-    } catch (error) {
-      const upstreamStatus = Number.isInteger(error.statusCode) ? error.statusCode : null;
-      mediaSchema = {
-        status: upstreamStatus === 400 || upstreamStatus === 404 ? "migration_required" : "unavailable",
-        reasonCode: error.code || (upstreamStatus ? "SUPABASE_HTTP_" + upstreamStatus : "SUPABASE_REQUEST_FAILED")
-      };
-    }
+    const mediaColumns = ["media_type", "source_credit", "ai_generated", "article_id"];
+    const mediaColumnChecks = await Promise.all(mediaColumns.map(async column => {
+      try {
+        await supabaseRequest("media_assets", {
+          query: new URLSearchParams({ select: column, limit: "1" }).toString()
+        });
+        return { column, status: "ready" };
+      } catch (error) {
+        const upstreamStatus = Number.isInteger(error.statusCode) ? error.statusCode : null;
+        return {
+          column,
+          status: upstreamStatus === 400 || upstreamStatus === 404 ? "missing" : "unavailable",
+          reasonCode: error.code || (upstreamStatus ? "SUPABASE_HTTP_" + upstreamStatus : "SUPABASE_REQUEST_FAILED")
+        };
+      }
+    }));
+    const missingMediaColumns = mediaColumnChecks.filter(item => item.status === "missing").map(item => item.column);
+    const unavailableMediaColumns = mediaColumnChecks.filter(item => item.status === "unavailable");
+    const mediaSchema = {
+      status: missingMediaColumns.length ? "migration_required" : unavailableMediaColumns.length ? "unavailable" : "ready",
+      missingColumns: missingMediaColumns,
+      unavailableColumns: unavailableMediaColumns.map(item => item.column)
+    };
     const mediaSchemaReady = mediaSchema.status === "ready";
     const allReady = connected === tableNames.length && mediaSchemaReady;
     return res.status(200).json({
