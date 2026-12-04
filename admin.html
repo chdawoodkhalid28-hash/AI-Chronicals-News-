@@ -369,7 +369,10 @@ document.getElementById("diagnosticsButton").addEventListener("click",async()=>{
       "API status: "+(data.status||"unknown"),
       "Admin password: "+(c.adminPasswordConfigured?"configured":"MISSING"),
       "OpenAI API key: "+(c.openAIKeyConfigured?"configured":"MISSING"),
-      "Blob token (presence only): "+(c.blobTokenConfigured?"configured — server read/write still needs acceptance test":"not configured"),
+      "Supabase project URL: "+(c.supabaseUrlConfigured?"configured":"MISSING"),
+      "Supabase service-role credential: "+(c.supabaseServiceRoleConfigured?"configured (server-only)":"MISSING"),
+      "Supabase CMS queue: "+(c.supabaseApprovalQueueConfigured?"configured — authenticated read/write test pending":"not configured"),
+      "Legacy private Blob token: "+(c.blobTokenConfigured?"configured":"not configured"),
       "Approval Queue: "+(data.approvalQueuePersistence||"browser-local-only"),
       "Publishing: "+(data.publishing||"unknown"),
       "Checked: "+(data.checkedAt||"unknown")
