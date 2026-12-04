@@ -226,7 +226,7 @@ function renderReport(data){
   if(retryableFailures.length){
     const retryButton=document.createElement("button");retryButton.type="button";retryButton.textContent="ناکام شعبوں کو دوبارہ چلائیں ("+retryableFailures.length+")";
     retryButton.addEventListener("click",async()=>{
-      if(!activeAdminPassword){statusBox.textContent="دوبارہ کوشش کے لیے ایڈمن سیشن درکار ہے۔";return;}
+      if(!activeAdminPassword&&!adminSessionActive){statusBox.textContent="دوبارہ کوشش کے لیے ایڈمن سیشن درکار ہے۔";return;}
       retryButton.disabled=true;statusBox.textContent="صرف ناکام شعبہ جاتی ٹیموں کو دوبارہ چلایا جا رہا ہے…";
       const retryPayload={instruction:data.buland&&data.buland.instruction||"",centralBrief:data.buland&&data.buland.centralResearchBrief||"",language:data.language||"ur"};
       const remaining=[];
@@ -289,7 +289,7 @@ function renderReport(data){
        graphicButton.textContent="اصل گرافک تیار کریں";
        const graphicStatus=addText(card,"p",requiresAssignment?"گرافک بنانے سے پہلے تصدیق شدہ Assignment Desk منتخب کریں۔":"Approved master template اس شعبے اور خبر کے موضوع کے مطابق منتخب ہوگا۔","report-meta");
        graphicButton.addEventListener("click",async()=>{
-         if(!activeAdminPassword){graphicStatus.textContent="ایڈمن سیشن دستیاب نہیں؛ دوبارہ لاگ اِن کریں۔";return;}
+         if(!activeAdminPassword&&!adminSessionActive){graphicStatus.textContent="ایڈمن سیشن دستیاب نہیں؛ دوبارہ لاگ اِن کریں۔";return;}
          if(requiresAssignment&&!assignedDesk){graphicStatus.textContent="روٹنگ روک دی گئی: پہلے حقیقی Assignment Desk منتخب کریں۔";return;}
          graphicButton.disabled=true;graphicStatus.textContent="گرافک روٹنگ اور تیاری جاری ہے…";
          try{
@@ -334,7 +334,7 @@ function writeQueue(items){localStorage.setItem(QUEUE_KEY,JSON.stringify(items.s
 function queuePassword(){const value=document.getElementById("password").value.trim();if(value)activeAdminPassword=value;return activeAdminPassword;}
 async function queueApi(method,body){
   const password=queuePassword();
-  if(!password)throw new Error("سرور Queue کے لیے ایڈمن پاس ورڈ درج کریں۔");
+  if(!password&&!adminSessionActive)throw new Error("سرور Queue کے لیے فعال Admin session درکار ہے۔");
   const options={method,headers:{"Authorization":"Bearer "+password,"Accept":"application/json"}};
   if(body){options.headers["Content-Type"]="application/json";options.body=JSON.stringify(body);}
   const response=await fetch("/api/admin/queue",options);
@@ -715,7 +715,7 @@ document.getElementById("loadGraphicsLibrary").addEventListener("click",async()=
   const status=document.getElementById("graphicsLibraryStatus");
   const root=document.getElementById("graphicsLibrary");
   const password=activeAdminPassword||document.getElementById("password").value.trim();
-  if(!password){status.textContent="پہلے Admin Panel میں password درج کرکے تصدیق کریں۔";return;}
+  if(!password&&!adminSessionActive){status.textContent="پہلے Admin Panel میں password درج کرکے تصدیق کریں۔";return;}
   const button=document.getElementById("loadGraphicsLibrary");button.disabled=true;
   status.textContent="نجی گرافکس لائبریری لوڈ ہو رہی ہے…";root.replaceChildren();
   try{
