@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/cron/run", "destination": "/api/health?cron=run" },
+    { "source": "/api/cron/run.js", "destination": "/api/health?cron=run" }
+  ]
+}
