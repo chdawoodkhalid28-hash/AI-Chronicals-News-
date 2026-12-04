@@ -141,7 +141,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #45e6f2!important;outl
 <p><a href="/graphics/department-templateflyers.html" target="_blank" rel="noopener">10 Department Master TemplateFlyers — تمام شعبہ جاتی ماسٹر گرافکس کھولیں</a></p><p><a href="/graphics/drafts/newsroom-layout-final-review.html" target="_blank" rel="noopener">Newsroom Layout — Final Review Draft کھولیں</a></p><p><a href="/graphics/drafts/departmental-templates-final-review.html" target="_blank" rel="noopener">Departmental Templates — Final Review Draft کھولیں</a></p><p><a href="/graphics/drafts/breaking-news-final-review.html" target="_blank" rel="noopener">Breaking News Graphics — Final Review Draft کھولیں</a></p><p><a href="/graphics/broadcast-vfx-template-suite.html" target="_blank" rel="noopener">Broadcast VFX Template Suite کھولیں</a></p><p class="muted">یہ تمام لنکس review/preview assets ہیں؛ اشاعت سے پہلے ایڈمن کی منظوری، story-specific verified copy اور image rights check لازم ہے۔</p><p class="muted">اس Draft میں newsroom dashboard، Breaking News، lower-third، social card، vertical story، data explainer اور editorial status slate شامل ہیں۔ متن براہ راست تبدیل اور Print / Save PDF کیا جا سکتا ہے۔</p>
 <a href="#researchPanel">تازہ Research Report دیکھیں</a>
 </section>
-<section class="panel" id="queuePanel"><h2>محفوظ شدہ Approval Queue</h2><p class="muted">نجی سرور Queue بنیادی محفوظ ریکارڈ ہے؛ مقامی براؤزر Queue بیک اپ/عارضی کاپی ہے۔ سرور تک رسائی ایڈمن پاس ورڈ سے محفوظ ہے۔ کوئی خبر خودکار طور پر شائع نہیں ہوتی۔</p><button id="syncServerQueue" type="button">نجی سرور سے Queue لوڈ / Sync کریں</button><div id="queueSyncStatus" class="status" role="status">سرور Queue لوڈ کرنے کے لیے ایڈمن پاس ورڈ درج کریں۔</div><div id="queueList" class="muted">ابھی کوئی ڈرافٹ محفوظ نہیں۔</div><button id="exportQueue" type="button">Queue JSON Export کریں</button><label for="importQueue">پہلے محفوظ کیا گیا Queue JSON واپس درآمد کریں</label><input id="importQueue" type="file" accept="application/json,.json"></section>
+<section class="panel" id="queuePanel"><h2>محفوظ شدہ Approval Queue</h2><p class="muted">نجی سرور Queue بنیادی محفوظ ریکارڈ ہے؛ مقامی براؤزر Queue بیک اپ/عارضی کاپی ہے۔ سرور تک رسائی ایڈمن پاس ورڈ سے محفوظ ہے۔ کوئی خبر خودکار طور پر شائع نہیں ہوتی۔</p><button id="syncServerQueue" type="button">نجی سرور سے Queue لوڈ / Sync کریں</button><button id="testSupabaseQueue" type="button">Supabase CMS کا محفوظ Read/Write ٹیسٹ چلائیں</button><div id="queueSyncStatus" class="status" role="status">سرور Queue لوڈ کرنے کے لیے ایڈمن پاس ورڈ درج کریں۔</div><div id="queueList" class="muted">ابھی کوئی ڈرافٹ محفوظ نہیں۔</div><button id="exportQueue" type="button">Queue JSON Export کریں</button><label for="importQueue">پہلے محفوظ کیا گیا Queue JSON واپس درآمد کریں</label><input id="importQueue" type="file" accept="application/json,.json"></section>
 
 </main>
 <script>
@@ -335,6 +335,48 @@ function saveRunToQueue(payload){
   return item;
 }
 document.getElementById("syncServerQueue").addEventListener("click",syncServerQueue);
+document.getElementById("testSupabaseQueue").addEventListener("click",async()=>{
+  const button=document.getElementById("testSupabaseQueue");
+  button.disabled=true;
+  let testId=null;
+  let created=false;
+  queueSyncStatus.textContent="Supabase approval_queue کا محفوظ عارضی CRUD ٹیسٹ جاری ہے…";
+  try{
+    const stamp=new Date().toISOString();
+    testId="run-cms-check-"+Date.now();
+    const item={
+      id:testId,
+      savedAt:stamp,
+      instruction:"Temporary Supabase CMS connectivity test — auto-delete",
+      completedDepartments:0,
+      decision:"PENDING_ADMIN_REVIEW",
+      payload:{
+        buland:{instruction:"Temporary connection test only"},
+        executionSummary:{requestedDepartments:26,completedDepartments:0,publication:"DISABLED",editorialStatus:"PENDING_ADMIN_APPROVAL"},
+        departmentTeams:{}
+      }
+    };
+    await persistQueueItem(item);
+    created=true;
+    const listed=await queueApi("GET");
+    if(!(listed.items||[]).some(x=>x.id===testId))throw new Error("Read-back failed: temporary record was not returned.");
+    const patched=await queueApi("PATCH",{id:testId,decision:"REVISION_REQUIRED"});
+    if(!patched.item||patched.item.decision!=="REVISION_REQUIRED")throw new Error("Update test failed.");
+    await queueApi("DELETE",{id:testId});
+    created=false;
+    const after=await queueApi("GET");
+    if((after.items||[]).some(x=>x.id===testId))throw new Error("Delete verification failed: temporary record still exists.");
+    queueSyncStatus.textContent="PASS: Supabase INSERT, READ, UPDATE اور DELETE چاروں کامیاب؛ عارضی ٹیسٹ ریکارڈ حذف اور دوبارہ چیک ہو گیا۔ اشاعت بدستور بند ہے۔";
+  }catch(error){
+    if(created&&testId){
+      try{await queueApi("DELETE",{id:testId});}catch(cleanupError){
+        queueSyncStatus.textContent="ٹیسٹ ناکام: "+error.message+" | صفائی بھی ناکام؛ عارضی ریکارڈ ID: "+testId;
+        return;
+      }
+    }
+    queueSyncStatus.textContent="Supabase CRUD ٹیسٹ ناکام: "+error.message+" — اشاعت بند ہے۔";
+  }finally{button.disabled=false;}
+});
 document.getElementById("exportQueue").addEventListener("click",()=>{const data=JSON.stringify(readQueue(),null,2);const blob=new Blob([data],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="ai-chronicals-news-approval-queue.json";link.click();URL.revokeObjectURL(url);});
 document.getElementById("importQueue").addEventListener("change",async(event)=>{
   const file=event.target.files&&event.target.files[0];if(!file)return;
