@@ -1,6 +1,8 @@
 name: AI Chronicals News — Free Autopilot
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     # GitHub Actions schedule: every 15 minutes (UTC).
