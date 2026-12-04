@@ -22,7 +22,7 @@ function cookieValue(req, name) {
 function validSession(token, secret) {
   if (!token || !secret) return false;
   const parts = token.split(".");
-  if (parts.length !== 2 || !/^\\d{13}$/.test(parts[0])) return false;
+  if (parts.length !== 2 || !/^\d{13}$/.test(parts[0])) return false;
   const expiresAt = Number(parts[0]);
   const now = Date.now();
   if (expiresAt <= now || expiresAt > now + SESSION_MS + 60_000) return false;
@@ -54,7 +54,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
 
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!safeEqual(supplied, expected)) {
     return res.status(expected ? 401 : 503).json({
       ok: false,
