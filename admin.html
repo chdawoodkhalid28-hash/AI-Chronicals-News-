@@ -468,7 +468,7 @@ function renderTeamRoster(){
 renderTeamRoster();
 
 document.getElementById("verifyAdminTools").addEventListener("click",async()=>{
-  const password=document.getElementById("password").value;
+  const password=document.getElementById("password").value.trim() || activeAdminPassword;
   const status=document.getElementById("adminToolStatus");
   const button=document.getElementById("verifyAdminTools");
   const link=document.getElementById("connectorsAdminLink");
