@@ -1,3 +1,4 @@
+import { authorizeTeamRequest } from "./team-auth.js";
 import { timingSafeEqual } from "node:crypto";
 
 const DEPARTMENTS = {
@@ -86,10 +87,8 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, expected)) return res.status(401).json({ error: "Admin authentication failed" });
-  if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: "OPENAI_API_KEY is not configured" });
+  const auth = await authorizeTeamRequest(req, ["owner", "admin", "editor", "reporter"]);
+  if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
 
   const body = req.body || {};
   const department = body.department;
