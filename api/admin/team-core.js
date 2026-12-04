@@ -25,7 +25,7 @@ export function canManageRole(actorRole, targetRole) {
 
 export function canManageStatus(actorRole, targetRole) {
   if (!isValidRole(actorRole) || !isValidRole(targetRole) || targetRole === "owner") return false;
-  return actorRole === "owner" || actorRole === "admin";
+  return actorRole === "owner" || (actorRole === "admin" && (targetRole === "editor" || targetRole === "reporter"));
 }
 
 export function roleCanAccess(actorRole, minimumRole = "reporter") {
