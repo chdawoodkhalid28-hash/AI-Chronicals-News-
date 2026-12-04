@@ -233,8 +233,8 @@ async function updateMember(actor, body) {
   return sanitizeMember(Array.isArray(updated) ? updated[0] : { ...target, ...changes });
 }
 
-async function suspendMember(actor, body) {
-  return updateMember(actor, { id: body.id, status: "suspended" });
+async function removeMember(actor, body) {
+  return updateMember(actor, { id: body.id, status: "removed" });
 }
 
 export default async function handler(req, res) {
@@ -255,8 +255,8 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, member: result });
     }
     if (req.method === "DELETE") {
-      const result = await suspendMember(actor, req.body || {});
-      return res.status(200).json({ ok: true, member: result, message: "Membership revoked; Supabase account is retained" });
+      const result = await removeMember(actor, req.body || {});
+      return res.status(200).json({ ok: true, member: result, message: "Membership removed; Supabase account is retained" });
     }
     res.setHeader("Allow", "GET, POST, PATCH, DELETE");
     return res.status(405).json({ error: "Method not allowed" });
