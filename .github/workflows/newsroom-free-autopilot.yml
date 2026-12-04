@@ -1,0 +1,47 @@
+name: AI Chronicals News — Free Autopilot
+
+on:
+  workflow_dispatch:
+  schedule:
+    # GitHub Actions schedule: every 15 minutes (UTC).
+    - cron: "*/15 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-chronicals-news-free-autopilot
+  cancel-in-progress: true
+
+jobs:
+  newsroom-training-and-safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out newsroom automation branch
+        uses: actions/checkout@v4
+        with:
+          ref: ai-newsroom-foundation
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Run newsroom tests
+        run: npm test
+      - name: Run free RSS candidate scanner
+        run: |
+          mkdir -p reports
+          node --input-type=module -e 'import { scanFeeds } from "./lib/free-rss-scanner.js"; import { routeCandidates } from "./lib/newsroom-routing.js"; const report=await scanFeeds(); report.candidates=routeCandidates(report.candidates); console.log(JSON.stringify(report,null,2))' > reports/rss-candidates.json
+      - name: Build newsroom operations readiness report
+        run: |
+          mkdir -p reports
+          node --input-type=module -e 'import { buildNewsroomOperationsReport } from "./lib/newsroom-operations.js"; console.log(JSON.stringify(buildNewsroomOperationsReport(), null, 2))' > reports/newsroom-operations-report.json
+      - name: Upload reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-newsroom-autopilot-${{ github.run_number }}
+          path: reports/*.json
+          if-no-files-found: error
+          retention-days: 14
