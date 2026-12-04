@@ -1,3 +1,4 @@
+import { isAdminRequest } from "../../lib/admin-session.js";
 import { timingSafeEqual } from "node:crypto";
 import { generateGeminiText } from "../../lib/gemini.js";
 
@@ -69,7 +70,7 @@ export default async function handler(req, res) {
   }
   const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
   const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, expected)) return res.status(401).json({ error: "Admin authentication failed" });
+  if (!isAdminRequest(req)) return res.status(401).json({ error: "Admin authentication failed" });
 
   const body = req.body || {};
   const instruction = typeof body.instruction === "string" ? body.instruction.trim() : "";
