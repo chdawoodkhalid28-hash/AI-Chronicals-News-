@@ -1,5 +1,6 @@
 import { generateGeminiText, DEFAULT_MODEL } from "../lib/gemini.js";
 import { supabaseRequest } from "../lib/supabase-rest.js";
+import { handleCronRun } from "../lib/cron-handler.js";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -8,6 +9,8 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
+
+  if (req.query?.cron === "run") return handleCronRun(req, res);
 
   const hasAdminPassword = Boolean(
     process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD
