@@ -579,7 +579,7 @@ document.getElementById("verifyAdminTools").addEventListener("click",async()=>{
     const response=await fetch("/api/admin/access",{method:"POST",headers:{"Authorization":"Bearer "+password,"Accept":"application/json"},cache:"no-store"});
     const data=await response.json();
     if(!response.ok||!data.ok)throw new Error(data.error||"Admin verification failed");
-    activeAdminPassword=password;
+    activeAdminPassword="";
     adminSessionActive=true;
     link.hidden=false;
     status.textContent="Admin تصدیق کامیاب۔ Connector کا بٹن اب صرف اس Admin session میں ظاہر ہے۔";
