@@ -59,8 +59,18 @@ async function supabaseReadAll() {
   const rows = await supabaseRequest("?select=id,saved_at,record&order=saved_at.desc&limit=100");
   if (!Array.isArray(rows)) throw new Error("Supabase approval_queue returned an invalid response");
   return rows
-    .map(row => row && row.record && typeof row.record === "object" ? row.record : null)
-    .filter(item => item && validateItem(item))
+    .map(row => {
+      const item = row && row.record && typeof row.record === "object" ? row.record : null;
+      if (!item || !validateItem(item)) return null;
+      try {
+        const safeItem = sanitizeItem(item);
+        if (typeof item.decisionAt === "string") safeItem.decisionAt = item.decisionAt.slice(0, 64);
+        return safeItem;
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean)
     .sort((a, b) => String(b.savedAt || "").localeCompare(String(a.savedAt || "")))
     .slice(0, MAX_RECORDS);
 }
@@ -82,7 +92,11 @@ async function supabaseWrite(item) {
 
 async function supabaseGetOne(id) {
   const rows = await supabaseRequest("?select=id,saved_at,record&id=eq." + encodeURIComponent(id) + "&limit=1");
-  return Array.isArray(rows) && rows[0] && rows[0].record ? rows[0].record : null;
+  const item = Array.isArray(rows) && rows[0] && rows[0].record ? rows[0].record : null;
+  if (!item || !validateItem(item)) return null;
+  const safeItem = sanitizeItem(item);
+  if (typeof item.decisionAt === "string") safeItem.decisionAt = item.decisionAt.slice(0, 64);
+  return safeItem;
 }
 
 async function supabaseDelete(id) {
@@ -173,11 +187,12 @@ export default async function handler(req, res) {
         if (!isValidId(id) || !ALLOWED_DECISIONS.has(decision)) return res.status(400).json({ error: "Invalid queue decision" });
         const item = await supabaseGetOne(id);
         if (!item || !validateItem(item)) return res.status(404).json({ error: "Queue record not found" });
-        item.decision = decision;
-        item.decisionAt = new Date().toISOString();
-        item.savedAt = item.savedAt || item.decisionAt;
-        await supabaseWrite(item);
-        return res.status(200).json({ ok: true, item, persistence: "supabase", publication: "DISABLED" });
+        const safeItem = sanitizeItem(item);
+        safeItem.decision = decision;
+        safeItem.decisionAt = new Date().toISOString();
+        safeItem.savedAt = safeItem.savedAt || safeItem.decisionAt;
+        await supabaseWrite(safeItem);
+        return res.status(200).json({ ok: true, item: safeItem, persistence: "supabase", publication: "DISABLED" });
       }
       if (req.method === "DELETE") {
         const id = req.body && req.body.id;
