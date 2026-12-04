@@ -41,3 +41,10 @@ test("only admin-level roles can access the member management list", () => {
   assert.equal(roleCanAccess("editor", "admin"), false);
   assert.equal(roleCanAccess("reporter", "admin"), false);
 });
+
+test("admins cannot manage other admin or owner accounts", () => {
+  assert.equal(canManageStatus("admin", "admin"), false);
+  assert.equal(canManageStatus("admin", "owner"), false);
+  assert.equal(canManageStatus("admin", "editor"), true);
+  assert.equal(canManageStatus("owner", "admin"), true);
+});
