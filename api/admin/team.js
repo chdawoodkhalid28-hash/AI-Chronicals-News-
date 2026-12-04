@@ -115,10 +115,15 @@ async function authenticate(req) {
     key: serviceKey
   });
   const member = Array.isArray(rows) ? rows[0] : null;
-  if (!member || member.status !== "active" || !isValidRole(member.role)) {
+  if (!member || !["active", "invited"].includes(member.status) || !isValidRole(member.role)) {
     const error = new Error("This account is not an active AI Chronicals News team member");
     error.status = 403;
     throw error;
+  }
+  if (member.status === "invited") {
+    await supabaseRequest("/rest/v1/" + TABLE + "?id=eq." + encodeURIComponent(member.id), {
+      method: "PATCH", key: serviceKey, body: { status: "active", updated_at: new Date().toISOString() }, prefer: "return=minimal"
+    });
   }
   return { email, userId: user.id, role: member.role, memberId: member.id, bootstrap: false };
 }
