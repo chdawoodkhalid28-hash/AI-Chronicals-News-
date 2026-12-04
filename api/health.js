@@ -5,7 +5,7 @@ import { handleCronRun } from "../lib/cron-handler.js";
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
-  if (req.method !== "GET") {
+  if (req.method !== "GET" && !(req.method === "POST" && req.query?.cron === "run")) {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
