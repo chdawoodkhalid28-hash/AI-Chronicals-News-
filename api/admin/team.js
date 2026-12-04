@@ -192,7 +192,7 @@ async function updateMember(actor, body) {
     throw error;
   }
   const rows = await supabaseRequest("/rest/v1/" + TABLE +
-    "?select=id,email,role,status& id=eq." + encodeURIComponent(id), { key: serviceKey });
+    "?select=id,email,role,status&id=eq." + encodeURIComponent(id), { key: serviceKey });
   const target = Array.isArray(rows) ? rows[0] : null;
   if (!target) {
     const error = new Error("Team member not found");
