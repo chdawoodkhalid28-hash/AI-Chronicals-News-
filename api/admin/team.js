@@ -160,7 +160,7 @@ async function inviteMember(actor, body) {
   }
 
   const { url, serviceKey } = config();
-  const redirect = process.env.TEAM_INVITE_REDIRECT_URL || process.env.SITE_URL || "https://ai-chronicals-news.vercel.app/admin.html";
+  const redirect = process.env.TEAM_INVITE_REDIRECT_URL || process.env.SITE_URL || "https://ai-chronicals-news.vercel.app/team-management.html";
   const invite = await supabaseRequest("/auth/v1/invite?redirect_to=" + encodeURIComponent(redirect), {
     method: "POST",
     key: serviceKey,
