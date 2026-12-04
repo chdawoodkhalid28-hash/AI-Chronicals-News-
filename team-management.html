@@ -23,7 +23,8 @@ table{width:100%;border-collapse:collapse;margin-top:14px}th,td{padding:10px;tex
 <h1>ٹیم ممبر لاگ اِن</h1>
 <p class="muted">دعوتی ای میل قبول کرنے کے بعد اسی ای میل سے one-time sign-in link حاصل کریں۔ صرف فعال اور مدعو کیے گئے ممبرز کو رسائی ملے گی۔</p>
 <label for="loginEmail">ای میل</label><input id="loginEmail" type="email" autocomplete="email" placeholder="name@example.com">
-<button id="sendLink">لاگ اِن لنک بھیجیں</button>
+<label for="bootstrapPassword">یا موجودہ Owner Admin پاس ورڈ</label><input id="bootstrapPassword" type="password" autocomplete="current-password" placeholder="صرف Owner کے لیے">
+<button id="sendLink">لاگ اِن لنک بھیجیں</button><button id="bootstrapLogin" class="secondary" type="button">موجودہ Admin پاس ورڈ سے جاری رکھیں</button>
 <div id="loginStatus" class="status" role="status">Supabase Auth configuration لوڈ ہو رہی ہے…</div>
 </section>
 <section class="panel" id="teamPanel" hidden>
@@ -46,11 +47,12 @@ table{width:100%;border-collapse:collapse;margin-top:14px}th,td{padding:10px;tex
   const $ = id => document.getElementById(id);
   let client = null;
   let session = null;
+  let bearerToken = "";
   const setStatus = (id, text) => { $(id).textContent = text; };
   async function api(path, options = {}) {
     const response = await fetch(path, {
       ...options,
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token, ...(options.headers || {}) },
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + (session?.access_token || bearerToken), ...(options.headers || {}) },
       cache: "no-store"
     });
     const data = await response.json().catch(() => ({}));
@@ -108,6 +110,11 @@ table{width:100%;border-collapse:collapse;margin-top:14px}th,td{padding:10px;tex
       else {sessionStorage.removeItem("acn_team_access_token");$("teamPanel").hidden=true;$("loginPanel").hidden=false;}
     });
   }
+  $("bootstrapLogin").addEventListener("click",async()=>{
+    bearerToken=$("bootstrapPassword").value;
+    if(!bearerToken){setStatus("loginStatus","Owner Admin پاس ورڈ درج کریں۔");return;}
+    try{await loadMembers();}catch(error){bearerToken="";setStatus("loginStatus",error.message);}
+  });
   $("sendLink").addEventListener("click",async()=>{
     const email=$("loginEmail").value.trim().toLowerCase();
     if(!email){setStatus("loginStatus","ای میل درج کریں۔");return;}
