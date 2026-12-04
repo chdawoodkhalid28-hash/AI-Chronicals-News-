@@ -213,6 +213,7 @@ const resultBox=document.getElementById("result");
 const reportView=document.getElementById("reportView");
 let currentReport=null;
 let activeAdminPassword="";
+let adminSessionActive=false;
 function addText(parent,tag,textValue,className){const el=document.createElement(tag);el.textContent=textValue==null?"":String(textValue);if(className)el.className=className;parent.appendChild(el);return el;}
 function renderReport(data){
   currentReport=data;reportView.replaceChildren();
@@ -545,19 +546,41 @@ function renderTeamRoster(){
 }
 renderTeamRoster();
 
+fetch("/api/admin/access",{method:"GET",credentials:"same-origin",cache:"no-store"})
+  .then(response=>response.ok?response.json():null)
+  .then(data=>{
+    if(!data?.ok)return;
+    adminSessionActive=true;
+    document.getElementById("connectorsAdminLink").hidden=false;
+    document.getElementById("adminToolStatus").textContent="محفوظ Admin session بحال ہے؛ دوبارہ پاس ورڈ درج کرنے کی ضرورت نہیں۔";
+  })
+  .catch(()=>{});
+
 document.getElementById("verifyAdminTools").addEventListener("click",async()=>{
   const password=document.getElementById("password").value;
   const status=document.getElementById("adminToolStatus");
   const button=document.getElementById("verifyAdminTools");
   const link=document.getElementById("connectorsAdminLink");
   link.hidden=true;
-  if(!password){status.textContent="پہلے Admin پاس ورڈ درج کریں۔";return;}
+  if(!password){
+    try{
+      const sessionResponse=await fetch("/api/admin/access",{method:"GET",credentials:"same-origin",cache:"no-store"});
+      const sessionData=await sessionResponse.json().catch(()=>({}));
+      if(sessionResponse.ok&&sessionData.ok){
+        adminSessionActive=true;link.hidden=false;
+        status.textContent="محفوظ Admin session فعال ہے۔";
+        return;
+      }
+    }catch{}
+    status.textContent="Admin session ختم ہو چکا ہے؛ دوبارہ پاس ورڈ درج کریں۔";return;
+  }
   button.disabled=true;status.textContent="Admin اجازت کی تصدیق ہو رہی ہے…";
   try{
     const response=await fetch("/api/admin/access",{method:"POST",headers:{"Authorization":"Bearer "+password,"Accept":"application/json"},cache:"no-store"});
     const data=await response.json();
     if(!response.ok||!data.ok)throw new Error(data.error||"Admin verification failed");
     activeAdminPassword=password;
+    adminSessionActive=true;
     link.hidden=false;
     status.textContent="Admin تصدیق کامیاب۔ Connector کا بٹن اب صرف اس Admin session میں ظاہر ہے۔";
   }catch(error){status.textContent="تصدیق ناکام: "+error.message;}
@@ -604,8 +627,8 @@ button.addEventListener("click",async()=>{
   activeAdminPassword=password;
   const instruction=document.getElementById("instruction").value.trim();
   const language=document.getElementById("language").value;
-  if(!password||!instruction){
-    statusBox.textContent="براہ کرم ایڈمن پاس ورڈ اور بلند کے لیے ہدایت درج کریں۔";return;
+  if((!password&&!adminSessionActive)||!instruction){
+    statusBox.textContent="براہ کرم فعال Admin session اور بلند کے لیے ہدایت درج کریں۔";return;
   }
   button.disabled=true;
   outputPanel.hidden=true;
