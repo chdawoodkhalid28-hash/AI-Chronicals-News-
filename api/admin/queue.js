@@ -1,3 +1,4 @@
+import { isAdminRequest } from "../../lib/admin-session.js";
 import { del, get, list, put } from "@vercel/blob";
 import { timingSafeEqual } from "node:crypto";
 import { ALLOWED_DECISIONS, isValidId, sanitizeItem, validateItem } from "./queue-core.js";
@@ -65,7 +66,7 @@ export default async function handler(req, res) {
 
   const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
   const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, expected)) {
+  if (!isAdminRequest(req)) {
     return res.status(expected ? 401 : 503).json({
       error: expected ? "Admin authentication failed" : "Admin password is not configured"
     });
