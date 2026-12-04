@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - ai-newsroom-foundation
+      - fix/supabase-admin-queue
   pull_request:
     branches:
       - main
       - ai-newsroom-foundation
+      - fix/supabase-admin-queue
   workflow_dispatch:
 
 permissions:
