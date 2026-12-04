@@ -210,7 +210,7 @@ async function updateMember(actor, body) {
     changes.role = body.role;
   }
   if (body.status !== undefined) {
-    if (!["active", "suspended", "removed"].includes(body.status) || !canManageStatus(actor.role, target.role)) {
+    if (!["active", "suspended", "removed"].includes(body.status) || !canManageStatus(actor.role, target.role) || (body.status === "removed" && actor.role !== "owner")) {
       const error = new Error("Your role cannot change this member's status");
       error.status = 403;
       throw error;
