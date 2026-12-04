@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team Management | AI Chronicals News</title>
+<style>
+:root{color-scheme:dark;font-family:Arial,"Noto Nastaliq Urdu",sans-serif;background:#06111f;color:#f4f8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#17476a,transparent 35%),#06111f}
+header{padding:22px 5%;background:#0b2139;border-bottom:1px solid #2a5575}header b{font:900 20px Arial;direction:ltr;display:block}header span{color:#70e5f2}
+main{width:min(1000px,94%);margin:24px auto}.panel{padding:20px;margin:14px 0;border:1px solid #315a78;border-radius:12px;background:linear-gradient(145deg,#112a44,#091626);box-shadow:0 14px 35px #0005}
+h1,h2{margin-top:0}label{display:block;margin:12px 0 6px;font-weight:bold}input,select{width:100%;padding:12px;border-radius:8px;border:1px solid #365b78;background:#07182a;color:white;font:inherit}
+button,.link{display:inline-block;border:0;border-radius:8px;padding:11px 16px;margin:10px 0 0;background:#087da8;color:white;font-weight:bold;text-decoration:none;cursor:pointer}
+button.secondary{background:#31506d}button.danger{background:#a93246}button:disabled{opacity:.6}
+.muted{color:#aebfd2;font-size:13px;line-height:1.8}.status{white-space:pre-wrap;margin-top:12px;padding:12px;background:#07182a;border:1px solid #315a78;border-radius:8px}
+table{width:100%;border-collapse:collapse;margin-top:14px}th,td{padding:10px;text-align:right;border-bottom:1px solid #29465f;font-size:13px}td.actions{white-space:nowrap}td button{margin:2px;padding:7px 9px;font-size:12px}
+[hidden]{display:none!important}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:650px){.row{grid-template-columns:1fr}main{width:96%}.panel{padding:14px}table{display:block;overflow:auto}}
+</style>
+</head>
+<body>
+<header><b>AI CHRONICALS NEWS</b><span>SECURE HUMAN TEAM MANAGEMENT</span></header>
+<main>
+<section class="panel" id="loginPanel">
+<h1>ٹیم ممبر لاگ اِن</h1>
+<p class="muted">دعوتی ای میل قبول کرنے کے بعد اسی ای میل سے one-time sign-in link حاصل کریں۔ صرف فعال اور مدعو کیے گئے ممبرز کو رسائی ملے گی۔</p>
+<label for="loginEmail">ای میل</label><input id="loginEmail" type="email" autocomplete="email" placeholder="name@example.com">
+<button id="sendLink">لاگ اِن لنک بھیجیں</button>
+<div id="loginStatus" class="status" role="status">Supabase Auth configuration لوڈ ہو رہی ہے…</div>
+</section>
+<section class="panel" id="teamPanel" hidden>
+<h1>Team Management</h1>
+<p class="muted">Owner تمام roles دے سکتا ہے۔ Admin صرف Editor اور Reporter شامل یا منظم کر سکتا ہے۔ کسی بھی ممبر کا Admin اختیار صرف Owner دے سکتا ہے۔</p>
+<div class="row">
+<div><label for="inviteEmail">نئے ممبر کی ای میل</label><input id="inviteEmail" type="email" placeholder="team@example.com"></div>
+<div><label for="inviteRole">Access level</label><select id="inviteRole"><option value="editor">Editor</option><option value="reporter">Reporter</option><option value="admin">Admin — Owner only</option></select></div>
+</div>
+<button id="inviteButton">Invitation بھیجیں</button>
+<div id="teamStatus" class="status" role="status">ٹیم لوڈ ہو رہی ہے…</div>
+<div style="overflow-x:auto"><table><thead><tr><th>ای میل</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody id="memberRows"></tbody></table></div>
+<a class="link" href="/admin.html">Newsroom Admin Panel کھولیں</a>
+<button class="secondary" id="signOut">Sign out</button>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let client = null;
+  let session = null;
+  const setStatus = (id, text) => { $(id).textContent = text; };
+  async function api(path, options = {}) {
+    const response = await fetch(path, {
+      ...options,
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token, ...(options.headers || {}) },
+      cache: "no-store"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Request failed");
+    return data;
+  }
+  function addCell(row, value) { const cell=document.createElement("td");cell.textContent=String(value??"");row.appendChild(cell);return cell; }
+  async function loadMembers() {
+    const data = await api("/api/admin/team");
+    $("teamPanel").hidden = false;
+    $("loginPanel").hidden = true;
+    setStatus("teamStatus", "Logged in as " + data.actor.email + " · " + data.actor.role);
+    $("memberRows").replaceChildren();
+    for (const member of data.members) {
+      const row=document.createElement("tr");
+      addCell(row,member.email);addCell(row,member.role);addCell(row,member.status);
+      const actions=addCell(row,"");actions.className="actions";
+      if (member.role !== "owner") {
+        const toggle=document.createElement("button");toggle.className="secondary";
+        toggle.textContent=member.status==="suspended"?"Activate":"Suspend";
+        toggle.addEventListener("click",async()=>{
+          try { await api("/api/admin/team",{method:"PATCH",body:JSON.stringify({id:member.id,status:member.status==="suspended"?"active":"suspended"})}); await loadMembers(); }
+          catch(error){setStatus("teamStatus",error.message);}
+        });
+        actions.appendChild(toggle);
+        const remove=document.createElement("button");remove.className="danger";remove.textContent="Remove";
+        remove.addEventListener("click",async()=>{
+          if(!confirm("اس ممبر کی AI Chronicals News رسائی ختم کریں؟"))return;
+          try { await api("/api/admin/team",{method:"DELETE",body:JSON.stringify({id:member.id})}); await loadMembers(); }
+          catch(error){setStatus("teamStatus",error.message);}
+        });
+        actions.appendChild(remove);
+      }
+      $("memberRows").appendChild(row);
+    }
+  }
+  async function start() {
+    const configResponse=await fetch("/api/admin/team-config",{cache:"no-store"});
+    const config=await configResponse.json();
+    if(!configResponse.ok) throw new Error(config.error||"Supabase configuration unavailable");
+    if(!window.supabase?.createClient) throw new Error("Supabase browser SDK failed to load");
+    client=window.supabase.createClient(config.supabaseUrl,config.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    const current=await client.auth.getSession();
+    session=current.data.session;
+    if(session) {
+      sessionStorage.setItem("acn_team_access_token",session.access_token);
+      try { await loadMembers(); }
+      catch(error) { setStatus("loginStatus",error.message); $("loginPanel").hidden=false; $("teamPanel").hidden=true; }
+    } else {
+      setStatus("loginStatus","Supabase Auth تیار ہے۔ دعوت یافتہ ای میل درج کر کے one-time link حاصل کریں۔");
+    }
+    client.auth.onAuthStateChange(async(_event,nextSession)=>{
+      session=nextSession;
+      if(session){sessionStorage.setItem("acn_team_access_token",session.access_token);try{await loadMembers();}catch(error){setStatus("loginStatus",error.message);}}
+      else {sessionStorage.removeItem("acn_team_access_token");$("teamPanel").hidden=true;$("loginPanel").hidden=false;}
+    });
+  }
+  $("sendLink").addEventListener("click",async()=>{
+    const email=$("loginEmail").value.trim().toLowerCase();
+    if(!email){setStatus("loginStatus","ای میل درج کریں۔");return;}
+    $("sendLink").disabled=true;
+    try {
+      const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.origin+"/team-management.html"}});
+      if(error)throw error;
+      setStatus("loginStatus","اگر یہ ای میل مدعو شدہ اکاؤنٹ ہے تو sign-in link بھیج دیا گیا ہے۔ اپنی Inbox/Spam چیک کریں۔");
+    } catch(error){setStatus("loginStatus",error.message);}
+    finally{$("sendLink").disabled=false;}
+  });
+  $("inviteButton").addEventListener("click",async()=>{
+    try {
+      const result=await api("/api/admin/team",{method:"POST",body:JSON.stringify({email:$("inviteEmail").value,role:$("inviteRole").value})});
+      setStatus("teamStatus","Invitation record محفوظ ہو گیا: "+result.member.email+" · "+result.member.role+" · "+result.member.status);
+      $("inviteEmail").value="";
+      await loadMembers();
+    } catch(error){setStatus("teamStatus",error.message);}
+  });
+  $("signOut").addEventListener("click",async()=>{if(client)await client.auth.signOut();});
+  start().catch(error=>setStatus("loginStatus",error.message));
+})();
+</script>
+</body></html>
