@@ -15,7 +15,7 @@ export default async function middleware(request) {
   const [expiresAt, signature, extra] = token.split(".");
   let authorized = false;
 
-  if (secret && expiresAt && signature && !extra && /^\\d{13}$/.test(expiresAt) && Number(expiresAt) > Date.now()) {
+  if (secret && expiresAt && signature && !extra && /^\d{13}$/.test(expiresAt) && Number(expiresAt) > Date.now()) {
     try {
       const key = await crypto.subtle.importKey(
         "raw",
