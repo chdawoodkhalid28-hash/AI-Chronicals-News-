@@ -74,6 +74,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #45e6f2!important;outl
 <a href="#researchPanel">ریسرچ و فیکٹ چیک</a>
 <a href="#graphicsPanel">گرافکس و پریزنٹیشن</a>
 <a href="#queuePanel">ایڈیٹوریل منظوری</a>
+<a href="/team-management.html">ٹیم مینجمنٹ</a>
 </nav>
 <section class="panel" id="dashboardPanel">
 <h1>نیوز روم — مرکزی ڈیش بورڈ</h1>
@@ -152,7 +153,7 @@ const outputPanel=document.getElementById("outputPanel");
 const resultBox=document.getElementById("result");
 const reportView=document.getElementById("reportView");
 let currentReport=null;
-let activeAdminPassword="";
+let activeAdminPassword=sessionStorage.getItem("acn_team_access_token")||"";
 function addText(parent,tag,textValue,className){const el=document.createElement(tag);el.textContent=textValue==null?"":String(textValue);if(className)el.className=className;parent.appendChild(el);return el;}
 function renderReport(data){
   currentReport=data;reportView.replaceChildren();
@@ -521,7 +522,7 @@ async function callDepartmentTeam(department,payload,password){
 }
 
 button.addEventListener("click",async()=>{
-  const password=document.getElementById("password").value;
+  const password=document.getElementById("password").value.trim() || activeAdminPassword;
   activeAdminPassword=password;
   const instruction=document.getElementById("instruction").value.trim();
   const language=document.getElementById("language").value;
