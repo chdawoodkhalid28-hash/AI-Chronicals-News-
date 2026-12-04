@@ -3,7 +3,7 @@
 create table if not exists public.acn_team_members (
   id uuid primary key default gen_random_uuid(),
   auth_user_id uuid unique references auth.users(id) on delete set null,
-  email text not null,
+  email text not null unique,
   role text not null check (role in ('owner','admin','editor','reporter')),
   status text not null default 'invited' check (status in ('invited','active','suspended','removed')),
   invited_by uuid references auth.users(id) on delete set null,
