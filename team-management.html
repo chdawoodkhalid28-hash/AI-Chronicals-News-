@@ -26,6 +26,7 @@ table{width:100%;border-collapse:collapse;margin-top:14px}th,td{padding:10px;tex
 <label for="bootstrapPassword">یا موجودہ Owner Admin پاس ورڈ</label><input id="bootstrapPassword" type="password" autocomplete="current-password" placeholder="صرف Owner کے لیے">
 <button id="sendLink">لاگ اِن لنک بھیجیں</button><button id="bootstrapLogin" class="secondary" type="button">موجودہ Admin پاس ورڈ سے جاری رکھیں</button>
 <div id="loginStatus" class="status" role="status">Supabase Auth configuration لوڈ ہو رہی ہے…</div>
+<a class="link" href="/admin.html">Newsroom Admin Panel کھولیں</a>
 </section>
 <section class="panel" id="teamPanel" hidden>
 <h1>Team Management</h1>
@@ -78,13 +79,15 @@ table{width:100%;border-collapse:collapse;margin-top:14px}th,td{padding:10px;tex
           catch(error){setStatus("teamStatus",error.message);}
         });
         actions.appendChild(toggle);
-        const remove=document.createElement("button");remove.className="danger";remove.textContent="Remove";
-        remove.addEventListener("click",async()=>{
-          if(!confirm("اس ممبر کی AI Chronicals News رسائی ختم کریں؟"))return;
-          try { await api("/api/admin/team",{method:"DELETE",body:JSON.stringify({id:member.id})}); await loadMembers(); }
-          catch(error){setStatus("teamStatus",error.message);}
-        });
-        actions.appendChild(remove);
+        if(data.actor.role === "owner") {
+          const remove=document.createElement("button");remove.className="danger";remove.textContent="Remove";
+          remove.addEventListener("click",async()=>{
+            if(!confirm("اس ممبر کی AI Chronicals News رسائی ختم کریں؟"))return;
+            try { await api("/api/admin/team",{method:"DELETE",body:JSON.stringify({id:member.id})}); await loadMembers(); }
+            catch(error){setStatus("teamStatus",error.message);}
+          });
+          actions.appendChild(remove);
+        }
       }
       $("memberRows").appendChild(row);
     }
