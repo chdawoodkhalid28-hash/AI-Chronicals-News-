@@ -134,7 +134,7 @@ table{width:100%;border-collapse:collapse;margin-top:14px}th,td{padding:10px;tex
       await loadMembers();
     } catch(error){setStatus("teamStatus",error.message);}
   });
-  $("signOut").addEventListener("click",async()=>{if(client)await client.auth.signOut();});
+  $("signOut").addEventListener("click",async()=>{bearerToken="";sessionStorage.removeItem("acn_team_access_token");if(client)await client.auth.signOut();$("teamPanel").hidden=true;$("loginPanel").hidden=false;});
   start().catch(error=>setStatus("loginStatus",error.message));
 })();
 </script>
