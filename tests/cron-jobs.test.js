@@ -45,6 +45,7 @@ test("engineering job performs read-only core-table and department readiness che
   assert.equal(result.status, "succeeded");
   assert.equal(result.summary.database.tables.length, 8);
   assert.equal(result.summary.codeChangesApplied, false);
+  assert.equal(result.summary.readiness, "ready");
   assert.equal(result.summary.publishing, "disabled");
 });
 
@@ -55,6 +56,7 @@ test("production job never attempts publication and only runs read-only database
   assert.equal(result.status, "succeeded");
   assert.equal(result.summary.articlePublication, "not_attempted");
   assert.equal(result.summary.deploymentOrDnsChanges, false);
+  assert.equal(result.summary.readiness, "ready");
   assert.equal(result.summary.publishing, "disabled_pending_admin_approval");
 });
 
@@ -95,4 +97,14 @@ test("core database probe omits Authorization for Supabase secret API keys", asy
   });
   assert.equal(captured.headers.apikey, "sb_secret_example");
   assert.equal(Object.hasOwn(captured.headers, "Authorization"), false);
+});
+
+test("engineering readiness reports database configuration gaps without hiding them", async () => {
+  const result = await executeScheduledJob("engineering", {
+    runFreeNewsroomAutopilot: readiness,
+    probeCoreDatabase: async () => ({ configured: false, ok: false, tables: CORE_TABLES.map(table => ({ table, status: "not_configured" })) })
+  });
+  assert.equal(result.status, "succeeded");
+  assert.equal(result.summary.readiness, "needs_attention");
+  assert.equal(result.summary.database.configured, false);
 });
