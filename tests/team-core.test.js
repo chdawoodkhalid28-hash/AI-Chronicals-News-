@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canManageRole, canManageStatus, isValidEmail, isValidRole, normalizeEmail, roleCanAccess } from "../api/admin/team-core.js";
+import { canManageRole, canManageStatus, isValidEmail, isValidRole, normalizeEmail, roleCanAccess } from "../lib/admin/team-core.js";
 
 test("normalizes and validates email addresses", () => {
   assert.equal(normalizeEmail("  EDITOR@Example.com "), "editor@example.com");
