@@ -14,4 +14,6 @@ test("team authorization validates Supabase users server-side", async () => {
   assert.match(source, /\/auth\/v1\/user/);
   assert.match(source, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(source, /acn_team_members/);
+  assert.match(source, /user.email_confirmed_at/);
+  assert.match(source, /SUPABASE_SERVICE_ROLE_KEY1/);
 });
