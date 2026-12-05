@@ -72,7 +72,7 @@ test("rejects invalid scheduled_at timestamps", async () => {
     globalThis.fetch = async () => { throw new Error("fetch must not be called"); };
     try {
       const res = createResponse();
-      await handler({ method: "POST", headers: { authorization: "Bearer a-long-test-secret" }, body: { job: "newsroom", scheduled_at: "not-a-date" } }, res);
+      await handler({ method: "POST", headers: { authorization: "Bearer a-long-test-secret" }, body: { job: "newsroom", scheduled_at: "December 5, 2026" } }, res);
       assert.equal(res.statusCode, 400);
     } finally { globalThis.fetch = originalFetch; }
   });
