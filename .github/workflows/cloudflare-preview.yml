@@ -1,17 +1,18 @@
-name: Cloudflare temporary preview deployment
+name: Cloudflare temporary backend preview
 
 on:
   push:
     branches:
-      - cloudflare-test-deployment
+      - feat/cloudflare-private-media-api
 
 permissions:
   contents: read
 
 jobs:
   deploy-temporary-preview:
-    name: Deploy isolated temporary Cloudflare preview
+    name: Test and deploy isolated Cloudflare preview
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -23,10 +24,10 @@ jobs:
         with:
           node-version: 22
 
-      - name: Test Cloudflare preview worker and admin sessions
-        run: node --test tests/cloudflare-worker.test.js tests/cloudflare-admin-auth.test.js tests/cloudflare-queue.test.js
+      - name: Test Cloudflare Worker adapters
+        run: node --test tests/cloudflare-worker.test.js tests/cloudflare-admin-auth.test.js tests/cloudflare-queue.test.js tests/cloudflare-news-api.test.js tests/cloudflare-media-api.test.js
 
-      - name: Deploy temporary preview without account credentials
+      - name: Deploy temporary preview
         shell: bash
         run: |
           set -o pipefail
@@ -36,40 +37,35 @@ jobs:
           echo "PREVIEW_URL=$PREVIEW_URL" >> "$GITHUB_ENV"
           echo "Temporary preview URL: $PREVIEW_URL"
 
-      - name: Smoke test the live Cloudflare preview
+      - name: Smoke test health and static pages
         shell: bash
         run: |
           set -euo pipefail
-          HEALTH_STATUS="$(curl --retry 10 --retry-delay 3 --retry-all-errors --fail-with-body --silent --show-error --output /tmp/health.json --write-out '%{http_code}' "$PREVIEW_URL/api/health" || true)"
-          echo "Live health endpoint returned HTTP $HEALTH_STATUS"
-          if [ "$HEALTH_STATUS" != "200" ]; then
-            cat /tmp/health.json || true
-            exit 1
-          fi
+          STATUS="$(curl --retry 10 --retry-delay 3 --retry-all-errors --fail-with-body --silent --show-error --output /tmp/health.json --write-out '%{http_code}' "$PREVIEW_URL/api/health")"
+          test "$STATUS" = "200"
           node --input-type=module -e '
             import fs from "node:fs";
-            const h = JSON.parse(fs.readFileSync("/tmp/health.json", "utf8"));
-            if (h.status !== "partial-preview" || h.backendMigration !== "in_progress" || h.publishing !== "DISABLED" || h.ok !== false) {
-              throw new Error("Live health response did not match the safe preview contract");
+            const health = JSON.parse(fs.readFileSync("/tmp/health.json", "utf8"));
+            if (health.status !== "partial-preview" || health.backendMigration !== "in_progress" || health.publishing !== "DISABLED" || health.ok !== false) {
+              throw new Error("Cloudflare preview health did not match the fail-closed preview contract");
             }
-            console.log("Live health endpoint: PASS");
           '
           for PAGE in / /admin.html; do
-            PAGE_STATUS="$(curl --location --retry 10 --retry-delay 3 --retry-all-errors --silent --show-error --output /tmp/page.html --dump-header /tmp/page.headers --write-out '%{http_code}' "$PREVIEW_URL$PAGE")"
-            echo "Static asset $PAGE returned HTTP $PAGE_STATUS"
-            if [ "$PAGE_STATUS" != "200" ]; then
-              cat /tmp/page.headers
-              head -c 1000 /tmp/page.html || true
-              exit 1
-            fi
+            PAGE_STATUS="$(curl --location --retry 10 --retry-delay 3 --retry-all-errors --silent --show-error --output /tmp/page.html --write-out '%{http_code}' "$PREVIEW_URL$PAGE")"
+            test "$PAGE_STATUS" = "200"
             grep -qi '<html' /tmp/page.html
           done
-          echo "Static index and admin page delivery: PASS"
-          STATUS="$(curl --silent --show-error --output /tmp/admin-api.json --write-out '%{http_code}' "$PREVIEW_URL/api/admin/queue")"
-          test "$STATUS" = "401"
-          node --input-type=module -e '
-            import fs from "node:fs";
-            const body = JSON.parse(fs.readFileSync("/tmp/admin-api.json", "utf8"));
-            if (body.error !== "Admin session required") throw new Error("Unauthenticated admin API was not rejected");
-            console.log("Live unauthenticated admin API denial: PASS");
-          '
+
+      - name: Verify protected APIs deny anonymous access
+        shell: bash
+        run: |
+          set -euo pipefail
+          for API in /api/admin/queue /api/admin/news /api/admin/graphics /api/admin/session; do
+            STATUS="$(curl --silent --show-error --output /tmp/api.json --write-out '%{http_code}' "$PREVIEW_URL$API")"
+            test "$STATUS" = "401"
+            node --input-type=module -e '
+              import fs from "node:fs";
+              const body = JSON.parse(fs.readFileSync("/tmp/api.json", "utf8"));
+              if (body.error !== "Admin session required") throw new Error("Anonymous request was not rejected");
+            '
+          done
