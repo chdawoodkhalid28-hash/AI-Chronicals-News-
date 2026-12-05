@@ -137,7 +137,7 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     try {
       const dbResponse = await fetch(
-        database.url + "/rest/v1/automation_runs?select=id,job_name,status,scheduled_at,started_at,finished_at,error_message,created_at&order=created_at.desc&limit=50",
+        database.url + "/rest/v1/automation_runs?select=id,job_name,status,scheduled_at,started_at,finished_at,error_message,metadata,created_at&order=created_at.desc&limit=50",
         {
           headers: {
             ...databaseHeaders(database.serviceKey)
@@ -154,7 +154,7 @@ export default async function handler(req, res) {
         ok: true,
         count: runs.length,
         runs,
-        note: "Queued jobs are recorded for monitoring. A separate worker is required to execute them."
+        note: "Scheduled jobs execute through the authenticated worker path; publishing remains disabled."
       });
     } catch {
       return response(res, 502, { ok: false, error: "Monitoring database request failed" });
