@@ -27,8 +27,9 @@ async function readRun(database, idempotencyKey) {
   return Array.isArray(rows) ? rows[0] || null : null;
 }
 
-async function updateRun(database, runId, values) {
-  const result = await fetch(database.url + "/rest/v1/automation_runs?id=eq." + encodeURIComponent(runId), {
+async function updateRun(database, runId, values, expectedStatus = null) {
+  const statusFilter = expectedStatus ? "&status=eq." + encodeURIComponent(expectedStatus) : "";
+  const result = await fetch(database.url + "/rest/v1/automation_runs?id=eq." + encodeURIComponent(runId) + statusFilter, {
     method: "PATCH",
     headers: {
       apikey: database.serviceKey,
@@ -48,9 +49,10 @@ async function executeRun(database, run) {
     status: "running",
     started_at: new Date().toISOString(),
     updated_at: new Date().toISOString()
-  }).catch(() => []);
+  }, "queued").catch(() => []);
   if (!Array.isArray(claimed) || !claimed.length) {
-    return { ok: true, duplicate: true, runId: run.id, status: run.status };
+    const current = run.idempotency_key ? await readRun(database, run.idempotency_key).catch(() => null) : null;
+    return { ok: true, duplicate: true, runId: run.id, status: current?.status || "already_claimed" };
   }
 
   try {
