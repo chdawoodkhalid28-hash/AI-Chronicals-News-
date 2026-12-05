@@ -20,14 +20,14 @@ jobs:
       - name: Queue production job
         env:
           ACN_BASE_URL: ${{ secrets.ACN_BASE_URL }}
-          ACN_CRON_SECRET: ${{ secrets.ACN_CRON_SECRET }}
+          CRON_SECRET: ${{ secrets.ACN_CRON_SECRET }}
         run: |
           set -euo pipefail
           test -n "$ACN_BASE_URL"
-          test -n "$ACN_CRON_SECRET"
+          test -n "$CRON_SECRET"
           curl --fail-with-body --silent --show-error \
             --max-time 30 \
             -X POST "${ACN_BASE_URL%/}/api/cron/run" \
-            -H "Authorization: Bearer $ACN_CRON_SECRET" \
+            -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
             --data "$(jq -n --arg scheduled_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{job:"production",scheduled_at:$scheduled_at}')"
