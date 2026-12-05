@@ -18,7 +18,7 @@ async function readRun(database, idempotencyKey) {
   const url = database.url + "/rest/v1/automation_runs?select=id,job_name,status,metadata,idempotency_key&idempotency_key=eq." +
     encodeURIComponent(idempotencyKey) + "&limit=1";
   const result = await fetch(url, {
-    headers: { apikey: database.serviceKey, Authorization: "Bearer " + database.serviceKey },
+    headers: databaseHeaders(database.serviceKey),
     cache: "no-store",
     signal: AbortSignal.timeout(10000)
   });
@@ -32,10 +32,7 @@ async function updateRun(database, runId, values, expectedStatus = null) {
   const result = await fetch(database.url + "/rest/v1/automation_runs?id=eq." + encodeURIComponent(runId) + statusFilter, {
     method: "PATCH",
     headers: {
-      apikey: database.serviceKey,
-      Authorization: "Bearer " + database.serviceKey,
-      "Content-Type": "application/json",
-      Prefer: "return=representation"
+      ...databaseHeaders(database.serviceKey, { "Content-Type": "application/json", Prefer: "return=representation" })
     },
     body: JSON.stringify(values),
     signal: AbortSignal.timeout(12000)
@@ -96,9 +93,22 @@ async function executeRun(database, run) {
 }
 
 function getDatabaseConfig() {
-  const url = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
+  const rawUrl = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY1 || "";
-  return url && serviceKey ? { url, serviceKey } : null;
+  if (!rawUrl || !serviceKey) return null;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash) return null;
+    return { url: parsed.origin, serviceKey };
+  } catch { return null; }
+}
+
+function databaseHeaders(serviceKey, extra = {}) {
+  return {
+    apikey: serviceKey,
+    ...(serviceKey.startsWith("sb_secret_") ? {} : { Authorization: "Bearer " + serviceKey }),
+    ...extra
+  };
 }
 
 export default async function handler(req, res) {
@@ -111,7 +121,11 @@ export default async function handler(req, res) {
   }
 
   const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, process.env.CRON_SECRET)) {
+  const cronSecret = process.env.CRON_SECRET;
+  if (typeof cronSecret !== "string" || cronSecret.length < 32) {
+    return response(res, 503, { ok: false, error: "Cron authentication is not configured" });
+  }
+  if (!safeEqual(supplied, cronSecret)) {
     return response(res, 401, { ok: false, error: "Cron authentication failed" });
   }
 
@@ -126,8 +140,7 @@ export default async function handler(req, res) {
         database.url + "/rest/v1/automation_runs?select=id,job_name,status,scheduled_at,started_at,finished_at,error_message,created_at&order=created_at.desc&limit=50",
         {
           headers: {
-            apikey: database.serviceKey,
-            Authorization: "Bearer " + database.serviceKey
+            ...databaseHeaders(database.serviceKey)
           },
           signal: AbortSignal.timeout(10000)
         }
@@ -179,10 +192,7 @@ export default async function handler(req, res) {
     dbResponse = await fetch(database.url + "/rest/v1/automation_runs", {
       method: "POST",
       headers: {
-        apikey: database.serviceKey,
-        Authorization: "Bearer " + database.serviceKey,
-        "Content-Type": "application/json",
-        Prefer: "return=representation"
+        ...databaseHeaders(database.serviceKey, { "Content-Type": "application/json", Prefer: "return=representation" })
       },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(12000)
