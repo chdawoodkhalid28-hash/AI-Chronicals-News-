@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { canManageRole, canManageStatus, isValidEmail, isValidRole, normalizeEmail, roleCanAccess, sanitizeMember } from "./team-core.js";
+import { canManageRole, canManageStatus, isValidEmail, isValidRole, normalizeEmail, roleCanAccess, sanitizeMember } from "../../lib/admin/team-core.js";
 
 const TABLE = "acn_team_members";
 const AUDIT_TABLE = "acn_team_audit_log";
