@@ -20,6 +20,8 @@ test("newsroom job scans and routes candidates without generating or publishing 
   });
   assert.equal(result.status, "succeeded");
   assert.equal(result.summary.candidatesRouted, 2);
+  assert.equal(result.summary.candidatePreview.length, 2);
+  assert.equal(result.summary.candidatePreview[0].status, "candidate_unverified");
   assert.equal(result.summary.departmentCount, 26);
   assert.equal(result.summary.articleGeneration, "not_run");
   assert.equal(result.summary.publishing, "disabled_pending_admin_approval");
@@ -80,4 +82,17 @@ test("core database probe uses read-only requests for every allow-listed table",
   assert.equal(requests.length, 8);
   assert.ok(requests.every(request => request.options.method === undefined));
   assert.ok(requests.every(request => request.url.includes("?select=*&limit=0")));
+});
+
+test("core database probe omits Authorization for Supabase secret API keys", async () => {
+  let captured;
+  await probeCoreDatabase({
+    env: { SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "sb_secret_example" },
+    fetchImpl: async (url, options) => {
+      captured = options;
+      return new Response("[]", { status: 200 });
+    }
+  });
+  assert.equal(captured.headers.apikey, "sb_secret_example");
+  assert.equal(Object.hasOwn(captured.headers, "Authorization"), false);
 });
