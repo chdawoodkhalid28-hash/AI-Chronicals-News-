@@ -27,11 +27,11 @@ Apply `supabase/migrations/202612040002_automation_runs.sql` in the intended Sup
 
 ## Current implementation boundary
 
-The cron endpoint authenticates callers, accepts only three allow-listed job names, deduplicates scheduled runs, and records queue entries. The status endpoint returns the latest 50 entries. This phase does **not** execute AI agents or publish news. A separately reviewed worker is required to claim and execute queued jobs. Publishing remains disabled pending explicit admin approval.
+The cron endpoint authenticates callers, accepts only three allow-listed job names, deduplicates scheduled runs, and records queue entries. The same endpoint returns the latest 50 entries on authenticated GET requests, keeping the deployment to one cron API function. This phase does **not** execute AI agents or publish news. A separately reviewed worker is required to claim and execute queued jobs. Publishing remains disabled pending explicit admin approval.
 
 ## Monitoring
 
-Authenticated GET `/api/cron/status` returns the latest queue/run records. Use an Authorization Bearer token with the cron secret. Do not paste the secret into chat or commit it to Git.
+Authenticated GET `/api/cron/run` returns the latest queue/run records; POST `/api/cron/run` queues an allow-listed job. Use an Authorization Bearer token with the cron secret. Do not paste the secret into chat or commit it to Git.
 
 ## Activation constraints
 
