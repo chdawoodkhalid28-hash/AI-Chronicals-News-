@@ -217,3 +217,29 @@ test("does not execute an unclaimed duplicate scheduler run twice", async () => 
     } finally { globalThis.fetch = originalFetch; }
   });
 });
+
+test("rejects a weak cron secret before accessing Supabase", async () => {
+  await withEnv({ CRON_SECRET: "too-short", SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => { throw new Error("database must not be contacted"); };
+    try {
+      const res = createResponse();
+      await handler({ method: "GET", headers: { authorization: "Bearer too-short" } }, res);
+      assert.equal(res.statusCode, 503);
+      assert.equal(res.body.error, "Cron authentication is not configured");
+    } finally { globalThis.fetch = originalFetch; }
+  });
+});
+
+test("rejects non-HTTPS scheduler database URLs", async () => {
+  await withEnv({ CRON_SECRET: TEST_SECRET, SUPABASE_URL: "http://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => { throw new Error("database must not be contacted"); };
+    try {
+      const res = createResponse();
+      await handler({ method: "GET", headers: { authorization: "Bearer " + TEST_SECRET } }, res);
+      assert.equal(res.statusCode, 503);
+      assert.equal(res.body.error, "Scheduler database is not configured");
+    } finally { globalThis.fetch = originalFetch; }
+  });
+});
