@@ -54,3 +54,6 @@ jobs:
             exit 1
           fi
           echo "No CommonJS require() calls found."
+
+      - name: Check scheduled worker script syntax
+        run: node --check scripts/run-scheduled-job.js
