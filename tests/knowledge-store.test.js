@@ -81,6 +81,10 @@ test("knowledge store rejects non-HTTPS sources and invalid departments", async 
     /HTTPS/
   );
   await assert.rejects(
+    store.save({ department: "newsroom", title: "Malformed source", content: "Some content", sourceUrl: "https:///example.com" }),
+    /valid HTTPS/
+  );
+  await assert.rejects(
     store.save({ department: "unknown", title: "Bad desk", content: "Some content" }),
     /Unknown department/
   );
