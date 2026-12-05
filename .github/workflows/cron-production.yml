@@ -30,4 +30,4 @@ jobs:
             -X POST "${ACN_BASE_URL%/}/api/cron/run" \
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
-            --data "$(jq -n --arg scheduled_at "$(date -u +%Y-%m-%d)T03:00:00Z" '{job:"production",scheduled_at:$scheduled_at}')"
+            --data "$(jq -n --arg scheduled_at "$(date -u +%Y-%m-%d)T03:00:00Z" '{job:"production",scheduled_at:$scheduled_at,execute:true}')"
