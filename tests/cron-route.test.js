@@ -1,0 +1,129 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import handler from "../api/cron/run.js";
+
+function createResponse() {
+  return {
+    statusCode: 200,
+    headers: {},
+    body: null,
+    setHeader(name, value) { this.headers[name] = value; },
+    status(code) { this.statusCode = code; return this; },
+    json(value) { this.body = value; return this; }
+  };
+}
+
+async function withEnv(values, run) {
+  const previous = {};
+  for (const [key, value] of Object.entries(values)) {
+    previous[key] = process.env[key];
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  try { await run(); }
+  finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+test("rejects unsupported methods and advertises allowed methods", async () => {
+  const res = createResponse();
+  await handler({ method: "PUT", headers: {} }, res);
+  assert.equal(res.statusCode, 405);
+  assert.equal(res.headers.Allow, "GET, POST");
+});
+
+test("rejects missing or invalid cron bearer token", async () => {
+  await withEnv({ CRON_SECRET: "a-long-test-secret", SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
+    const res = createResponse();
+    await handler({ method: "POST", headers: {}, body: {} }, res);
+    assert.equal(res.statusCode, 401);
+  });
+});
+
+test("does not accept a request when scheduler database credentials are missing", async () => {
+  await withEnv({ CRON_SECRET: "a-long-test-secret", SUPABASE_URL: undefined, SUPABASE_SERVICE_ROLE_KEY: undefined }, async () => {
+    const res = createResponse();
+    await handler({ method: "POST", headers: { authorization: "Bearer a-long-test-secret" }, body: { job: "newsroom", scheduled_at: "2026-12-05T00:00:00Z" } }, res);
+    assert.equal(res.statusCode, 503);
+  });
+});
+
+test("rejects jobs outside the allow-list without contacting the database", async () => {
+  await withEnv({ CRON_SECRET: "a-long-test-secret", SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => { throw new Error("fetch must not be called"); };
+    try {
+      const res = createResponse();
+      await handler({ method: "POST", headers: { authorization: "Bearer a-long-test-secret" }, body: { job: "publish-everything", scheduled_at: "2026-12-05T00:00:00Z" } }, res);
+      assert.equal(res.statusCode, 400);
+    } finally { globalThis.fetch = originalFetch; }
+  });
+});
+
+test("rejects invalid scheduled_at timestamps", async () => {
+  await withEnv({ CRON_SECRET: "a-long-test-secret", SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => { throw new Error("fetch must not be called"); };
+    try {
+      const res = createResponse();
+      await handler({ method: "POST", headers: { authorization: "Bearer a-long-test-secret" }, body: { job: "newsroom", scheduled_at: "not-a-date" } }, res);
+      assert.equal(res.statusCode, 400);
+    } finally { globalThis.fetch = originalFetch; }
+  });
+});
+
+test("queues a newsroom job with idempotency and admin-publishing guard", async () => {
+  await withEnv({ CRON_SECRET: "a-long-test-secret", SUPABASE_URL: "https://db.example/", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
+    const originalFetch = globalThis.fetch;
+    let request;
+    globalThis.fetch = async (url, options) => {
+      request = { url, options };
+      return new Response(JSON.stringify([{ id: "run-123" }]), { status: 201, headers: { "Content-Type": "application/json" } });
+    };
+    try {
+      const res = createResponse();
+      await handler({ method: "POST", headers: { authorization: "Bearer a-long-test-secret" }, body: { job: "newsroom", scheduled_at: "2026-12-05T00:00:00Z" } }, res);
+      assert.equal(res.statusCode, 202);
+      assert.equal(res.body.runId, "run-123");
+      assert.equal(res.body.publishing, "disabled_pending_admin_approval");
+      assert.match(request.url, /automation_runs$/);
+      const payload = JSON.parse(request.options.body);
+      assert.equal(payload.status, "queued");
+      assert.equal(payload.job_name, "newsroom");
+      assert.equal(payload.metadata.publishing, "disabled_pending_admin_approval");
+      assert.match(payload.idempotency_key, /^[a-f0-9]{64}$/);
+    } finally { globalThis.fetch = originalFetch; }
+  });
+});
+
+test("returns monitoring history on authenticated GET", async () => {
+  await withEnv({ CRON_SECRET: "a-long-test-secret", SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => new Response(JSON.stringify([{ id: "run-1", status: "queued" }]), { status: 200 });
+    try {
+      const res = createResponse();
+      await handler({ method: "GET", headers: { authorization: "Bearer a-long-test-secret" } }, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.count, 1);
+      assert.equal(res.body.runs[0].id, "run-1");
+    } finally { globalThis.fetch = originalFetch; }
+  });
+});
+
+test("returns a safe error when Supabase rejects queue insertion", async () => {
+  await withEnv({ CRON_SECRET: "a-long-test-secret", SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => new Response(JSON.stringify({ code: "42501" }), { status: 403 });
+    try {
+      const res = createResponse();
+      await handler({ method: "POST", headers: { authorization: "Bearer a-long-test-secret" }, body: { job: "engineering", scheduled_at: "2026-12-05T00:00:00Z" } }, res);
+      assert.equal(res.statusCode, 502);
+      assert.equal(res.body.error, "Could not queue scheduled job");
+      assert.equal(JSON.stringify(res.body).includes("42501"), false);
+    } finally { globalThis.fetch = originalFetch; }
+  });
+});
