@@ -169,7 +169,7 @@ export default async function handler(req, res) {
 
   const scheduledAt = typeof body.scheduled_at === "string" ? body.scheduled_at : "";
   const parsedDate = new Date(scheduledAt);
-  const isoTimestamp = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/;
+  const isoTimestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
   if (!isoTimestamp.test(scheduledAt) || Number.isNaN(parsedDate.getTime())) {
     return response(res, 400, { ok: false, error: "A valid scheduled_at ISO timestamp is required" });
   }
