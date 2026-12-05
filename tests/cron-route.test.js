@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import handler from "../api/cron/run.js";
 
+const TEST_SECRET = "a".repeat(40);
+
 function createResponse() {
   return {
     statusCode: 200,
@@ -45,7 +47,7 @@ test("rejects missing or invalid cron bearer token", async () => {
 });
 
 test("does not accept a request when scheduler database credentials are missing", async () => {
-  await withEnv({ CRON_SECRET: "a-long-test-secret", SUPABASE_URL: undefined, SUPABASE_SERVICE_ROLE_KEY: undefined }, async () => {
+  await withEnv({ CRON_SECRET: TEST_SECRET, SUPABASE_URL: undefined, SUPABASE_SERVICE_ROLE_KEY: undefined }, async () => {
     const res = createResponse();
     await handler({ method: "POST", headers: { authorization: "Bearer " + TEST_SECRET }, body: { job: "newsroom", scheduled_at: "2026-12-05T00:00:00Z" } }, res);
     assert.equal(res.statusCode, 503);
@@ -58,7 +60,7 @@ test("rejects jobs outside the allow-list without contacting the database", asyn
     globalThis.fetch = async () => { throw new Error("fetch must not be called"); };
     try {
       const res = createResponse();
-      await handler({ method: "POST", headers: { authorization: "Bearer a-long-test-secret" }, body: { job: "publish-everything", scheduled_at: "2026-12-05T00:00:00Z" } }, res);
+      await handler({ method: "POST", headers: { authorization: "Bearer " + TEST_SECRET }, body: { job: "publish-everything", scheduled_at: "2026-12-05T00:00:00Z" } }, res);
       assert.equal(res.statusCode, 400);
     } finally { globalThis.fetch = originalFetch; }
   });
