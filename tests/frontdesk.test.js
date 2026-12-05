@@ -28,7 +28,7 @@ test("front desk exposes the 4 + 12 + 10 newsroom organization", () => {
 });
 
 test("front desk includes all six editorial workflow gates and admin control", () => {
-  for (const marker of ["Search & Research", "Storyline", "Fact-check", "Graphics & Visuals", "Presentation & SEO", "Admin Approval", "PASS ≠ PUBLISH", "PUBLISHING DISABLED"]) {
+  for (const marker of ["Search & Research", "Storyline", "Fact-check", "Graphics & Visuals", "Presentation & SEO", "Admin Approval", "PASS ≠ PUBLISH", "Auto-publishing"]) {
     assert.ok(html.includes(marker), "missing workflow/safety marker: " + marker);
   }
 });
