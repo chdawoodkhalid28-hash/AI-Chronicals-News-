@@ -78,6 +78,20 @@ test("rejects invalid scheduled_at timestamps", async () => {
   });
 });
 
+test("rejects impossible calendar dates before contacting Supabase", async () => {
+  await withEnv({ CRON_SECRET: TEST_SECRET, SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => { throw new Error("fetch must not be called"); };
+    try {
+      for (const scheduled_at of ["2026-02-29T00:00:00Z", "2026-04-31T12:00:00+05:00", "2026-13-01T00:00:00Z"]) {
+        const res = createResponse();
+        await handler({ method: "POST", headers: { authorization: "Bearer " + TEST_SECRET }, body: { job: "newsroom", scheduled_at } }, res);
+        assert.equal(res.statusCode, 400, scheduled_at);
+      }
+    } finally { globalThis.fetch = originalFetch; }
+  });
+});
+
 test("queues a newsroom job with idempotency and admin-publishing guard", async () => {
   await withEnv({ CRON_SECRET: TEST_SECRET, SUPABASE_URL: "https://db.example/", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
     const originalFetch = globalThis.fetch;
