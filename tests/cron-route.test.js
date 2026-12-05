@@ -127,3 +127,91 @@ test("returns a safe error when Supabase rejects queue insertion", async () => {
     } finally { globalThis.fetch = originalFetch; }
   });
 });
+
+test("executes a queued engineering job with an atomic claim and records the result", async () => {
+  await withEnv({
+    CRON_SECRET: "a-long-test-secret",
+    SUPABASE_URL: "https://db.example",
+    SUPABASE_SERVICE_ROLE_KEY: "service"
+  }, async () => {
+    const originalFetch = globalThis.fetch;
+    const requests = [];
+    globalThis.fetch = async (url, options = {}) => {
+      requests.push({ url: String(url), options });
+      if (options.method === "POST") {
+        return new Response(JSON.stringify([{
+          id: "run-exec",
+          job_name: "engineering",
+          status: "queued",
+          idempotency_key: "a".repeat(64)
+        }]), { status: 201 });
+      }
+      if (options.method === "PATCH" && String(url).includes("status=eq.queued")) {
+        return new Response(JSON.stringify([{ id: "run-exec", status: "running" }]), { status: 200 });
+      }
+      if (options.method === "PATCH") {
+        const payload = JSON.parse(options.body);
+        assert.equal(payload.status, "succeeded");
+        assert.equal(payload.metadata.publishing, "disabled_pending_admin_approval");
+        return new Response(JSON.stringify([{ id: "run-exec", status: "succeeded" }]), { status: 200 });
+      }
+      if (String(url).includes("/rest/v1/") && String(url).includes("?select=*&limit=0")) {
+        return new Response("[]", { status: 200 });
+      }
+      throw new Error("Unexpected scheduler request: " + url);
+    };
+    try {
+      const res = createResponse();
+      await handler({
+        method: "POST",
+        headers: { authorization: "Bearer a-long-test-secret" },
+        body: { job: "engineering", scheduled_at: "2026-12-05T00:00:00Z", execute: true }
+      }, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.executed, true);
+      assert.equal(res.body.status, "succeeded");
+      assert.equal(res.body.publishing, "disabled_pending_admin_approval");
+      assert.ok(requests.some(item => item.options.method === "PATCH" && item.url.includes("status=eq.queued")));
+      assert.equal(requests.filter(item => item.url.includes("?select=*&limit=0")).length, 8);
+    } finally { globalThis.fetch = originalFetch; }
+  });
+});
+
+test("does not execute an unclaimed duplicate scheduler run twice", async () => {
+  await withEnv({
+    CRON_SECRET: "a-long-test-secret",
+    SUPABASE_URL: "https://db.example",
+    SUPABASE_SERVICE_ROLE_KEY: "service"
+  }, async () => {
+    const originalFetch = globalThis.fetch;
+    let executionProbeCalls = 0;
+    globalThis.fetch = async (url, options = {}) => {
+      if (options.method === "POST") {
+        return new Response(JSON.stringify([{
+          id: "run-duplicate",
+          job_name: "engineering",
+          status: "queued",
+          idempotency_key: "b".repeat(64)
+        }]), { status: 201 });
+      }
+      if (options.method === "PATCH" && String(url).includes("status=eq.queued")) return new Response("[]", { status: 200 });
+      if (String(url).includes("idempotency_key=eq.")) {
+        return new Response(JSON.stringify([{ id: "run-duplicate", job_name: "engineering", status: "running", idempotency_key: "b".repeat(64) }]), { status: 200 });
+      }
+      if (String(url).includes("?select=*&limit=0")) executionProbeCalls++;
+      throw new Error("Unexpected request: " + url);
+    };
+    try {
+      const res = createResponse();
+      await handler({
+        method: "POST",
+        headers: { authorization: "Bearer a-long-test-secret" },
+        body: { job: "engineering", scheduled_at: "2026-12-05T00:00:00Z", execute: true }
+      }, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.duplicate, true);
+      assert.equal(res.body.status, "running");
+      assert.equal(executionProbeCalls, 0);
+    } finally { globalThis.fetch = originalFetch; }
+  });
+});
