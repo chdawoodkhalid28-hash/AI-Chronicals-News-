@@ -169,8 +169,13 @@ export default async function handler(req, res) {
 
   const scheduledAt = typeof body.scheduled_at === "string" ? body.scheduled_at : "";
   const parsedDate = new Date(scheduledAt);
-  const isoTimestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
-  if (!isoTimestamp.test(scheduledAt) || Number.isNaN(parsedDate.getTime())) {
+  const timestampMatch = scheduledAt.match(/^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/);
+  const year = timestampMatch ? Number(timestampMatch[1]) : 0;
+  const month = timestampMatch ? Number(timestampMatch[2]) : 0;
+  const day = timestampMatch ? Number(timestampMatch[3]) : 0;
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (!timestampMatch || day > daysInMonth[month - 1] || Number.isNaN(parsedDate.getTime())) {
     return response(res, 400, { ok: false, error: "A valid scheduled_at ISO timestamp is required" });
   }
 
