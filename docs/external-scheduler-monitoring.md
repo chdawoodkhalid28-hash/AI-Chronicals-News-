@@ -5,46 +5,50 @@
 | Job | PKT | GitHub Actions cron (UTC) |
 | --- | --- | --- |
 | Newsroom | 04:00 daily | 23:00 daily (previous PKT date) |
-| Content production | 08:00 daily | 03:00 daily |
-| Engineering monitoring | 19:00 daily | 14:00 daily |
+| Production readiness | 08:00 daily | 03:00 daily |
+| Engineering | 19:00 daily | 14:00 daily |
 
-GitHub Actions scheduled workflows are best-effort and can be delayed. Scheduled workflows run only when the workflow files exist on the repository's default branch. These files are initially proposed on the preview branch and will not become active until separately reviewed and merged to the default branch.
+GitHub Actions scheduled workflows are best-effort and can be delayed. They run only when the workflow files exist on the repository's default branch. The workflows are proposed on this preview branch and are not active until separately reviewed and merged to the default branch.
 
-## Required GitHub Actions secrets
+## Execution model — independent of Vercel
 
-- `ACN_BASE_URL`: the canonical deployed origin, without a trailing slash.
-- `ACN_CRON_SECRET`: a long random secret (at least 32 random bytes).
+The three scheduled workflows execute locally on GitHub-hosted runners. They do not call Vercel, so Vercel's daily deployment/build quota does not stop scheduled execution once these workflows are merged to the default branch.
 
-## Required Vercel environment variables
+- **Newsroom:** scans the free RSS feeds concurrently, routes unverified candidate headlines to suggested desks, and saves a top-10 candidate preview in a 14-day GitHub Actions artifact. It does not generate articles or publish.
+- **Engineering:** runs `npm test`, checks the 26-director structure, and generates a read-only report for the eight core Supabase tables.
+- **Production readiness:** performs read-only Supabase connectivity checks only. It does not deploy, alter DNS, publish, or enable publishing.
 
-- `CRON_SECRET`: exactly the same value as GitHub's `ACN_CRON_SECRET`.
-- `SUPABASE_URL`: existing Supabase project URL.
-- `SUPABASE_SERVICE_ROLE_KEY`: Supabase service-role key; server-side only, never expose it in browser code or GitHub workflow logs.
+Each run writes a JSON report under `reports/` and uploads it as a GitHub Actions artifact. GitHub Actions run history and artifacts provide scheduler monitoring. The job's `succeeded` status means the check ran and recorded a report; inspect the report's `readiness` field for `ready` versus `needs_attention`.
 
-## Database
+## Optional GitHub Actions secrets
 
-Apply `supabase/migrations/202612040002_automation_runs.sql` in the intended Supabase project's SQL Editor.
+- `ACN_SUPABASE_URL`: existing Supabase project URL.
+- `ACN_SUPABASE_SERVICE_ROLE_KEY`: Supabase service-role key, stored only as a protected GitHub Actions secret. If these are not configured, engineering and production reports clearly mark the database as `not_configured`; the free RSS newsroom run still works.
 
-## Current implementation boundary
+Do not put secrets in repository files, workflow text, artifacts, or chat. The workflows do not print secret values.
 
-The cron endpoint authenticates callers, accepts only three allow-listed job names, deduplicates scheduled runs, and returns the latest 50 entries on authenticated GET requests. It remains a single Vercel API function.
+## Optional Vercel monitoring API
 
-When a scheduled workflow sends `execute: true`, the endpoint atomically claims the queued row (`status=queued` → `running`), executes the safe job handler, and stores its result in `automation_runs`:
+`api/cron/run.js` remains available for external callers after that route is deployed. It authenticates with `CRON_SECRET`, validates the three job names, creates idempotent `automation_runs` records, atomically claims queued jobs, and stores execution summaries. This endpoint is optional for the built-in GitHub Actions schedules and is not required for their execution.
 
-- **Newsroom:** scans the configured free RSS feeds, routes candidate headlines to suggested desks, stores a top-10 unverified candidate preview in the run's metadata, and records 26-director training/readiness status. It does not create article drafts or maintain a full candidate archive.
-- **Engineering:** checks the 26-director structure and performs read-only connectivity probes for the eight core Supabase tables. Actual source tests remain in GitHub Actions CI.
-- **Production:** performs only read-only Supabase readiness checks. It does not deploy, alter DNS, publish, or enable publishing.
+For that API only:
+- Vercel environment variable `CRON_SECRET`: a long random secret of at least 32 bytes.
+- Supabase `SUPABASE_URL` and server-only `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SERVICE_ROLE_KEY1`).
+- Apply `supabase/migrations/202612040002_automation_runs.sql` to enable persistent API queue history.
 
-Retries use the same scheduled timestamp and idempotency key. Only one worker can claim a queued run; already-claimed or completed runs are not executed again. Results are recorded as `succeeded` or `failed`. Publishing remains disabled pending explicit Admin approval.
+## Safety boundaries
 
-## Monitoring
+- RSS items remain `candidate_unverified`; routing is suggested only.
+- No article generation, AI model calls, or automatic publishing occurs in the scheduled newsroom job.
+- Production workflow is read-only.
+- Publishing remains disabled pending explicit Admin approval.
+- The scheduler never modifies source code, secrets, permissions, DNS, or production deployments.
 
-Authenticated GET `/api/cron/run` returns the latest queue/run records; POST `/api/cron/run` queues an allow-listed job and, when `execute: true` is supplied, runs its safe handler immediately. Use an Authorization Bearer token with the cron secret. Do not paste the secret into chat or commit it to Git.
+## Activation
 
-## Activation constraints
+1. Review and approve the scheduler PR.
+2. Merge the workflow files and required runtime modules into the repository's default branch. GitHub scheduled events do not run from a non-default branch.
+3. Optionally add the two Supabase GitHub Actions secrets for database readiness reports.
+4. After merge, verify the first scheduled workflow runs and inspect its JSON artifact.
 
-1. Merge to the default branch only after review and explicit owner approval.
-2. Add the GitHub Actions secrets and Vercel environment variables.
-3. Apply the Supabase migration.
-4. Redeploy the Vercel project after setting environment variables.
-5. Only then enable scheduled execution. Do not manually run workflow_dispatch until the owner authorizes operational testing.
+The optional Vercel API migration and secrets are separate; they are not prerequisites for GitHub Actions to execute the local scheduled jobs.
