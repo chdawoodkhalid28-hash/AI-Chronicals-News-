@@ -1,3 +1,4 @@
+import { isSafeHttpsUrl } from "../../lib/url-validation.js";
 import { isAdminRequest } from "../../lib/admin-session.js";
 import { timingSafeEqual } from "node:crypto";
 
@@ -37,7 +38,7 @@ export default async function handler(req, res) {
     url: String(s.url || "").slice(0, 1000),
     excerpt: String(s.excerpt || "").slice(0, 5000)
   }));
-  if (cleanSources.some((s) => !/^https:\/\//i.test(s.url) || !s.excerpt.trim())) {
+  if (cleanSources.some((s) => !isSafeHttpsUrl(s.url) || !s.excerpt.trim())) {
     return res.status(400).json({ error: "Every source must include an https URL and a source excerpt." });
   }
 

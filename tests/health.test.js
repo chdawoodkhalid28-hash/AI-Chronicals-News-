@@ -56,7 +56,8 @@ test("public feed returns only published and admin-approved articles with source
     const parsed = new URL(String(url));
     if (parsed.pathname.endsWith("/news_articles")) {
       assert.equal(parsed.searchParams.get("publication_status"), "eq.published");
-      assert.equal(parsed.searchParams.get("or"), "(editorial_status.eq.verified,editorial_status.eq.approved_not_published)");
+      assert.equal(parsed.searchParams.get("editorial_status"), "eq.verified");
+      assert.equal(parsed.searchParams.has("or"), false);
       return new Response(JSON.stringify([{ id: "123e4567-e89b-12d3-a456-426614174000", headline: "Published headline" }]), { status: 200 });
     }
     return new Response(JSON.stringify([{ article_id: "123e4567-e89b-12d3-a456-426614174000", source_url: "https://source.example/story" }]), { status: 200 });

@@ -5,6 +5,8 @@ import { validateArticleInput, canMarkVerified } from "../lib/news-validation.js
 test("requires a valid headline and rejects malformed or non-HTTPS sources", () => {
   assert.equal(validateArticleInput({ headline: "Short", sources: ["https://example.com"] }).ok, false);
   assert.equal(validateArticleInput({ headline: "A verified headline", sources: ["http://example.com"] }).ok, false);
+  assert.equal(validateArticleInput({ headline: "A verified headline", sources: ["https:///example.com"] }).ok, false);
+  assert.equal(validateArticleInput({ headline: "A verified headline", sources: ["https://example.com\\\\@evil.test/path"] }).ok, false);
 });
 test("normalizes valid article payload and keeps publication disabled", () => {
   const result = validateArticleInput({ headline: "A sufficiently long headline", summary: "Summary", body: "Copy", sources: ["https://example.com/story"] });

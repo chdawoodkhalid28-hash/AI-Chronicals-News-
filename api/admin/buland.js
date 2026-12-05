@@ -1,3 +1,4 @@
+import { isSafeHttpsUrl } from "../../lib/url-validation.js";
 import { isAdminRequest } from "../../lib/admin-session.js";
 import { timingSafeEqual } from "node:crypto";
 import { generateGeminiText } from "../../lib/gemini.js";
@@ -15,7 +16,7 @@ function safeEqual(a, b) {
 
 function dedupeSources(items) {
   const seen = new Set();
-  return items.filter(item => item && /^https:\/\//i.test(item.url || "") && !seen.has(item.url) && seen.add(item.url))
+  return items.filter(item => item && isSafeHttpsUrl(item.url || "") && !seen.has(item.url) && seen.add(item.url))
     .slice(0, 8);
 }
 
