@@ -31,7 +31,7 @@ The cron endpoint authenticates callers, accepts only three allow-listed job nam
 
 When a scheduled workflow sends `execute: true`, the endpoint atomically claims the queued row (`status=queued` → `running`), executes the safe job handler, and stores its result in `automation_runs`:
 
-- **Newsroom:** scans the configured free RSS feeds, routes candidate headlines to suggested desks, and records 26-director training/readiness status. It does not create article drafts or persist candidate records.
+- **Newsroom:** scans the configured free RSS feeds, routes candidate headlines to suggested desks, stores a top-10 unverified candidate preview in the run's metadata, and records 26-director training/readiness status. It does not create article drafts or maintain a full candidate archive.
 - **Engineering:** checks the 26-director structure and performs read-only connectivity probes for the eight core Supabase tables. Actual source tests remain in GitHub Actions CI.
 - **Production:** performs only read-only Supabase readiness checks. It does not deploy, alter DNS, publish, or enable publishing.
 
