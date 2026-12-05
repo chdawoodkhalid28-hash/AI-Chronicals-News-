@@ -45,11 +45,16 @@ async function updateRun(database, runId, values, expectedStatus = null) {
 }
 
 async function executeRun(database, run) {
-  const claimed = await updateRun(database, run.id, {
-    status: "running",
-    started_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
-  }, "queued").catch(() => []);
+  let claimed;
+  try {
+    claimed = await updateRun(database, run.id, {
+      status: "running",
+      started_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    }, "queued");
+  } catch {
+    return { ok: false, runId: run.id, status: "queued", error: "Could not claim scheduled job" };
+  }
   if (!Array.isArray(claimed) || !claimed.length) {
     const current = run.idempotency_key ? await readRun(database, run.idempotency_key).catch(() => null) : null;
     return { ok: true, duplicate: true, runId: run.id, status: current?.status || "already_claimed" };
