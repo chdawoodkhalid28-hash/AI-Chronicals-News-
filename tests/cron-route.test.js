@@ -37,7 +37,7 @@ test("rejects unsupported methods and advertises allowed methods", async () => {
 });
 
 test("rejects missing or invalid cron bearer token", async () => {
-  await withEnv({ CRON_SECRET: "a-long-test-secret", SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
+  await withEnv({ CRON_SECRET: TEST_SECRET, SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
     const res = createResponse();
     await handler({ method: "POST", headers: {}, body: {} }, res);
     assert.equal(res.statusCode, 401);
@@ -47,7 +47,7 @@ test("rejects missing or invalid cron bearer token", async () => {
 test("does not accept a request when scheduler database credentials are missing", async () => {
   await withEnv({ CRON_SECRET: "a-long-test-secret", SUPABASE_URL: undefined, SUPABASE_SERVICE_ROLE_KEY: undefined }, async () => {
     const res = createResponse();
-    await handler({ method: "POST", headers: { authorization: "Bearer a-long-test-secret" }, body: { job: "newsroom", scheduled_at: "2026-12-05T00:00:00Z" } }, res);
+    await handler({ method: "POST", headers: { authorization: "Bearer " + TEST_SECRET }, body: { job: "newsroom", scheduled_at: "2026-12-05T00:00:00Z" } }, res);
     assert.equal(res.statusCode, 503);
   });
 });
