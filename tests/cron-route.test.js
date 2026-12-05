@@ -55,7 +55,7 @@ test("does not accept a request when scheduler database credentials are missing"
 });
 
 test("rejects jobs outside the allow-list without contacting the database", async () => {
-  await withEnv({ CRON_SECRET: "a-long-test-secret", SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
+  await withEnv({ CRON_SECRET: TEST_SECRET, SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async () => { throw new Error("fetch must not be called"); };
     try {
@@ -67,19 +67,19 @@ test("rejects jobs outside the allow-list without contacting the database", asyn
 });
 
 test("rejects invalid scheduled_at timestamps", async () => {
-  await withEnv({ CRON_SECRET: "a-long-test-secret", SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
+  await withEnv({ CRON_SECRET: TEST_SECRET, SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async () => { throw new Error("fetch must not be called"); };
     try {
       const res = createResponse();
-      await handler({ method: "POST", headers: { authorization: "Bearer a-long-test-secret" }, body: { job: "newsroom", scheduled_at: "December 5, 2026" } }, res);
+      await handler({ method: "POST", headers: { authorization: "Bearer " + TEST_SECRET }, body: { job: "newsroom", scheduled_at: "December 5, 2026" } }, res);
       assert.equal(res.statusCode, 400);
     } finally { globalThis.fetch = originalFetch; }
   });
 });
 
 test("queues a newsroom job with idempotency and admin-publishing guard", async () => {
-  await withEnv({ CRON_SECRET: "a-long-test-secret", SUPABASE_URL: "https://db.example/", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
+  await withEnv({ CRON_SECRET: TEST_SECRET, SUPABASE_URL: "https://db.example/", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
     const originalFetch = globalThis.fetch;
     let request;
     globalThis.fetch = async (url, options) => {
@@ -88,7 +88,7 @@ test("queues a newsroom job with idempotency and admin-publishing guard", async 
     };
     try {
       const res = createResponse();
-      await handler({ method: "POST", headers: { authorization: "Bearer a-long-test-secret" }, body: { job: "newsroom", scheduled_at: "2026-12-05T00:00:00Z" } }, res);
+      await handler({ method: "POST", headers: { authorization: "Bearer " + TEST_SECRET }, body: { job: "newsroom", scheduled_at: "2026-12-05T00:00:00Z" } }, res);
       assert.equal(res.statusCode, 202);
       assert.equal(res.body.runId, "run-123");
       assert.equal(res.body.publishing, "disabled_pending_admin_approval");
@@ -103,12 +103,12 @@ test("queues a newsroom job with idempotency and admin-publishing guard", async 
 });
 
 test("returns monitoring history on authenticated GET", async () => {
-  await withEnv({ CRON_SECRET: "a-long-test-secret", SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
+  await withEnv({ CRON_SECRET: TEST_SECRET, SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async () => new Response(JSON.stringify([{ id: "run-1", status: "queued" }]), { status: 200 });
     try {
       const res = createResponse();
-      await handler({ method: "GET", headers: { authorization: "Bearer a-long-test-secret" } }, res);
+      await handler({ method: "GET", headers: { authorization: "Bearer " + TEST_SECRET } }, res);
       assert.equal(res.statusCode, 200);
       assert.equal(res.body.count, 1);
       assert.equal(res.body.runs[0].id, "run-1");
@@ -117,12 +117,12 @@ test("returns monitoring history on authenticated GET", async () => {
 });
 
 test("returns a safe error when Supabase rejects queue insertion", async () => {
-  await withEnv({ CRON_SECRET: "a-long-test-secret", SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
+  await withEnv({ CRON_SECRET: TEST_SECRET, SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async () => new Response(JSON.stringify({ code: "42501" }), { status: 403 });
     try {
       const res = createResponse();
-      await handler({ method: "POST", headers: { authorization: "Bearer a-long-test-secret" }, body: { job: "engineering", scheduled_at: "2026-12-05T00:00:00Z" } }, res);
+      await handler({ method: "POST", headers: { authorization: "Bearer " + TEST_SECRET }, body: { job: "engineering", scheduled_at: "2026-12-05T00:00:00Z" } }, res);
       assert.equal(res.statusCode, 502);
       assert.equal(res.body.error, "Could not queue scheduled job");
       assert.equal(JSON.stringify(res.body).includes("42501"), false);
@@ -132,7 +132,7 @@ test("returns a safe error when Supabase rejects queue insertion", async () => {
 
 test("executes a queued engineering job with an atomic claim and records the result", async () => {
   await withEnv({
-    CRON_SECRET: "a-long-test-secret",
+    CRON_SECRET: TEST_SECRET,
     SUPABASE_URL: "https://db.example",
     SUPABASE_SERVICE_ROLE_KEY: "service"
   }, async () => {
@@ -166,7 +166,7 @@ test("executes a queued engineering job with an atomic claim and records the res
       const res = createResponse();
       await handler({
         method: "POST",
-        headers: { authorization: "Bearer a-long-test-secret" },
+        headers: { authorization: "Bearer " + TEST_SECRET },
         body: { job: "engineering", scheduled_at: "2026-12-05T00:00:00Z", execute: true }
       }, res);
       assert.equal(res.statusCode, 200);
@@ -181,7 +181,7 @@ test("executes a queued engineering job with an atomic claim and records the res
 
 test("does not execute an unclaimed duplicate scheduler run twice", async () => {
   await withEnv({
-    CRON_SECRET: "a-long-test-secret",
+    CRON_SECRET: TEST_SECRET,
     SUPABASE_URL: "https://db.example",
     SUPABASE_SERVICE_ROLE_KEY: "service"
   }, async () => {
@@ -207,7 +207,7 @@ test("does not execute an unclaimed duplicate scheduler run twice", async () => 
       const res = createResponse();
       await handler({
         method: "POST",
-        headers: { authorization: "Bearer a-long-test-secret" },
+        headers: { authorization: "Bearer " + TEST_SECRET },
         body: { job: "engineering", scheduled_at: "2026-12-05T00:00:00Z", execute: true }
       }, res);
       assert.equal(res.statusCode, 200);
