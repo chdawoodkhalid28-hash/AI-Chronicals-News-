@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { executeScheduledJob } from "../../lib/cron-jobs.js";
 
 const JOBS = new Set(["newsroom", "production", "engineering"]);
 
@@ -13,9 +14,83 @@ function response(res, status, body) {
   return res.status(status).json(body);
 }
 
+async function readRun(database, idempotencyKey) {
+  const url = database.url + "/rest/v1/automation_runs?select=id,job_name,status,metadata&idempotency_key=eq." +
+    encodeURIComponent(idempotencyKey) + "&limit=1";
+  const result = await fetch(url, {
+    headers: { apikey: database.serviceKey, Authorization: "Bearer " + database.serviceKey },
+    cache: "no-store",
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!result.ok) throw new Error("Could not read existing scheduler run");
+  const rows = await result.json();
+  return Array.isArray(rows) ? rows[0] || null : null;
+}
+
+async function updateRun(database, runId, values) {
+  const result = await fetch(database.url + "/rest/v1/automation_runs?id=eq." + encodeURIComponent(runId), {
+    method: "PATCH",
+    headers: {
+      apikey: database.serviceKey,
+      Authorization: "Bearer " + database.serviceKey,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    },
+    body: JSON.stringify(values),
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!result.ok) throw new Error("Could not update scheduler run");
+  return result.json();
+}
+
+async function executeRun(database, run) {
+  const claimed = await updateRun(database, run.id, {
+    status: "running",
+    started_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  }).catch(() => []);
+  if (!Array.isArray(claimed) || !claimed.length) {
+    return { ok: true, duplicate: true, runId: run.id, status: run.status };
+  }
+
+  try {
+    const execution = await executeScheduledJob(run.job_name);
+    const finishedAt = new Date().toISOString();
+    const updated = await updateRun(database, run.id, {
+      status: execution.status,
+      finished_at: finishedAt,
+      updated_at: finishedAt,
+      error_message: execution.status === "failed" ? "Scheduled job reported an incomplete or failed check" : null,
+      metadata: {
+        publishing: "disabled_pending_admin_approval",
+        execution: execution.summary
+      }
+    });
+    const saved = Array.isArray(updated) ? updated[0] : null;
+    return {
+      ok: execution.status !== "failed",
+      executed: true,
+      runId: run.id,
+      status: saved?.status || execution.status,
+      execution: execution.summary,
+      publishing: "disabled_pending_admin_approval"
+    };
+  } catch {
+    const finishedAt = new Date().toISOString();
+    await updateRun(database, run.id, {
+      status: "failed",
+      finished_at: finishedAt,
+      updated_at: finishedAt,
+      error_message: "Scheduled job execution failed",
+      metadata: { publishing: "disabled_pending_admin_approval", execution: { error: "handler_failed" } }
+    }).catch(() => []);
+    return { ok: false, executed: true, runId: run.id, status: "failed", error: "Scheduled job execution failed" };
+  }
+}
+
 function getDatabaseConfig() {
   const url = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY1 || "";
   return url && serviceKey ? { url, serviceKey } : null;
 }
 
@@ -109,21 +184,33 @@ export default async function handler(req, res) {
     return response(res, 502, { ok: false, error: "Scheduler database request failed" });
   }
 
+  let run;
   if (dbResponse.status === 409) {
-    return response(res, 200, { ok: true, duplicate: true, job, idempotencyKey });
+    try { run = await readRun(database, idempotencyKey); }
+    catch { return response(res, 502, { ok: false, error: "Could not read existing scheduler run" }); }
+    if (!run) return response(res, 409, { ok: false, error: "Duplicate scheduler run could not be resolved" });
+  } else {
+    const dbBody = await dbResponse.json().catch(() => null);
+    if (!dbResponse.ok) {
+      console.error("cron_queue_insert_failed", { status: dbResponse.status, code: dbBody?.code });
+      return response(res, 502, { ok: false, error: "Could not queue scheduled job" });
+    }
+    run = Array.isArray(dbBody) ? dbBody[0] : null;
   }
 
-  const dbBody = await dbResponse.json().catch(() => null);
-  if (!dbResponse.ok) {
-    console.error("cron_queue_insert_failed", { status: dbResponse.status, code: dbBody?.code });
-    return response(res, 502, { ok: false, error: "Could not queue scheduled job" });
+  if (!run?.id) return response(res, 502, { ok: false, error: "Scheduler did not return a run ID" });
+  if (body.execute === true) {
+    const result = await executeRun(database, run);
+    return response(res, result.ok ? 200 : 502, { job, ...result });
   }
 
-  return response(res, 202, {
+  return response(res, dbResponse.status === 409 ? 200 : 202, {
     ok: true,
     queued: true,
+    duplicate: dbResponse.status === 409,
     job,
-    runId: Array.isArray(dbBody) ? dbBody[0]?.id || null : null,
+    runId: run.id,
+    status: run.status,
     publishing: "disabled_pending_admin_approval"
   });
 }
