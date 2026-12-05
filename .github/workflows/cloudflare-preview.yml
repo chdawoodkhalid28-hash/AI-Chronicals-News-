@@ -60,8 +60,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for API in /api/admin/queue /api/admin/news /api/admin/graphics /api/admin/session; do
+          for API in /api/admin/queue /api/admin/news /api/admin/graphics; do
             STATUS="$(curl --silent --show-error --output /tmp/api.json --write-out '%{http_code}' "$PREVIEW_URL$API")"
+            echo "$API returned HTTP $STATUS without a session"
             test "$STATUS" = "401"
             node --input-type=module -e '
               import fs from "node:fs";
@@ -69,3 +70,11 @@ jobs:
               if (body.error !== "Admin session required") throw new Error("Anonymous request was not rejected");
             '
           done
+          SESSION_STATUS="$(curl --silent --show-error --output /tmp/session.json --write-out '%{http_code}' "$PREVIEW_URL/api/admin/session")"
+          echo "/api/admin/session returned HTTP $SESSION_STATUS without a session"
+          test "$SESSION_STATUS" = "401"
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const body = JSON.parse(fs.readFileSync("/tmp/session.json", "utf8"));
+            if (body.ok !== false || body.role !== null) throw new Error("Anonymous session probe did not fail closed");
+          '
