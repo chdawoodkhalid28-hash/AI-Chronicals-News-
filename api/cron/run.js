@@ -15,7 +15,7 @@ function response(res, status, body) {
 }
 
 async function readRun(database, idempotencyKey) {
-  const url = database.url + "/rest/v1/automation_runs?select=id,job_name,status,metadata&idempotency_key=eq." +
+  const url = database.url + "/rest/v1/automation_runs?select=id,job_name,status,metadata,idempotency_key&idempotency_key=eq." +
     encodeURIComponent(idempotencyKey) + "&limit=1";
   const result = await fetch(url, {
     headers: { apikey: database.serviceKey, Authorization: "Bearer " + database.serviceKey },
