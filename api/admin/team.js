@@ -1,20 +1,12 @@
-import { timingSafeEqual } from "node:crypto";
 import { canManageRole, canManageStatus, isValidEmail, isValidRole, normalizeEmail, roleCanAccess, sanitizeMember } from "../../lib/admin/team-core.js";
 
 const TABLE = "acn_team_members";
 const AUDIT_TABLE = "acn_team_audit_log";
 
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
-
 function config() {
   const url = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-  const publicKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || serviceKey;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY1 || "";
+  const publicKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || "";
   if (!url || !serviceKey || !publicKey) {
     const error = new Error("Team Management requires SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SUPABASE_ANON_KEY.");
     error.status = 503;
@@ -66,16 +58,7 @@ async function writeAudit(actor, action, targetEmail, details = {}) {
 
 async function authenticate(req) {
   const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  const legacyPassword = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
   const ownerEmail = normalizeEmail(process.env.TEAM_OWNER_EMAIL);
-  if (safeEqual(supplied, legacyPassword)) {
-    if (!isValidEmail(ownerEmail)) {
-      const error = new Error("Set TEAM_OWNER_EMAIL to the account owner's email before managing team access.");
-      error.status = 503;
-      throw error;
-    }
-    return { email: ownerEmail, userId: null, role: "owner", bootstrap: true };
-  }
   if (!supplied) {
     const error = new Error("Authentication required");
     error.status = 401;
@@ -94,8 +77,8 @@ async function authenticate(req) {
   }
   const user = await userResponse.json();
   const email = normalizeEmail(user.email);
-  if (!user.id || !isValidEmail(email)) {
-    const error = new Error("Authenticated account has no valid email");
+  if (!user.id || !isValidEmail(email) || !user.email_confirmed_at) {
+    const error = new Error("A verified email is required for team access");
     error.status = 403;
     throw error;
   }
