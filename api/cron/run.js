@@ -13,19 +13,57 @@ function response(res, status, body) {
   return res.status(status).json(body);
 }
 
+function getDatabaseConfig() {
+  const url = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  return url && serviceKey ? { url, serviceKey } : null;
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
 
-  if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
+  if (!["GET", "POST"].includes(req.method)) {
+    res.setHeader("Allow", "GET, POST");
     return response(res, 405, { ok: false, error: "Method not allowed" });
   }
 
-  const secret = process.env.CRON_SECRET;
   const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, secret)) {
+  if (!safeEqual(supplied, process.env.CRON_SECRET)) {
     return response(res, 401, { ok: false, error: "Cron authentication failed" });
+  }
+
+  const database = getDatabaseConfig();
+  if (!database) {
+    return response(res, 503, { ok: false, error: "Scheduler database is not configured" });
+  }
+
+  if (req.method === "GET") {
+    try {
+      const dbResponse = await fetch(
+        database.url + "/rest/v1/automation_runs?select=id,job_name,status,scheduled_at,started_at,finished_at,error_message,created_at&order=created_at.desc&limit=50",
+        {
+          headers: {
+            apikey: database.serviceKey,
+            Authorization: "Bearer " + database.serviceKey
+          },
+          signal: AbortSignal.timeout(10000)
+        }
+      );
+      if (!dbResponse.ok) {
+        console.error("cron_status_read_failed", { status: dbResponse.status });
+        return response(res, 502, { ok: false, error: "Could not read monitoring history" });
+      }
+      const runs = await dbResponse.json();
+      return response(res, 200, {
+        ok: true,
+        count: runs.length,
+        runs,
+        note: "Queued jobs are recorded for monitoring. A separate worker is required to execute them."
+      });
+    } catch {
+      return response(res, 502, { ok: false, error: "Monitoring database request failed" });
+    }
   }
 
   const body = req.body && typeof req.body === "object" ? req.body : {};
@@ -38,12 +76,6 @@ export default async function handler(req, res) {
   const parsedDate = new Date(scheduledAt);
   if (!scheduledAt || Number.isNaN(parsedDate.getTime())) {
     return response(res, 400, { ok: false, error: "A valid scheduled_at ISO timestamp is required" });
-  }
-
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceKey) {
-    return response(res, 503, { ok: false, error: "Scheduler database is not configured" });
   }
 
   const normalizedTime = parsedDate.toISOString();
@@ -62,20 +94,17 @@ export default async function handler(req, res) {
 
   let dbResponse;
   try {
-    dbResponse = await fetch(
-      supabaseUrl.replace(/\/$/, "") + "/rest/v1/automation_runs",
-      {
-        method: "POST",
-        headers: {
-          apikey: serviceKey,
-          Authorization: "Bearer " + serviceKey,
-          "Content-Type": "application/json",
-          Prefer: "return=representation"
-        },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(12000)
-      }
-    );
+    dbResponse = await fetch(database.url + "/rest/v1/automation_runs", {
+      method: "POST",
+      headers: {
+        apikey: database.serviceKey,
+        Authorization: "Bearer " + database.serviceKey,
+        "Content-Type": "application/json",
+        Prefer: "return=representation"
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(12000)
+    });
   } catch {
     return response(res, 502, { ok: false, error: "Scheduler database request failed" });
   }
