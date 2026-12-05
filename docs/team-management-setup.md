@@ -40,7 +40,7 @@ Configure a working SMTP provider in **Authentication → SMTP Settings** so inv
 
 After the migration and environment variables are in place:
 1. Open `/team-management.html`.
-2. The Owner can sign in with the existing Admin password as a bootstrap, or use the configured Owner email's Supabase sign-in link.
+2. The Owner must use the configured Owner email and a verified Supabase Auth sign-in link. Legacy Admin-password access is not accepted by Team Management.
 3. Invite the member using their email and role.
 4. The invited person opens the Supabase email link, then signs in with the same email.
 5. The first authenticated session activates the invitation. Their role is checked by the server on every protected newsroom API request.
