@@ -27,11 +27,19 @@ Apply `supabase/migrations/202612040002_automation_runs.sql` in the intended Sup
 
 ## Current implementation boundary
 
-The cron endpoint authenticates callers, accepts only three allow-listed job names, deduplicates scheduled runs, and records queue entries. The same endpoint returns the latest 50 entries on authenticated GET requests, keeping the deployment to one cron API function. This phase does **not** execute AI agents or publish news. A separately reviewed worker is required to claim and execute queued jobs. Publishing remains disabled pending explicit admin approval.
+The cron endpoint authenticates callers, accepts only three allow-listed job names, deduplicates scheduled runs, and returns the latest 50 entries on authenticated GET requests. It remains a single Vercel API function.
+
+When a scheduled workflow sends `execute: true`, the endpoint atomically claims the queued row (`status=queued` → `running`), executes the safe job handler, and stores its result in `automation_runs`:
+
+- **Newsroom:** scans the configured free RSS feeds, routes candidate headlines to suggested desks, and records 26-director training/readiness status. It does not create article drafts or persist candidate records.
+- **Engineering:** checks the 26-director structure and performs read-only connectivity probes for the eight core Supabase tables. Actual source tests remain in GitHub Actions CI.
+- **Production:** performs only read-only Supabase readiness checks. It does not deploy, alter DNS, publish, or enable publishing.
+
+Retries use the same scheduled timestamp and idempotency key. Only one worker can claim a queued run; already-claimed or completed runs are not executed again. Results are recorded as `succeeded` or `failed`. Publishing remains disabled pending explicit Admin approval.
 
 ## Monitoring
 
-Authenticated GET `/api/cron/run` returns the latest queue/run records; POST `/api/cron/run` queues an allow-listed job. Use an Authorization Bearer token with the cron secret. Do not paste the secret into chat or commit it to Git.
+Authenticated GET `/api/cron/run` returns the latest queue/run records; POST `/api/cron/run` queues an allow-listed job and, when `execute: true` is supplied, runs its safe handler immediately. Use an Authorization Bearer token with the cron secret. Do not paste the secret into chat or commit it to Git.
 
 ## Activation constraints
 
