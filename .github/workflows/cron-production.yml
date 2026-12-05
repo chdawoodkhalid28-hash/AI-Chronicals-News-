@@ -13,11 +13,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  enqueue:
+  execute:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Queue production job
+      - name: Execute read-only production readiness checks
         env:
           ACN_BASE_URL: ${{ secrets.ACN_BASE_URL }}
           CRON_SECRET: ${{ secrets.ACN_CRON_SECRET }}
