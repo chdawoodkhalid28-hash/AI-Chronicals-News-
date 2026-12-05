@@ -55,6 +55,11 @@ jobs:
             test "$PAGE_STATUS" = "200"
             grep -qi '<html' /tmp/page.html
           done
+          for PRIVATE_PATH in /lib/cron-handler.js /cloudflare/admin-auth.js /supabase/migrations/001_newsroom_schema.sql /tests/cloudflare-worker.test.js /training/free-newsroom-curriculum.json; do
+            PRIVATE_STATUS="$(curl --silent --show-error --output /tmp/private-asset --write-out '%{http_code}' "$PREVIEW_URL$PRIVATE_PATH")"
+            echo "Private source path $PRIVATE_PATH returned HTTP $PRIVATE_STATUS"
+            test "$PRIVATE_STATUS" = "404"
+          done
 
       - name: Verify protected APIs deny anonymous access
         shell: bash
