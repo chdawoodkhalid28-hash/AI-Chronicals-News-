@@ -1,3 +1,4 @@
+import { authorizeTeamRequest } from "./team-auth.js";
 import { del, get, list, put } from "@vercel/blob";
 import { timingSafeEqual } from "node:crypto";
 import { ALLOWED_DECISIONS, canCreateRecord, isValidId, sanitizeItem, validateItem } from "./queue-core.js";
@@ -62,16 +63,10 @@ export default async function handler(req, res) {
   res.setHeader("Vary", "Authorization");
   res.setHeader("X-Content-Type-Options", "nosniff");
 
-  const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, expected)) {
-    return res.status(expected ? 401 : 503).json({
-      error: expected ? "Admin authentication failed" : "Admin password is not configured"
-    });
-  }
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
-    return res.status(503).json({ error: "Private Blob storage is not configured" });
-  }
+  const allowedRoles = req.method === "PATCH" || req.method === "DELETE" ? ["owner", "admin"] : ["owner", "admin", "editor", "reporter"];
+  const auth = await authorizeTeamRequest(req, allowedRoles);
+  if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return res.status(503).json({ error: "Private Blob storage is not configured" });
 
   try {
     if (req.method === "GET") {
