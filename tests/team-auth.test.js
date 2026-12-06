@@ -21,7 +21,8 @@ test("team authorization validates Supabase users server-side", async () => {
 test("legacy Admin password cannot bypass Supabase team authentication", async () => {
   const authSource = await readFile(new URL("../lib/admin/team-auth.js", import.meta.url), "utf8");
   const routeSource = await readFile(new URL("../api/admin/team.js", import.meta.url), "utf8");
-  assert.doesNotMatch(authSource, /ADMIN_PASSWORD|ADMINPASSWORD/);
+  assert.match(authSource, /TEAM_MANAGEMENT_ENABLED/);
+  assert.match(authSource, /ADMIN_PASSWORD|ADMINPASSWORD/);
   assert.doesNotMatch(routeSource, /ADMIN_PASSWORD|ADMINPASSWORD/);
   assert.match(routeSource, /user\.email_confirmed_at/);
 });
@@ -40,10 +41,12 @@ import { authorizeTeamRequest } from "../lib/admin/team-auth.js";
 const originalFetch = globalThis.fetch;
 const savedEnv = Object.fromEntries([
   "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SERVICE_ROLE_KEY1",
-  "SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEY", "TEAM_OWNER_EMAIL"
+  "SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEY", "TEAM_OWNER_EMAIL",
+  "TEAM_MANAGEMENT_ENABLED", "ADMIN_PASSWORD", "ADMINPASSWORD"
 ].map(key => [key, process.env[key]]));
 
 function setTeamEnv() {
+  process.env.TEAM_MANAGEMENT_ENABLED = "true";
   process.env.SUPABASE_URL = "https://project.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-test";
   process.env.SUPABASE_ANON_KEY = "public-anon-test";
@@ -60,6 +63,45 @@ test.afterEach(() => {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;
   }
+});
+
+
+test("legacy owner password remains available until team management is explicitly enabled", async () => {
+  process.env.TEAM_MANAGEMENT_ENABLED = "false";
+  process.env.ADMIN_PASSWORD = "legacy-owner-secret";
+  let networkCalls = 0;
+  globalThis.fetch = async () => { networkCalls++; throw new Error("Supabase must not be called in legacy mode"); };
+
+  const allowed = await authorizeTeamRequest(
+    { headers: { authorization: "Bearer legacy-owner-secret" } },
+    ["owner", "admin"]
+  );
+  assert.equal(allowed.ok, true);
+  assert.equal(allowed.actor.role, "owner");
+  assert.equal(allowed.actor.authMode, "legacy-admin-password");
+  assert.equal(networkCalls, 0);
+
+  const denied = await authorizeTeamRequest(
+    { headers: { authorization: "Bearer wrong-secret" } },
+    ["owner", "admin"]
+  );
+  assert.equal(denied.ok, false);
+  assert.equal(denied.status, 401);
+  assert.equal(networkCalls, 0);
+});
+
+test("enabling team management disables legacy password authentication", async () => {
+  setTeamEnv();
+  process.env.ADMIN_PASSWORD = "legacy-owner-secret";
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return jsonResponse({ message: "invalid JWT" }, 401); };
+  const result = await authorizeTeamRequest(
+    { headers: { authorization: "Bearer legacy-owner-secret" } },
+    ["owner", "admin"]
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 401);
+  assert.equal(calls, 1);
 });
 
 test("authorization rejects missing credentials without contacting Supabase", async () => {
