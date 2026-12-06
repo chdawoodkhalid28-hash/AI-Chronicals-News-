@@ -1,3 +1,4 @@
+import { authorizeTeamRequest } from "../../lib/admin/team-auth.js";
 import { isSafeHttpsUrl } from "../../lib/url-validation.js";
 import { timingSafeEqual } from "node:crypto";
 
@@ -108,9 +109,8 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
-  const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, expected)) return res.status(401).json({ error: "Admin authentication failed" });
+  const auth = await authorizeTeamRequest(req, ["owner", "admin", "editor", "reporter"]);
+  if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
 
   const body = req.body || {};
   const instruction = typeof body.instruction === "string" ? body.instruction.trim() : "";

@@ -74,6 +74,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #45e6f2!important;outl
 <a href="#researchPanel">ریسرچ و فیکٹ چیک</a>
 <a href="#graphicsPanel">گرافکس و پریزنٹیشن</a>
 <a href="#queuePanel">ایڈیٹوریل منظوری</a>
+<a href="/team-management.html">ٹیم مینجمنٹ</a>
 </nav>
 <section class="panel" id="dashboardPanel">
 <h1>نیوز روم — مرکزی ڈیش بورڈ</h1>
@@ -115,8 +116,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #45e6f2!important;outl
 <h2>اسائنمنٹ سینٹر — Buland Coordinator</h2>
 <p class="muted">یہاں سے مرکزی ہدایت دیں؛ Buland کے بعد 26 شعبہ جاتی ٹیمیں مرحلہ وار کام کریں گی۔ مکمل رن مہنگا ہو سکتا ہے، اس لیے صرف واضح Admin action پر شروع ہوگا۔</p>
 <label for="password">ایڈمن پاس ورڈ</label>
-<input id="password" type="password" autocomplete="current-password" placeholder="Vercel میں محفوظ ایڈمن پاس ورڈ">
-<div class="admin-tool-access"><button id="verifyAdminTools" type="button">Admin تصدیق کریں اور Connector Tools کھولیں</button><a id="connectorsAdminLink" href="/connectors.html" hidden>CONNECTORS & TOOLS — ADMIN ONLY ↗</a><div id="adminToolStatus" class="muted" role="status">Connector کا بٹن صرف درست Admin پاس ورڈ کی تصدیق کے بعد ظاہر ہوگا۔</div></div>
+<input id="password" type="password" autocomplete="current-password" placeholder="موجودہ Admin پاس ورڈ؛ Team login کے بعد خودکار">
+<div class="admin-tool-access"><button id="verifyAdminTools" type="button">Admin تصدیق کریں اور محفوظ ٹولز کھولیں</button><a id="connectorsAdminLink" href="/connectors.html" hidden>CONNECTORS & TOOLS — ADMIN ONLY ↗</a><div id="adminToolStatus" class="muted" role="status">نجی نیوز روم اور Connector tools صرف درست Admin یا Team session کے بعد کھلیں گے۔</div></div>
 <label for="instruction">بلند کو اپنی ہدایت دیں</label>
 <textarea id="instruction" placeholder="مثلاً پاکستان کی آج کی اہم سیاسی، معاشی اور عوامی خبریں تلاش کرو، معتبر ذرائع سے تحقیق کرو اور اردو میں نیوز ڈرافٹ تیار کرو۔"></textarea>
 <label for="language">ڈرافٹ کی زبان</label>
@@ -152,7 +153,7 @@ const outputPanel=document.getElementById("outputPanel");
 const resultBox=document.getElementById("result");
 const reportView=document.getElementById("reportView");
 let currentReport=null;
-let activeAdminPassword="";
+let activeAdminPassword=sessionStorage.getItem("acn_team_access_token")||"";
 function addText(parent,tag,textValue,className){const el=document.createElement(tag);el.textContent=textValue==null?"":String(textValue);if(className)el.className=className;parent.appendChild(el);return el;}
 function renderReport(data){
   currentReport=data;reportView.replaceChildren();
@@ -470,7 +471,7 @@ function renderTeamRoster(){
 renderTeamRoster();
 
 document.getElementById("verifyAdminTools").addEventListener("click",async()=>{
-  const password=document.getElementById("password").value;
+  const password=document.getElementById("password").value.trim() || activeAdminPassword;
   const status=document.getElementById("adminToolStatus");
   const button=document.getElementById("verifyAdminTools");
   const link=document.getElementById("connectorsAdminLink");
@@ -483,7 +484,7 @@ document.getElementById("verifyAdminTools").addEventListener("click",async()=>{
     if(!response.ok||!data.ok)throw new Error(data.error||"Admin verification failed");
     activeAdminPassword=password;
     link.hidden=false;
-    status.textContent="Admin تصدیق کامیاب۔ Connector کا بٹن اب صرف اس Admin session میں ظاہر ہے۔";
+    status.textContent="Admin تصدیق کامیاب۔ اس ٹیب میں نجی نیوز روم اور Connector Tools فعال ہیں۔";
   }catch(error){status.textContent="تصدیق ناکام: "+error.message;}
   finally{button.disabled=false;}
 });
@@ -524,7 +525,7 @@ async function callDepartmentTeam(department,payload,password){
 }
 
 button.addEventListener("click",async()=>{
-  const password=document.getElementById("password").value;
+  const password=document.getElementById("password").value.trim() || activeAdminPassword;
   activeAdminPassword=password;
   const instruction=document.getElementById("instruction").value.trim();
   const language=document.getElementById("language").value;

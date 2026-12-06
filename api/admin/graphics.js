@@ -1,5 +1,6 @@
+import { authorizeTeamRequest } from "../../lib/admin/team-auth.js";
 import { timingSafeEqual } from "node:crypto";
-import { resolveTemplate } from "./templateflyer-routing.js";
+import { resolveTemplate } from "../../lib/admin/templateflyer-routing.js";
 
 function safeEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
@@ -14,10 +15,8 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const expected = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!safeEqual(supplied, expected)) return res.status(401).json({ error: "Admin authentication failed" });
-  if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: "OPENAI_API_KEY is not configured" });
+  const auth = await authorizeTeamRequest(req, ["owner", "admin", "editor"]);
+  if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
 
   const body = req.body || {};
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
