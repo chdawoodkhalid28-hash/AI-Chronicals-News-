@@ -11,7 +11,9 @@ Official website and AI newsroom foundation for AI Chronicals News.
 ## Main application files
 - `index.html`: public Urdu news homepage.
 - `admin.html`: password-protected admin newsroom dashboard.
-- `api/health.js`: safe configuration health check; reports configuration presence only.
+- `api/health.js`: public safe configuration status plus authenticated read-only checks for the eight newsroom tables.
+- `api/cron/health.js`: CRON_SECRET-protected, read-only Buland scheduled database monitor; it does not generate, verify, approve or publish stories.
+- `.github/workflows/buland-health-monitor.yml`: scheduled GitHub Actions monitor (15-minute cadence) with manual dispatch.
 - `api/admin/buland.js`: authenticated central Buland research and assignment brief.
 - `api/admin/department-team.js`: authenticated independent department Search & Research plus Director-coordinated newsroom package pipeline.
 - `api/admin/agent.js`: original 26-director review endpoint retained for specialist review workflows.
@@ -68,7 +70,7 @@ The five specialist roles are separate model invocations coordinated by the depa
 - The admin browser tab must remain open until the run completes.
 - A full run can consume substantial model API usage because it performs central research plus 26 department search and package workflows. Department runs are throttled in batches of two, with a short pause between batches; transient upstream failures receive one retry and requests have a timeout. These safeguards reduce but do not eliminate rate-limit failures.
 - The legacy public Blob store is not used for draft persistence.
-- Website publishing is controlled by the fail-closed `NEWS_PUBLISHING_ENABLED=true` environment flag. When enabled, an administrator's verification action automatically publishes after the server rechecks two independent HTTPS publisher hosts or one server-allowlisted official source; a second approval is not required. Drafts and edits remain unpublished until reverified. Video publishing remains disabled.
+- Website publishing is controlled by the fail-closed `NEWS_PUBLISHING_ENABLED=true` environment flag. Editorial verification never publishes. A verified story can be published only after the Editor-in-Chief explicitly selects the final YES action (`approved_not_published`); the server rechecks two independent HTTPS publisher hosts or one server-allowlisted official source. NO returns the story to revision. Drafts and edits remain unpublished until reverified and separately approved. Video publishing remains disabled.
 
 ## Graphics and department TemplateFlyers
 - Ten distinct department master flyers: [Open the 10 Department Master TemplateFlyers](/graphics/department-templateflyers.html).
@@ -82,7 +84,8 @@ The five specialist roles are separate model invocations coordinated by the depa
 - `BLOB_READ_WRITE_TOKEN` — private newsroom queue and media storage.
 - `GEMINI_API_KEY` — Gemini newsroom research and department fallback.
 - `OFFICIAL_SOURCE_DOMAINS` — comma-separated allowlist of official source hostnames; one official source qualifies only when its hostname matches this server-side list.
-- `NEWS_PUBLISHING_ENABLED=true` — explicitly enables website publication. The current Preview branch has this flag enabled for acceptance testing; Production remains paused until release gates pass.
+- `NEWS_PUBLISHING_ENABLED=true` — enables the final-YES publication endpoint. Keep Production disabled until release gates pass; a YES action is still required for every story.
+- `BULAND_CRON_SECRET` — separate high-entropy secret for the scheduled read-only monitor endpoint; never reuse the Admin password.
 - `OPENAI_API_KEY` — optional for image generation only; may incur API usage costs.
 
 Never put secrets in source files, commits, browser code, logs, or chat messages.
@@ -100,3 +103,20 @@ Never put secrets in source files, commits, browser code, logs, or chat messages
 - Admin Graphics & Presentation panel links to the three separate review drafts under `graphics/drafts/`.
 - Review drafts are not production approvals. Verified story copy, image rights, sources and administrator sign-off are required before publication.
 - Development changes are held on feature branches. Promote only after CI, database, authenticated Admin, mobile/accessibility and publication-flow release gates pass.
+
+## Buland scheduled monitoring and autonomy boundary
+- The scheduled monitor performs read-only connectivity checks against all eight configured Supabase tables and returns sanitized status only. It cannot create, verify, approve or publish a story.
+- GitHub Actions runs the monitor every 15 minutes after this workflow is present on the repository's default branch; GitHub scheduled workflows do not run from feature branches. Manual dispatch can be used on a branch for acceptance testing.
+- Configure the Vercel environment variable `BULAND_CRON_SECRET` and matching GitHub Actions secret `BULAND_CRON_SECRET`. Configure the GitHub Actions repository variable `BULAND_MONITOR_URL` to the deployed HTTPS URL ending in `/api/cron/health`. Do not put the secret in a URL or source file.
+- The monitor is an operational watchdog, not a persistent AI production worker. Autonomous assignment, durable task claiming/leases, retries, 26-department execution and failure recovery require a dedicated task schema and worker implementation. They are not represented as complete by this health monitor.
+- GitHub scheduled workflows are best-effort and can be delayed. This monitor alone is not a 24/7 availability guarantee.
+
+
+## Buland durable task queue (migration 004)
+- `supabase/migrations/004_create_buland_task_queue.sql` creates an isolated `buland_tasks` table with row-level security, service-role-only access, atomic `FOR UPDATE SKIP LOCKED` claiming, 90-second worker leases, bounded retries and worker ownership checks.
+- Apply migration 004 in the Supabase SQL Editor before using the task endpoints. This migration is additive and does not alter the existing eight newsroom tables.
+- Admin task API: `/api/admin/buland-tasks` (Admin session required). It currently accepts only `database_health_check` tasks; unsupported task types are rejected rather than silently queued.
+- Worker API: `POST /api/cron/buland-worker`, protected by a separate `BULAND_WORKER_SECRET`. It claims and executes at most one durable health-check task per request.
+- Configure Vercel `BULAND_WORKER_SECRET`, GitHub Actions secret `BULAND_WORKER_SECRET`, and GitHub Actions variable `BULAND_WORKER_URL` (the deployed HTTPS worker endpoint). The scheduled workflow runs every five minutes after it is present on the default branch.
+- This first worker slice proves durable task persistence, atomic claiming, lease recovery and bounded retries for database health checks only. It does not yet run Buland research, the 26 department teams, media production or autonomous publishing. Each newsroom task executor must be implemented and tested before that task type is enabled.
+- All newsroom publication remains blocked until the Editor-in-Chief's separate final YES.

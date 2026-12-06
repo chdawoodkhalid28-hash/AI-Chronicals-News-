@@ -67,7 +67,7 @@ a{color:#e5c77f}
 <div id="connectionStatus" class="status" role="status">Password صرف اس صفحے کی موجودہ نشست میں استعمال ہوگا؛ براؤزر میں محفوظ نہیں کیا جائے گا۔</div>
 </section>
 <section class="panel">
-<h2>نیا خبر ڈرافٹ</h2><p class="muted">خبر Source URL کے بغیر بھی Draft کے طور پر محفوظ ہو سکتی ہے۔ Source شامل ہونے تک حیثیت Sources Pending رہے گی؛ تصدیق کے لیے دو آزاد ذرائع لازم ہیں؛ ایک سرکاری ذریعہ صرف اسی وقت قبول ہوگا جب اس کا domain Vercel کے OFFICIAL_SOURCE_DOMAINS میں درج ہو۔ ایڈمن جب خبر کی تصدیق مکمل کرے گا تو دو آزاد ذرائع یا ایک allowlisted سرکاری ذریعہ پاس ہونے پر خبر فوراً ویب سائٹ پر خودکار شائع ہوگی؛ الگ approval step نہیں ہوگا۔ ویڈیو اشاعت بند رہے گی۔</p>
+<h2>نیا خبر ڈرافٹ</h2><p class="muted">خبر Source URL کے بغیر بھی Draft کے طور پر محفوظ ہو سکتی ہے۔ Source شامل ہونے تک حیثیت Sources Pending رہے گی؛ تصدیق کے لیے دو آزاد ذرائع لازم ہیں؛ ایک سرکاری ذریعہ صرف اسی وقت قبول ہوگا جب اس کا domain Vercel کے OFFICIAL_SOURCE_DOMAINS میں درج ہو۔ Buland verification اور QA مکمل کرے گا؛ اس کے بعد خبر صرف Editor-in-Chief کے الگ Final YES پر شائع ہوگی۔ NO پر خبر نظرثانی کے لیے واپس جائے گی۔ ویڈیو private رہے گی اور خودکار طور پر شائع نہیں ہوگی۔</p>
 <label for="headline">سرخی</label><input id="headline" maxlength="240" placeholder="خبر کی سرخی">
 <label for="summary">خلاصہ</label><textarea id="summary" maxlength="1200"></textarea>
 <label for="body">خبر کا مکمل مسودہ</label><textarea id="body" maxlength="30000"></textarea>
@@ -78,16 +78,31 @@ a{color:#e5c77f}
 <div class="actions"><button id="save" disabled>Draft کو PostgreSQL میں محفوظ کریں</button><button id="cancelEdit" type="button" hidden>ترمیم منسوخ کریں</button></div>
 <div id="saveStatus" class="status" role="status">پہلے Admin کی تصدیق کریں۔</div>
 </section>
+<section class="panel" id="mediaLibrary">
+<h2>News Media — Image & Video Upload</h2>
+<p class="muted">تصاویر: JPEG, PNG, WebP, GIF (2.5 MB تک)۔ ویڈیوز: MP4 یا WebM (100 MB تک)؛ بڑی ویڈیوز براہ راست private Blob storage میں upload ہوں گی۔ AI سے تیار کردہ تصاویر بھی upload ہو سکتی ہیں۔ Alt text اختیاری ہے۔ ویڈیو اور تصویر دونوں Pending Review رہیں گے جب تک حقوق کی جانچ نہ ہو۔</p>
+<label for="mediaFile">تصویر یا ویڈیو منتخب کریں</label><input id="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm">
+<div id="mediaPreview" class="status" hidden></div>
+<label for="mediaAlt">تصویر کی وضاحت (Alt text — اختیاری)</label><input id="mediaAlt" maxlength="500" placeholder="اختیاری: مثلاً سیلاب سے متاثرہ علاقے کا فضائی منظر">
+<label for="mediaSource">اصل تصویر کا Source URL (اختیاری، HTTPS)</label><input id="mediaSource" type="url" maxlength="2048" placeholder="https://source.example/image"><label for="mediaRights">Media rights status</label><select id="mediaRights"><option value="pending_review">Pending review — پہلے حقوق چیک کریں</option><option value="licensed">Licensed</option><option value="public_domain">Public domain</option><option value="permission_granted">Permission granted</option><option value="rejected">Rejected — استعمال نہ کریں</option></select>
+<label for="mediaArticle">متعلقہ خبر (اختیاری)</label><select id="mediaArticle"><option value="">کسی خبر کے ساتھ منسلک نہ کریں</option></select>
+<div class="actions"><button id="uploadMedia" disabled>Media Upload کریں</button><button id="refreshMedia" type="button" disabled>Media Refresh</button></div>
+<div id="mediaStatus" class="status" role="status">پہلے Admin کی تصدیق کریں۔</div>
+<div id="mediaItems" class="muted">Media library یہاں ظاہر ہوگی۔</div>
+</section>
 <section class="panel"><h2>News Desk — محفوظ شدہ خبریں</h2><div id="articles" class="muted">Database سے رابطہ قائم ہونے کے بعد فہرست یہاں آئے گی۔</div></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 let adminAuthenticated=false;
 let editingId="";
+let currentArticles=[];
+let previewObjectUrl="";
 const statuses=[
  ["pending_verification","تصدیق زیرِ انتظار"],
- ["verified","تصدیق کریں — ویب سائٹ پر خودکار اشاعت"],
- ["needs_revision","نظرثانی درکار"],
+ ["verified","Verified — Final YES/NO کا انتظار"],
+ ["approved_not_published","YES — Final Approval اور Publish"],
+ ["needs_revision","NO — نظرثانی درکار"],
 
  ["rejected","مسترد"]
 ];
@@ -111,10 +126,9 @@ function render(items){
   const actions=node("div","","actions");
   const edit=node("button","خبر میں ترمیم");edit.type="button";edit.addEventListener("click",()=>{editingId=item.id;$("headline").value=item.headline||"";$("summary").value=item.summary||"";$("body").value=item.body||"";$("language").value=item.language||"ur";$("category").value=item.category||"general";$("desk").value=item.assigned_desk||"newsroom";$("sources").value=(item.sources||[]).map(x=>x.source_url).join("\n");$("save").textContent="تبدیلیاں محفوظ کریں";$("cancelEdit").hidden=false;$("saveStatus").textContent="خبر میں ترمیم جاری ہے؛ محفوظ کرنے پر دوبارہ verification درکار ہوگی۔";window.scrollTo({top:0,behavior:"smooth"});});actions.appendChild(edit);const remove=node("button","خبر حذف کریں","danger");remove.type="button";remove.addEventListener("click",async()=>{if(!confirm("کیا آپ یہ خبر مستقل حذف کرنا چاہتے ہیں؟ یہ عمل واپس نہیں ہوگا۔"))return;remove.disabled=true;try{await api("DELETE",{id:item.id,confirmDelete:true});if(editingId===item.id)resetForm();await load();}catch(e){alert(e.message);remove.disabled=false;}});actions.appendChild(remove);
   for(const [value,label] of statuses){
-   const retryVerify=value==="verified"&&item.editorial_status==="verified"&&item.publication_status!=="published";
-   const buttonLabel=retryVerify?"تصدیق دوبارہ کریں / شائع کریں":label;
-   const b=node("button",buttonLabel);b.type="button";b.disabled=value===item.editorial_status&&!retryVerify;b.addEventListener("click",async()=>{
-    if(value==="verified"&&!confirm("آپ اس خبر کی تصدیق مکمل کر رہے ہیں۔ دو آزاد ذرائع یا ایک allowlisted سرکاری ذریعہ لازم ہے۔ Publishing enabled ہونے پر تصدیق ہوتے ہی خبر ویب سائٹ پر خودکار شائع ہوگی؛ ویڈیو شائع نہیں ہوگی۔ جاری رکھیں؟"))return;
+   const b=node("button",label);b.type="button";b.disabled=value===item.editorial_status;b.addEventListener("click",async()=>{
+    if(value==="verified"&&!confirm("صرف Editorial Verification مکمل ہوگی؛ خبر شائع نہیں ہوگی۔ دو آزاد ذرائع یا ایک allowlisted سرکاری ذریعہ لازم ہے۔ Final YES/NO بعد میں الگ ہوگا۔ جاری رکھیں؟"))return;
+    if(value==="approved_not_published"&&!confirm("FINAL YES: کیا آپ اس verified خبر کو عوامی ویب سائٹ پر شائع کرنے کی منظوری دیتے ہیں؟ صرف YES پر اشاعت ہوگی۔"))return;
     b.disabled=true;
     try{await api("PATCH",{id:item.id,editorialStatus:value,note:"Admin decision via News Management"});await load();}
     catch(e){alert(e.message);b.disabled=false;}
@@ -123,14 +137,14 @@ function render(items){
   card.appendChild(actions);root.appendChild(card);
  }
 }
-async function load(){const data=await api("GET");render(data.items||[]);$("connectionStatus").textContent="Database connected. "+(data.items||[]).length+" records loaded. Website auto-publishing is enabled after admin verification and source checks when NEWS_PUBLISHING_ENABLED=true. Videos remain disabled.";}
+async function load(){const data=await api("GET");currentArticles=data.items||[];render(currentArticles);populateMediaArticles();try{await loadMedia();}catch(mediaError){$("mediaStatus").textContent=mediaError.message;} $("connectionStatus").textContent="Database connected. "+(data.items||[]).length+" records loaded. Verification is separate from final YES/NO publication approval. Videos remain private.";}
 function resetForm(){editingId="";$("headline").value="";$("summary").value="";$("body").value="";$("sources").value="";$("save").textContent="Draft کو PostgreSQL میں محفوظ کریں";$("cancelEdit").hidden=true;}
 $("cancelEdit").addEventListener("click",resetForm);
 async function restoreSession(){
  const response=await fetch("/api/admin/access",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
  const data=await response.json().catch(()=>({}));
  adminAuthenticated=Boolean(response.ok&&data.ok);
- $("save").disabled=!adminAuthenticated;$("refresh").disabled=!adminAuthenticated;$("logout").disabled=!adminAuthenticated;
+ $("save").disabled=!adminAuthenticated;$("refresh").disabled=!adminAuthenticated;$("logout").disabled=!adminAuthenticated;$("uploadMedia").disabled=!adminAuthenticated;$("refreshMedia").disabled=!adminAuthenticated;
  if(adminAuthenticated){await load();$("connectionStatus").textContent="محفوظ Admin session فعال ہے؛ پاس ورڈ دوبارہ درج کرنے کی ضرورت نہیں۔";}
  else $("connectionStatus").textContent="Admin session موجود نہیں یا ختم ہو چکا ہے؛ محفوظ رابطے کے لیے دوبارہ تصدیق کریں۔";
 }
@@ -143,7 +157,7 @@ $("connect").addEventListener("click",async()=>{
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok)throw new Error(data.error||"Admin authentication failed");
   adminAuthenticated=true;$("adminPassword").value="";
-  $("save").disabled=false;$("refresh").disabled=false;$("logout").disabled=false;
+  $("save").disabled=false;$("refresh").disabled=false;$("logout").disabled=false;$("uploadMedia").disabled=false;$("refreshMedia").disabled=false;
   await load();
  }catch(e){adminAuthenticated=false;$("connectionStatus").textContent=e.message;}
  finally{$("connect").disabled=false;}
@@ -153,10 +167,66 @@ $("logout").addEventListener("click",async()=>{
  try{
   const response=await fetch("/api/admin/access",{method:"DELETE",credentials:"same-origin",cache:"no-store"});
   if(!response.ok)throw new Error("Logout failed");
-  adminAuthenticated=false;$("save").disabled=true;$("refresh").disabled=true;
+  adminAuthenticated=false;$("save").disabled=true;$("refresh").disabled=true;$("uploadMedia").disabled=true;$("refreshMedia").disabled=true;
   $("connectionStatus").textContent="Admin session ختم کر دیا گیا ہے۔";
  }catch(e){$("connectionStatus").textContent=e.message;$("logout").disabled=false;}
 });
+
+function populateMediaArticles(){
+ const select=$("mediaArticle");const selected=select.value;select.replaceChildren();
+ const empty=document.createElement("option");empty.value="";empty.textContent="کسی خبر کے ساتھ منسلک نہ کریں";select.appendChild(empty);
+ for(const item of currentArticles){const option=document.createElement("option");option.value=item.id;option.textContent=(item.headline||"Untitled")+" — "+item.editorial_status;select.appendChild(option);}
+ if([...select.options].some(option=>option.value===selected))select.value=selected;
+}
+async function mediaApi(method,body,query=""){
+ const response=await fetch("/api/admin/media"+query,{method,credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+ const data=await response.json().catch(()=>({error:"Invalid media server response"}));
+ if(!response.ok)throw new Error(data.error||"Media request failed");return data;
+}
+function renderMedia(items){
+ const root=$("mediaItems");root.replaceChildren();
+ if(!items.length){root.textContent="ابھی کوئی media upload نہیں ہوئی۔";return;}
+ for(const item of items){
+  const isVideo=item.media_type==="other";
+  const card=node("article","","article");card.style.display="grid";card.style.gridTemplateColumns="minmax(100px,180px) 1fr";card.style.gap="12px";
+  const mediaUrl=item.media_url||item.image_url;
+  if(isVideo){const video=document.createElement("video");video.src=mediaUrl;video.controls=true;video.preload="metadata";video.playsInline=true;video.style.width="100%";video.style.maxHeight="160px";video.style.borderRadius="8px";card.appendChild(video);}
+  else{const img=document.createElement("img");img.src=mediaUrl;img.alt=item.alt_text||"News image";img.loading="lazy";img.style.width="100%";img.style.maxHeight="140px";img.style.objectFit="cover";img.style.borderRadius="8px";card.appendChild(img);}
+  const details=node("div","");details.appendChild(node("strong",item.alt_text||(isVideo?"Video":"Image")));details.appendChild(node("p",(isVideo?"Video":"Image")+" · Rights: "+item.rights_status+" · "+(item.article_id?"خبر کے ساتھ منسلک":"Unattached"),"meta"));
+  const remove=node("button",isVideo?"ویڈیو حذف کریں":"تصویر حذف کریں","danger");remove.type="button";remove.addEventListener("click",async()=>{if(!confirm("کیا یہ media مستقل حذف کرنی ہے؟"))return;remove.disabled=true;try{const result=await mediaApi("DELETE",{id:item.id,confirmDelete:true});$("mediaStatus").textContent=result.storageCleanup==="pending"?"Database record deleted; Blob cleanup is pending and requires storage review.":"Media اور اس کا database record حذف ہوگیا۔";await loadMedia();}catch(e){alert(e.message);remove.disabled=false;}});details.appendChild(remove);card.appendChild(details);root.appendChild(card);
+ }
+}
+async function loadMedia(){const data=await mediaApi("GET");renderMedia(data.items||[]);}
+$("mediaFile").addEventListener("change",()=>{
+ const file=$("mediaFile").files?.[0];const preview=$("mediaPreview");
+ if(!file){if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl="";preview.hidden=true;return;}
+ const isImage=["image/jpeg","image/png","image/webp","image/gif"].includes(file.type);
+ const isVideo=["video/mp4","video/webm"].includes(file.type);
+ const limit=isVideo?100*1024*1024:2.5*1024*1024;
+ if((!isImage&&!isVideo)||file.size>limit){preview.hidden=false;preview.textContent=isVideo?"MP4 یا WebM ویڈیو منتخب کریں؛ زیادہ سے زیادہ 100 MB۔":"JPEG, PNG, WebP یا GIF منتخب کریں؛ زیادہ سے زیادہ 2.5 MB۔";$("mediaFile").value="";return;}
+ if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=URL.createObjectURL(file);preview.hidden=false;preview.replaceChildren();
+ const media=document.createElement(isVideo?"video":"img");media.src=previewObjectUrl;if(isVideo){media.controls=true;media.muted=true;media.playsInline=true;}else media.alt="Upload preview";media.style.maxWidth="100%";media.style.maxHeight="180px";preview.appendChild(media);
+});
+$("uploadMedia").addEventListener("click",async()=>{
+ const file=$("mediaFile").files?.[0];const altText=$("mediaAlt").value.trim();
+ if(!file){$("mediaStatus").textContent="پہلے تصویر یا ویڈیو منتخب کریں۔";return;}
+ $("uploadMedia").disabled=true;
+ try{
+  if(file.type.startsWith("video/")){
+   $("mediaStatus").textContent="ویڈیو براہ راست private storage میں upload ہو رہی ہے…";
+   const {upload}=await import("https://esm.sh/@vercel/blob@2.9.0/client");
+   await upload(file.name,file,{access:"private",handleUploadUrl:"/api/admin/media-upload",multipart:true,clientPayload:JSON.stringify({contentType:file.type,altText,rightsStatus:$("mediaRights").value,sourceUrl:$("mediaSource").value.trim(),articleId:$("mediaArticle").value||null}),onUploadProgress(progress){$("mediaStatus").textContent="Video upload: "+Math.round(progress.percentage)+"%";}});
+  }else{
+   const bytes=new Uint8Array(await file.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+   const fileBase64=btoa(binary);
+   await mediaApi("POST",{fileBase64,contentType:file.type,altText,rightsStatus:$("mediaRights").value,sourceUrl:$("mediaSource").value.trim(),articleId:$("mediaArticle").value||null});
+  }
+  $("mediaStatus").textContent=(file.type.startsWith("video/")?"ویڈیو":"تصویر")+" private storage اور media_assets میں محفوظ ہوگئی۔ Public video publishing بند ہے؛ ویڈیو صرف Admin Media Library میں دستیاب ہوگی۔";$("mediaFile").value="";$("mediaAlt").value="";$("mediaSource").value="";if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl="";$("mediaPreview").hidden=true;await loadMedia();
+ }catch(e){$("mediaStatus").textContent=e.message;}
+ finally{$("uploadMedia").disabled=!adminAuthenticated;}
+});
+$("refreshMedia").addEventListener("click",()=>loadMedia().catch(e=>$("mediaStatus").textContent=e.message));
+
 window.addEventListener("DOMContentLoaded",()=>restoreSession().catch(e=>{$("connectionStatus").textContent=e.message;}));
 $("refresh").addEventListener("click",()=>load().catch(e=>$("connectionStatus").textContent=e.message));
 $("save").addEventListener("click",async()=>{
@@ -166,7 +236,7 @@ $("save").addEventListener("click",async()=>{
  try{
   const article={headline:$("headline").value,summary:$("summary").value,body:$("body").value,language:$("language").value,category:$("category").value,assignedDesk:$("desk").value,sources};
    if(editingId)await api("PATCH",{id:editingId,article});else await api("POST",{article});
-   const noSources=sources.length===0; $("saveStatus").textContent=(editingId?"تبدیلیاں محفوظ ہوگئیں؛ دوبارہ verification درکار ہے.":(noSources?"Draft محفوظ ہوگیا؛ Sources Pending.":"Draft محفوظ ہوگیا؛ Pending Verification."))+" Website publication occurs automatically immediately after admin verification when enabled; videos remain disabled.";
+   const noSources=sources.length===0; $("saveStatus").textContent=(editingId?"تبدیلیاں محفوظ ہوگئیں؛ دوبارہ verification درکار ہے.":(noSources?"Draft محفوظ ہوگیا؛ Sources Pending.":"Draft محفوظ ہوگیا؛ Pending Verification."))+" Final YES/NO approval is required before website publication; videos remain private.";
    resetForm();
    await load();
   }catch(e){$("saveStatus").textContent=e.message;}
