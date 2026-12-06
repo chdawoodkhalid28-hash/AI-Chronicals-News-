@@ -1,0 +1,54 @@
+name: AI Chronicals — Newsroom Scheduler
+
+on:
+  schedule:
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: acn-cron-newsroom
+  cancel-in-progress: false
+
+jobs:
+  execute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ai-newsroom-foundation
+          persist-credentials: false
+
+      - name: Check scheduler runtime availability
+        id: runtime
+        shell: bash
+        run: |
+          if test -f scripts/run-scheduled-job.js && test -f lib/cron-jobs.js; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Scheduler runtime is not yet integrated into ai-newsroom-foundation; safely skipping this run."
+          fi
+
+      - name: Set up Node.js
+        if: steps.runtime.outputs.enabled == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Scan RSS feeds and route unverified candidates
+        if: steps.runtime.outputs.enabled == 'true'
+        run: node scripts/run-scheduled-job.js newsroom
+
+      - name: Save newsroom run report
+        if: always() && steps.runtime.outputs.enabled == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: acn-newsroom-${{ github.run_number }}
+          path: reports/scheduler-newsroom-*.json
+          if-no-files-found: warn
+          retention-days: 14
