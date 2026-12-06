@@ -13,8 +13,20 @@ export default function handler(req, res) {
     mode: "foundation",
     capabilities: {
       adminPasswordConfigured: hasAdminPassword,
-      teamManagementConfigured: Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && (process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY)),
+      teamManagementConfigured: Boolean(
+        process.env.SUPABASE_URL &&
+        (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY1) &&
+        (process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY)
+      ),
+      teamManagementEnabled: process.env.TEAM_MANAGEMENT_ENABLED === "true",
       teamOwnerEmailConfigured: Boolean(process.env.TEAM_OWNER_EMAIL),
+      teamManagementReady: Boolean(
+        process.env.TEAM_MANAGEMENT_ENABLED === "true" &&
+        process.env.SUPABASE_URL &&
+        (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY1) &&
+        (process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY) &&
+        process.env.TEAM_OWNER_EMAIL
+      ),
       openAIKeyConfigured: Boolean(process.env.OPENAI_API_KEY),
       geminiKeyConfigured: Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY),
       bulandResearchFallback: "openai-search-then-gemini-google-search",
