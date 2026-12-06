@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { get } from "@vercel/blob";
 import { supabaseRequest } from "../../lib/supabase-rest.js";
 import { persistGeneratedImage } from "../../lib/media-storage.js";
-import { resolveTemplate } from "./templateflyer-routing.js";
+import { resolveTemplate } from "../../lib/admin/templateflyer-routing.js";
 import { createMediaHandler } from "../../lib/media-handler.js";
 
 const mediaHandler = createMediaHandler();

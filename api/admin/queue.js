@@ -1,7 +1,7 @@
 import { isAdminRequest } from "../../lib/admin-session.js";
 import { del, get, list, put } from "@vercel/blob";
 import { timingSafeEqual } from "node:crypto";
-import { ALLOWED_DECISIONS, isValidId, sanitizeItem, validateItem } from "./queue-core.js";
+import { ALLOWED_DECISIONS, isValidId, sanitizeItem, validateItem } from "../../lib/admin/queue-core.js";
 import { handleNewsRequest } from "../../lib/news-handler.js";
 
 const PREFIX = "approval-queue/";
