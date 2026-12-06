@@ -298,3 +298,9 @@ Pull request: #18 (open, not merged).
 - The successful CI checks do not cover the missing media feature or skipped Blob integration tests. No media upload code was added in this review because the database schema and public/private media delivery contract are not established. This is an explicit safety block, not a completed feature.
 - User-confirmed PASS remains limited to disposable news draft save, refresh persistence, and delete. Owner-reported read-only 8-table diagnostic remains PASS. CRUD rollback, Blob upload/read/delete, media-to-article linking, and browser upload acceptance remain OPEN.
 - PR #18 remains open and unmerged; Production publishing settings are untouched; no news or video was published.
+
+
+## Publication safety hold — 2026-12-06
+- The Preview environment variable `NEWS_PUBLISHING_ENABLED` is set to `false` for this branch.
+- This branch's previous verification-triggered auto-publish behavior is not approved for release.
+- Do not restore the flag or merge this branch. The only acceptable publication path requires a separate Editor-in-Chief final YES for each verified story.
