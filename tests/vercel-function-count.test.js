@@ -20,6 +20,6 @@ test("Vercel Hobby deployment stays within the 12 serverless function limit", as
   const apiDirectory = fileURLToPath(new URL("../api/", import.meta.url));
   const files = await collectApiFiles(apiDirectory);
   assert.ok(files.length <= 12, `Found ${files.length} API functions; Hobby allows at most 12: ${files.join(", ")}`);
-  assert.ok(!files.some(path => /(^|\\/)(queue-core|templateflyer-routing)\\.js$/.test(path)),
+  assert.ok(!files.some(path => path.endsWith("queue-core.js") || path.endsWith("templateflyer-routing.js")),
     "Shared helpers must remain outside /api so Vercel does not deploy them as functions");
 });
