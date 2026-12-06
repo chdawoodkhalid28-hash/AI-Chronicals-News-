@@ -2,7 +2,8 @@ name: AI Chronicals — Engineering Scheduler
 
 on:
   schedule:
-    - cron: "0 14 * * *"
+    # 04:00 Pakistan time (UTC+5).
+    - cron: "0 23 * * *"
   workflow_dispatch:
 
 permissions:
