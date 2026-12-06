@@ -47,6 +47,43 @@ jobs:
           mkdir -p reports
           node --input-type=module -e 'import { buildNewsroomOperationsReport } from "./lib/newsroom-operations.js"; console.log(JSON.stringify(buildNewsroomOperationsReport(), null, 2))' > reports/newsroom-operations-report.json
 
+      - name: Verify production site and publication safety
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_URL="https://ai-chronicals-news.vercel.app"
+          for attempt in $(seq 1 12); do
+            if curl --fail --silent --show-error --max-time 15 "$BASE_URL/api/health" -o /tmp/acn-health.json; then
+              break
+            fi
+            if [ "$attempt" -eq 12 ]; then
+              echo "Production health endpoint did not become ready."
+              exit 1
+            fi
+            sleep 5
+          done
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const health = JSON.parse(fs.readFileSync("/tmp/acn-health.json", "utf8"));
+            if (health.status !== "online") throw new Error("Production health status is not online");
+            if (health.publishing !== "disabled-pending-admin-approval") throw new Error("Publishing safety gate is not disabled");
+            console.log("Production API health is online; publishing remains disabled.");
+          '
+          curl --fail --silent --show-error --max-time 20 "$BASE_URL/" -o /tmp/acn-home.html
+          grep -q "additional-bulletin-2026-12-05.html" /tmp/acn-home.html
+          curl --fail --silent --show-error --max-time 20 "$BASE_URL/news/additional-bulletin-2026-12-05.html" -o /tmp/acn-bulletin.html
+          story_count="$(grep -o '<article class="story"' /tmp/acn-bulletin.html | wc -l | tr -d ' ')"
+          test "$story_count" -eq 10
+          curl --fail --silent --show-error --max-time 20 "$BASE_URL/graphics/news/sindh-school-holidays-2026.svg" -o /dev/null
+          {
+            echo "### Production smoke test"
+            echo "- Health endpoint: online"
+            echo "- Publishing: disabled pending admin approval"
+            echo "- Homepage: 200; bulletin link present"
+            echo "- Additional bulletin: 200; 10 story cards"
+            echo "- Editorial graphic: 200"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
