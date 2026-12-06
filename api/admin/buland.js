@@ -1,3 +1,4 @@
+import { isSafeHttpsUrl } from "../../lib/url-validation.js";
 import { timingSafeEqual } from "node:crypto";
 
 function safeEqual(a, b) {
@@ -8,7 +9,7 @@ function safeEqual(a, b) {
 
 function uniqueSources(items, brief) {
   const seen = new Set();
-  return items.filter(item => item?.url && /^https:\/\//i.test(item.url))
+  return items.filter(item => item?.url && isSafeHttpsUrl(item.url))
     .map(item => ({ title: String(item.title || "Web source").slice(0, 240), url: item.url, excerpt: brief.slice(0, 5000) }))
     .filter(item => { if (seen.has(item.url)) return false; seen.add(item.url); return true; })
     .slice(0, 8);
