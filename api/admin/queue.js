@@ -1,4 +1,4 @@
-import { authorizeTeamRequest } from "./team-auth.js";
+import { authorizeTeamRequest } from "../../lib/admin/team-auth.js";
 import { del, get, list, put } from "@vercel/blob";
 import { timingSafeEqual } from "node:crypto";
 import { ALLOWED_DECISIONS, canCreateRecord, isValidId, sanitizeItem, validateItem } from "../../lib/admin/queue-core.js";

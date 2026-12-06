@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { authorizeTeamRequest } from "./team-auth.js";
+import { authorizeTeamRequest } from "../../lib/admin/team-auth.js";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");

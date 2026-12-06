@@ -1,4 +1,4 @@
-import { authorizeTeamRequest } from "./team-auth.js";
+import { authorizeTeamRequest } from "../../lib/admin/team-auth.js";
 import { isSafeHttpsUrl } from "../../lib/url-validation.js";
 import { timingSafeEqual } from "node:crypto";
 

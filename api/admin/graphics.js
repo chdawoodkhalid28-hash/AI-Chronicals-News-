@@ -1,4 +1,4 @@
-import { authorizeTeamRequest } from "./team-auth.js";
+import { authorizeTeamRequest } from "../../lib/admin/team-auth.js";
 import { timingSafeEqual } from "node:crypto";
 import { resolveTemplate } from "../../lib/admin/templateflyer-routing.js";
 
