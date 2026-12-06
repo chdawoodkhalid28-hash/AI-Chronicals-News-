@@ -2,7 +2,8 @@ name: AI Chronicals — Newsroom Scheduler
 
 on:
   schedule:
-    - cron: "0 23 * * *"
+    # 08:00 Pakistan time (UTC+5).
+    - cron: "0 3 * * *"
   workflow_dispatch:
 
 permissions:
