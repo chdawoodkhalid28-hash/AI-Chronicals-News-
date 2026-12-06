@@ -2,7 +2,8 @@ name: AI Chronicals — Production Readiness Scheduler
 
 on:
   schedule:
-    - cron: "0 3 * * *"
+    # 19:00 Pakistan time (UTC+5).
+    - cron: "0 14 * * *"
   workflow_dispatch:
 
 permissions:
