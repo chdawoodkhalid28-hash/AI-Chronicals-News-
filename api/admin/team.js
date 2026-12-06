@@ -222,6 +222,9 @@ async function removeMember(actor, body) {
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
+  if (process.env.TEAM_MANAGEMENT_ENABLED !== "true") {
+    return res.status(503).json({ error: "Team Management is disabled until the database migration and owner sign-in are configured." });
+  }
   res.setHeader("Vary", "Authorization");
   res.setHeader("X-Content-Type-Options", "nosniff");
   try {
