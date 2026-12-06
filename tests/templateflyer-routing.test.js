@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveTemplate } from "../api/admin/templateflyer-routing.js";
+import { resolveTemplate } from "../lib/admin/templateflyer-routing.js";
 import graphicsHandler, { createGraphicsHandler } from "../api/admin/graphics.js";
 import { readFile } from "node:fs/promises";
 
