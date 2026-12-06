@@ -339,7 +339,10 @@ document.getElementById("exportQueue").addEventListener("click",()=>{const data=
 document.getElementById("importQueue").addEventListener("change",async(event)=>{
   const file=event.target.files&&event.target.files[0];if(!file)return;
   try{
-    const parsed=JSON.parse(await file.text());
+    if(!/\.json$/i.test(file.name||""))throw new Error("براہ کرم صرف .json فائل منتخب کریں؛ تصویر یا دوسری فائل نہیں۔");
+    let parsed;
+    try{parsed=JSON.parse(await file.text());}
+    catch{throw new Error("منتخب فائل درست JSON نہیں۔ تصویر (JPG/PNG) کے بجائے .json فائل منتخب کریں۔");}
     if(!Array.isArray(parsed)||parsed.length>100)throw new Error("Queue JSON کی ساخت درست نہیں یا 100 سے زیادہ ریکارڈ ہیں۔");
     const valid=parsed.filter(item=>item&&typeof item==="object"&&item.payload&&item.payload.executionSummary&&item.payload.buland&&typeof item.id==="string");
     if(!valid.length)throw new Error("کوئی قابلِ درآمد نیوز روم ریکارڈ نہیں ملا۔");
@@ -370,7 +373,7 @@ document.getElementById("diagnosticsButton").addEventListener("click",async()=>{
       "Admin password: "+(c.adminPasswordConfigured?"configured":"MISSING"),
       "OpenAI API key: "+(c.openAIKeyConfigured?"configured":"MISSING"),
       "Blob token (presence only): "+(c.blobTokenConfigured?"configured — server read/write still needs acceptance test":"not configured"),
-      "Approval Queue: "+(data.approvalQueuePersistence||"browser-local-only"),
+      "Approval Queue: "+(c.approvalQueuePersistence||"browser-local-only"),
       "Publishing: "+(data.publishing||"unknown"),
       "Checked: "+(data.checkedAt||"unknown")
     ].join("\\n");
