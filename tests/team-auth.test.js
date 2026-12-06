@@ -172,3 +172,12 @@ test("configured owner receives owner access only through verified Supabase iden
   assert.equal(result.actor.role, "owner");
   assert.equal(upsert, true);
 });
+
+test("every protected API imports the shared team-auth helper from lib", async () => {
+  const routes = ["access", "agent", "buland", "department-team", "draft", "graphics", "queue"];
+  for (const route of routes) {
+    const source = await readFile(new URL("../api/admin/" + route + ".js", import.meta.url), "utf8");
+    assert.match(source, /from ["']\.\.\/\.\.\/lib\/admin\/team-auth\.js["']/);
+    assert.doesNotMatch(source, /from ["']\.\/team-auth\.js["']/);
+  }
+});
