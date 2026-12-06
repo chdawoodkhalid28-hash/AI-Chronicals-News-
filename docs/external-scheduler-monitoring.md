@@ -4,11 +4,11 @@
 
 | Job | PKT | GitHub Actions cron (UTC) |
 | --- | --- | --- |
-| Newsroom | 04:00 daily | 23:00 daily (previous PKT date) |
-| Production readiness | 08:00 daily | 03:00 daily |
-| Engineering | 19:00 daily | 14:00 daily |
+| Engineering and quality | 04:00 daily | 23:00 daily (previous PKT date) |
+| Newsroom research | 08:00 daily | 03:00 daily |
+| Production readiness | 19:00 daily | 14:00 daily |
 
-GitHub Actions scheduled workflows are best-effort and can be delayed. They run only when the workflow files exist on the repository's default branch. The workflows are proposed on this preview branch and are not active until separately reviewed and merged to the default branch.
+GitHub Actions scheduled workflows are best-effort and can be delayed. They run only when the workflow files exist on the repository's default branch. The schedule definitions are merged to the repository default branch (`main`). Those workflows check out the runtime implementation from `ai-newsroom-foundation`. The first daily executions still need to be observed and their reports inspected.
 
 ## Execution model — independent of Vercel
 
@@ -46,9 +46,8 @@ For that API only:
 
 ## Activation
 
-1. Review and approve the scheduler PR.
-2. Merge the workflow files and required runtime modules into the repository's default branch. GitHub scheduled events do not run from a non-default branch.
-3. Optionally add the two Supabase GitHub Actions secrets for database readiness reports.
-4. After merge, verify the first scheduled workflow runs and inspect its JSON artifact.
+1. Scheduler runtime is merged to `ai-newsroom-foundation`; schedule definitions are merged to `main`.
+2. Add the two Supabase GitHub Actions secrets for live database readiness reports. Without them, readiness is reported as `not_configured`.
+3. Verify the first daily schedule executions and inspect each JSON artifact.
 
 The optional Vercel API migration and secrets are separate; they are not prerequisites for GitHub Actions to execute the local scheduled jobs.
