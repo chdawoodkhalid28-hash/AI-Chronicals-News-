@@ -58,8 +58,20 @@ For each admin assignment:
 
 The five specialist roles are separate model invocations coordinated by the department Director; they are not persistent background services. This is a meaningful separation of AI tasks, but not five long-running agents with their own hosting or memory. Graphics briefs include a prompt. An admin can optionally generate an actual image on demand from each department report using the authenticated `api/admin/graphics` endpoint (`gpt-image-1`, medium quality, 1024×1024); images are returned to the browser for review/download and are not automatically published or stored in Blob. Image generation may incur API usage costs. The system does not grant image licensing or factual authenticity.
 
+## Restored static-edition publishing workflow
+The public website uses the original static-file publishing path; it does not require the AI approval queue to publish:
+1. Prepare a complete Urdu + English article in news/daily-bulletin-YYYY-MM-DD.html (or a dated special-edition file).
+2. Add original/licensed editorial graphics under graphics/news/; label AI illustrations clearly and never present them as documentary photographs.
+3. Add or update the Urdu homepage cards in index.html and English homepage cards in en/index.html, linking to the article anchors.
+4. Check every source URL, article anchor, image path, language version, publication date and rights/credit note.
+5. After human admin approval, commit the reviewed static files to the existing main branch. Vercel's existing Git integration builds and deploys the commit to the live website.
+6. Verify the production homepage, both language routes and every new article/graphic URL return HTTP 200 before reporting publication complete.
+7. Never edit or remove already-published editions unless the owner explicitly requests a correction or takedown.
+
+The private AI Approval Queue remains a research/review archive. Its publication: DISABLED flag means AI queue auto-publishing is disabled, not that the static GitHub-to-Vercel publication path is disabled. Do not add a second publishing service or store public news drafts in private Blob.
+
 ## Editorial safeguards and known limitations
-- Every result is marked `PENDING_ADMIN_APPROVAL`; publication is disabled.
+- AI-generated newsroom runs remain `PENDING_ADMIN_APPROVAL`; the AI queue never publishes by itself. The restored static-edition workflow is active after explicit human admin approval and a reviewed GitHub commit to `main`.
 - A model's web-search citations do not prove that every linked page was opened or independently authenticated. Claims needing verification must remain visible.
 - AI assessments are not external human verification. Primary-source review and real-world confirmation may still be required.
 - The admin dashboard stores completed run records and review decisions in a private Vercel Blob store (`ai-chronicals-news-private-persistence`, region `bom1`, access `private`) through the authenticated `/api/admin/queue` endpoint. The browser localStorage queue remains as a local fallback and JSON import/export backup; use the admin Sync control to load and merge records across devices.
@@ -68,7 +80,7 @@ The five specialist roles are separate model invocations coordinated by the depa
 - The admin browser tab must remain open until the run completes.
 - A full run can consume substantial model API usage because it performs central research plus 26 department search and package workflows. Department runs are throttled in batches of two, with a short pause between batches; transient upstream failures receive one retry and requests have a timeout. These safeguards reduce but do not eliminate rate-limit failures.
 - The legacy public Blob store is not used for draft persistence.
-- No news is automatically published. Do not enable publishing or production deployment without explicit admin approval.
+- No AI run or unattended queue action publishes news. Static-edition publication requires explicit human admin approval, source/rights review, and a reviewed GitHub commit.
 
 ## Graphics and department TemplateFlyers
 - Ten distinct department master flyers: [Open the 10 Department Master TemplateFlyers](/graphics/department-templateflyers.html).
