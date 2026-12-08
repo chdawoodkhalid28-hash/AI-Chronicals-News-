@@ -80,14 +80,14 @@ test("dynamic cross-functional departments require a recognized story beat", asy
 });
 
 test("graphics API requires VERIFIED status and an explicit human attestation", () => {
-  assert.match(apiSource, /verificationStatus !== "VERIFIED" \\|\\| !verificationAttested/);
-  assert.match(apiSource, /body\\.verificationAttested === true/);
-  assert.match(apiSource, /human_verification_attestation_required/);
+  assert.ok(apiSource.includes('verificationStatus !== "VERIFIED" || !verificationAttested'));
+  assert.ok(apiSource.includes("body.verificationAttested === true"));
+  assert.ok(apiSource.includes("human_verification_attestation_required"));
 });
 
 test("Admin Graphics requires a human source-verification checkbox before generation", () => {
-  assert.match(admin, /verificationCheckbox\\.type="checkbox"/);
-  assert.match(admin, /graphicButton\\.disabled=!verificationCheckbox\\.checked/);
-  assert.match(admin, /verificationStatus:"VERIFIED",verificationAttested:true/);
-  assert.doesNotMatch(admin, /verificationStatus:fact\\.overallStatus/);
+  assert.ok(admin.includes('verificationCheckbox.type="checkbox"'));
+  assert.ok(admin.includes("graphicButton.disabled=!verificationCheckbox.checked"));
+  assert.ok(admin.includes('verificationStatus:"VERIFIED",verificationAttested:true'));
+  assert.ok(!admin.includes("verificationStatus:fact.overallStatus"));
 });
