@@ -59,7 +59,9 @@ test("the old incorrect downstream count is absent", () => {
   assert.ok(html.includes("26 DIRECTOR WORKFLOWS ROUTED"));
 });
 
-\ntest("story beat selects the relevant master before the department default", async () => {
+
+
+test("story beat selects the relevant master before the department default", async () => {
   const result = await resolveTemplate("Politics", "sports");
   assert.equal(result.status, "ROUTED");
   assert.equal(result.template, "Sports");
