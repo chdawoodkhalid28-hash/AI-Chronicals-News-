@@ -1,0 +1,35 @@
+name: TemplateFlyer verification
+
+on:
+  push:
+    branches:
+      - department/official-master-graphics-standard
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "admin.html"
+      - "api/admin/graphics.js"
+      - "graphics/**"
+      - "lib/admin/templateflyer-routing.js"
+      - "tests/templateflyer.test.js"
+      - "package.json"
+      - ".github/workflows/templateflyer-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  templateflyer-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run complete automated test suite
+        run: npm test
