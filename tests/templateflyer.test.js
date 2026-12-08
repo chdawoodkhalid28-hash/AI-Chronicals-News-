@@ -1,4 +1,5 @@
-import test from "node:test";\nimport { resolveTemplate } from "../lib/admin/templateflyer-routing.js";
+import test from "node:test";
+import { resolveTemplate } from "../lib/admin/templateflyer-routing.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
@@ -6,7 +7,8 @@ const [html, routingText, departmentSource, admin, apiSource] = await Promise.al
   readFile(new URL("../graphics/department-templateflyers.html", import.meta.url), "utf8"),
   readFile(new URL("../graphics/templateflyer-routing.json", import.meta.url), "utf8"),
   readFile(new URL("../api/admin/department-team.js", import.meta.url), "utf8"),
-  readFile(new URL("../admin.html", import.meta.url), "utf8"),\n  readFile(new URL("../api/admin/graphics.js", import.meta.url), "utf8")
+  readFile(new URL("../admin.html", import.meta.url), "utf8"),
+  readFile(new URL("../api/admin/graphics.js", import.meta.url), "utf8")
 ]);
 const routing = JSON.parse(routingText);
 const departmentBody = departmentSource.match(/const DEPARTMENTS = \{([\s\S]*?)\n\};/)?.[1] || "";
