@@ -79,7 +79,15 @@ test("dynamic cross-functional departments require a recognized story beat", asy
   assert.equal(result.reason, "story_beat_required");
 });
 
-test("graphics API enforces VERIFIED status and receives newsroom verification state", () => {
-  const api = apiSource;
-  assert.match(api, /verificationStatus !== "VERIFIED"/);
+test("graphics API requires VERIFIED status and an explicit human attestation", () => {
+  assert.match(apiSource, /verificationStatus !== "VERIFIED" \\|\\| !verificationAttested/);
+  assert.match(apiSource, /body\\.verificationAttested === true/);
+  assert.match(apiSource, /human_verification_attestation_required/);
+});
+
+test("Admin Graphics requires a human source-verification checkbox before generation", () => {
+  assert.match(admin, /verificationCheckbox\\.type="checkbox"/);
+  assert.match(admin, /graphicButton\\.disabled=!verificationCheckbox\\.checked/);
+  assert.match(admin, /verificationStatus:"VERIFIED",verificationAttested:true/);
+  assert.doesNotMatch(admin, /verificationStatus:fact\\.overallStatus/);
 });
