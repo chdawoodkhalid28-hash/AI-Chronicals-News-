@@ -516,7 +516,7 @@ async function callDepartmentTeam(department,payload,password){
       return data.result;
     }catch(error){
       lastError=error;
-      const retryable=!error.status||error.status===429||error.status>=500;
+      const retryable=!error.status||(error.status>=500&&error.status!==429);
       if(attempt===0&&retryable){await new Promise(resolve=>setTimeout(resolve,1400));continue;}
       throw error;
     }
@@ -541,6 +541,7 @@ button.addEventListener("click",async()=>{
   const departmentStates=Object.fromEntries(departments.map(([key])=>[key,"QUEUED"]));
   let completed=0;
   let research=null;
+  let providerFallbackTriggered=false;
   renderDepartmentProgress(departmentStates);
   try{
     statusBox.textContent="بلند مرکزی اسائنمنٹ تیار کر رہا ہے…";
@@ -609,6 +610,14 @@ button.addEventListener("click",async()=>{
     const payload={instruction,centralBrief:research.researchBrief,language};
     const batchSize=2;
     for(let i=0;i<departments.length;i+=batchSize){
+      if(providerFallbackTriggered){
+        for(const [key] of departments.slice(i)){
+          departmentStates[key]="SKIPPED";
+          failures.push({department:key,error:"Skipped after first RSS fallback to avoid repeated quota-exhausted AI calls."});
+        }
+        renderDepartmentProgress(departmentStates);
+        break;
+      }
       const batch=departments.slice(i,i+batchSize);
       batch.forEach(([key])=>{departmentStates[key]="RUNNING";});
       renderDepartmentProgress(departmentStates);
@@ -618,8 +627,11 @@ button.addEventListener("click",async()=>{
       }));
       for(let j=0;j<settled.length;j++){
         const item=settled[j], key=batch[j][0];
-        if(item.status==="fulfilled"){departmentTeams[item.value[0]]=item.value[1];departmentStates[key]="SUCCESS";}
-        else{departmentStates[key]="FAILED";failures.push({department:key,error:item.reason&&item.reason.message?item.reason.message:"Department team failed"});}
+        if(item.status==="fulfilled"){
+          departmentTeams[item.value[0]]=item.value[1];
+          departmentStates[key]=item.value[1].fallbackMode?"HOLD — RSS FALLBACK":"SUCCESS";
+          if(item.value[1].fallbackMode)providerFallbackTriggered=true;
+        } else{departmentStates[key]="FAILED";failures.push({department:key,error:item.reason&&item.reason.message?item.reason.message:"Department team failed"});}
         completed++;
         progressBox.textContent=completed+" / 26 شعبہ جاتی ٹیمیں مکمل — "+failures.length+" ناکام";
         renderDepartmentProgress(departmentStates);
