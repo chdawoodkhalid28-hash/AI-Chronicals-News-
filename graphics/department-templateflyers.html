@@ -255,7 +255,7 @@ button{background:linear-gradient(110deg,#087fbd,#455ee4 55%,#a23fc1)!important;
   window.addEventListener("message",event=>{
     if(event.origin!==window.location.origin||!event.data||event.data.type!=="ACN_TEMPLATE_STORY")return;
     const data=event.data;
-    const clean=value=>String(value||"").replace(/[\\u0000-\\u001f\\u007f]/g," ").trim().slice(0,1200);
+    const clean=value=>String(value||"").replace(/[\x00-\x1f\x7f]/g," ").trim().slice(0,1200);
     const headline=clean(data.headline)||"Verified headline pending";
     const summary=clean(data.summary)||"Add confirmed details before export.";
     const topic=(clean(data.category)+" "+clean(data.desk)).toLowerCase();
