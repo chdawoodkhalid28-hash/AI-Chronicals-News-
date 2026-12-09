@@ -551,6 +551,59 @@ button.addEventListener("click",async()=>{
     });
     research=await researchResponse.json();
     if(!researchResponse.ok)throw new Error((research.error||"Buland research failed")+(research.detail?": "+research.detail:""));
+    if(research.fallbackMode){
+      const retrievedAt=research.retrievedAt||new Date().toISOString();
+      const rssSources=Array.isArray(research.sources)?research.sources:[];
+      const first=rssSources[0]||null;
+      departmentTeams.research_desk={
+        department:"research_desk",directorTitle:"Director Research",status:"HOLD",
+        executiveSummary:rssSources.length
+          ? "مفت RSS سے "+rssSources.length+" ممکنہ خبری سراغ ملے؛ اصل مضامین کی تصدیق باقی ہے۔"
+          : "مفت RSS سے کوئی قابلِ استعمال سراغ نہیں ملا۔",
+        searchTeam:{searchFocus:"Buland free RSS fallback",sources:rssSources},
+        researchTeam:{
+          keyFacts:[],timeline:rssSources.map(x=>({title:x.title,publishedAt:x.publishedAt,source:x.sourceName})),
+          context:"یہ صرف RSS metadata ہے؛ اصل مضامین کھول کر آزادانہ تصدیق نہیں کی گئی۔",
+          claimsNeedingVerification:rssSources.map(x=>x.title),
+          sourceLimitations:["RSS headline is a lead, not a verified fact.","Original source pages must be opened and claims independently checked."]
+        },
+        storylineTeam:{
+          headline:first?first.title:"غیر تصدیق شدہ خبری سراغ",
+          dek:"RSS متبادل طریقہ استعمال ہوا۔ یہ اشاعتی خبر نہیں، صرف تحقیق کے لیے سراغ ہیں۔",
+          category:"research",article:"اصل ماخذ کا مضمون کھولیں، متعلقہ دعووں کی تصدیق کریں، اور بنیادی ماخذ یا دو آزاد معتبر ذرائع حاصل کریں۔",
+          socialCaption:"ابتدائی سراغ — تصدیق جاری ہے۔"
+        },
+        factCheckTeam:{
+          overallStatus:"HOLD",claimChecks:[],
+          missingEvidence:["اصل مضامین کا متن","بنیادی/سرکاری ماخذ یا دو آزاد معتبر ذرائع","دعویٰ بہ دعویٰ تصدیق"],
+          riskNotes:["RSS metadata alone does not establish truth."]
+        },
+        graphicsTeam:{visualConcept:"تصدیق مکمل ہونے کے بعد خبر کے مطابق گرافک بنائیں۔",imagePrompt:"",rightsAndAuthenticityChecks:["کوئی تصویر تیار نہیں کی گئی؛ حقوق کی جانچ باقی ہے۔"]},
+        presentationTeam:{contentOrder:["HOLD — verification required"],websitePresentation:"اشاعت یا عوامی نمائش نہ کریں۔",socialVariants:[],seoTitle:"",metaDescription:"",keywords:[]},
+        directorFindings:["AI provider quota unavailable; free Google News RSS fallback used.","No AI-generated factual claims were added."],
+        actionPlan:["ہر RSS نتیجے کا اصل مضمون کھولیں","اصل اشاعت/اپ ڈیٹ کا وقت نوٹ کریں","اہم دعووں کو بنیادی ماخذ یا دو آزاد معتبر ذرائع سے جانچیں"],
+        issues:["یہ RSS-only ریکارڈ اشاعت کے لیے تیار نہیں۔"],
+        directorRecommendation:"HOLD — اصل ماخذ اور آزادانہ تصدیق درکار ہے۔",
+        editorialStatus:"PENDING_ADMIN_APPROVAL",publication:"DISABLED",
+        searchResearch:{independentSearchPerformed:true,fallbackProvider:"google-news-rss",sourceCount:rssSources.length,sources:rssSources,dossier:research.researchBrief},
+        executionModel:{search:"Google News RSS; no paid model/API call",specialistRoles:0,note:"محدود fallback؛ مکمل 26 شعبہ جاتی ماڈل رن نہیں ہوا۔"}
+      };
+      for(const [key] of departments){
+        if(key!=="research_desk")failures.push({department:key,error:"Skipped to avoid repeated quota-exhausted AI calls; RSS-only fallback is HOLD."});
+      }
+      const fallbackReport={
+        buland:{instruction,centralResearchBrief:research.researchBrief,sources:rssSources},
+        language,departmentTeams,
+        executionSummary:{requestedDepartments:26,completedDepartments:1,failedDepartments:25,passRecommendations:0,reviseRecommendations:0,holdRecommendations:1,failures,editorialStatus:"PENDING_ADMIN_APPROVAL",publication:"DISABLED",fallbackProvider:"google-news-rss",retrievedAt},
+        partial:true,
+        limitations:["Quota-aware fallback used free Google News RSS only.","RSS headlines are unverified leads; original articles have not been opened or independently authenticated.","The remaining 25 department AI runs were deliberately skipped to avoid repeated quota-exhausted API calls.","No story is published; owner approval remains mandatory."]
+      };
+      renderReport(fallbackReport);outputPanel.hidden=false;
+      try{saveRunToQueue(fallbackReport);statusBox.textContent="مفت RSS متبادل رپورٹ Approval Queue میں محفوظ کرنے کی کوشش کی گئی؛ تمام نتائج HOLD ہیں۔ اشاعت بند ہے۔";}
+      catch(storageError){statusBox.textContent="RSS رپورٹ تیار ہے مگر Queue میں محفوظ نہیں ہو سکی؛ JSON Export کریں۔";}
+      progressBox.textContent="مفت RSS fallback مکمل — 1 تحقیقاتی ریکارڈ، 25 شعبے quota کی وجہ سے روکے گئے";
+      return;
+    }
     progressBox.textContent="مرحلہ 2 / 3 — 26 ڈائریکٹرز اپنی الگ سرچ و ریسرچ ٹیمیں چلا رہے ہیں";
     statusBox.textContent="بلند کا مرکزی brief تیار ہے۔ اب ہر شعبہ اپنی تازہ ویب سرچ، تحقیق، اسٹوری لائن، گرافکس اور پریزنٹیشن تیار کرے گا…";
     const payload={instruction,centralBrief:research.researchBrief,language};
