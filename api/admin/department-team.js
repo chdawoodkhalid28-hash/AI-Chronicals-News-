@@ -176,7 +176,9 @@ export default async function handler(req, res) {
         task: "Prepare contentOrder, websitePresentation, socialVariants, seoTitle, metaDescription and keywords. Do not claim anything was published or distributed."
       }
     ];
-    const roleResults = await Promise.all(roleSpecs.map(async role => {
+    const roleResults = [];
+    // Run specialist calls sequentially so a quota response stops later model calls immediately.
+    for (const role of roleSpecs) {
       const message = await openAIChat({
         model: "gpt-4.1-mini",
         temperature: 0.15,
@@ -192,8 +194,8 @@ export default async function handler(req, res) {
       let parsed;
       try { parsed = JSON.parse(message.content); }
       catch { throw new Error(role.name + " returned invalid JSON"); }
-      return [role.key, parsed];
-    }));
+      roleResults.push([role.key, parsed]);
+    }
 
     const team = Object.fromEntries(roleResults);
     const malformedRole = roleSpecs.find(role =>
