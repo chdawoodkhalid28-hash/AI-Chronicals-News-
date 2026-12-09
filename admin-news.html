@@ -81,8 +81,8 @@ a{color:#e5c77f}
 </section>
 <section class="panel" id="mediaPanel">
 <h2>تصاویر اور ویڈیوز — Private Media Library</h2>
-<p class="muted">JPEG, PNG, WebP, GIF, MP4 اور WebM؛ زیادہ سے زیادہ 3 MB فی فائل (Vercel serverless request limit کی وجہ سے)۔ Alt text اختیاری ہے۔ AI-generated فائل پر واضح لیبل محفوظ ہوگا۔ کوئی فائل public نہیں ہوگی۔</p>
-<label for="mediaFile">تصویر یا ویڈیو منتخب کریں</label><input id="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm">
+<p class="muted">JPEG, PNG, WebP, GIF, محفوظ SVG, MP4 اور WebM؛ زیادہ سے زیادہ 3 MB فی فائل (Vercel serverless request limit کی وجہ سے)۔ Alt text اختیاری ہے۔ AI-generated فائل پر واضح لیبل محفوظ ہوگا۔ کوئی فائل public نہیں ہوگی۔</p>
+<label for="mediaFile">تصویر یا ویڈیو منتخب کریں</label><input id="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml,.svg,video/mp4,video/webm">
 <label for="mediaAlt">Alt text — اختیاری</label><input id="mediaAlt" maxlength="500" placeholder="تصویر یا ویڈیو کی مختصر وضاحت">
 <label for="mediaCredit">Source / Credit</label><input id="mediaCredit" maxlength="500" placeholder="Photographer, publisher, licence یا AI-generation credit">
 <label for="mediaSource">Source URL — HTTPS only</label><input id="mediaSource" type="url" placeholder="https://...">
@@ -224,7 +224,7 @@ $("uploadMedia").addEventListener("click",async()=>{
  try{
   const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=()=>reject(new Error("Could not read selected file"));reader.readAsDataURL(file);});
   const result=await mediaApi("POST",{data,mimeType:file.type,altText:$("mediaAlt").value,sourceCredit:$("mediaCredit").value,sourceUrl:$("mediaSource").value,rightsStatus:$("mediaRights").value,articleId:$("mediaArticle").value||null,aiGenerated:$("mediaAi").checked});
-  $("mediaStatus").textContent="Uploaded privately. Asset ID: "+result.data.asset.id+" | Type: "+result.data.asset.mediaType+" | AI label: "+(result.data.aiLabel||"Not AI-generated");
+  $("mediaStatus").textContent="SVG / media uploaded privately. Asset ID: "+result.data.asset.id+" | Type: "+result.data.asset.mediaType+" | AI label: "+(result.data.aiLabel||"Not AI-generated");
   $("mediaFile").value="";$("mediaAlt").value="";$("mediaCredit").value="";$("mediaSource").value="";$("mediaAi").checked=false;
   await loadMedia();
  }catch(e){$("mediaStatus").textContent=e.message;}
