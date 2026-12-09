@@ -45,3 +45,18 @@ test("malformed XML and non-HTTPS article links are ignored", () => {
   assert.deepEqual(parseNewsRss("<rss><channel><item><title>bad"), []);
   assert.deepEqual(parseNewsRss("<rss><channel><item><title>Bad</title><link>http://example.com</link></item></channel></rss>"), []);
 });
+
+test("curated publisher RSS entries retain direct article links and publisher metadata", () => {
+  const xml = "<rss><channel><item><title>Regional update</title><link>https://publisher.example/news/123</link><pubDate>Wed, 09 Dec 2026 01:00:00 GMT</pubDate></item></channel></rss>";
+  const items = parseNewsRss(xml, {
+    feedUrl: "https://publisher.example/rss",
+    retrievedAt: "2026-12-09T01:05:00.000Z",
+    sourceName: "Publisher Example",
+    sourceUrl: "https://publisher.example",
+    searchScope: "curated-publisher-feed"
+  });
+  assert.equal(items[0].sourceName, "Publisher Example");
+  assert.equal(items[0].sourceUrl, "https://publisher.example");
+  assert.equal(items[0].url, "https://publisher.example/news/123");
+  assert.equal(items[0].searchScope, "curated-publisher-feed");
+});
