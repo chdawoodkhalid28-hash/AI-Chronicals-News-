@@ -1,5 +1,6 @@
 import { authorizeTeamRequest } from "../../lib/admin/team-auth.js";
 import { timingSafeEqual } from "node:crypto";
+import { searchFreeNewsRss, makeRssOnlyDepartmentResult } from "../../lib/admin/free-news-research.js";
 
 const DEPARTMENTS = {
   newsroom: "Newsroom / Editor-in-Chief",
@@ -54,7 +55,7 @@ async function openAIChat(body) {
         const message = data && data.error && data.error.message ? data.error.message : "Upstream AI request failed";
         const error = new Error(message);
         error.status = response.status;
-        if (attempt === 0 && (response.status === 429 || response.status >= 500)) {
+        if (attempt === 0 && response.status >= 500) {
           await new Promise(resolve => setTimeout(resolve, 900));
           lastError = error;
           continue;
@@ -269,9 +270,25 @@ export default async function handler(req, res) {
       result
     });
   } catch (error) {
-    return res.status(error.status || 500).json({
-      error: "Department team execution failed",
-      detail: error.message
-    });
+    // Quota/rate-limit errors are not retried. Fall back to free RSS metadata and keep the desk on HOLD.
+    try {
+      const rssItems = await searchFreeNewsRss(title + " " + instruction, { language, limit: 8 });
+      const result = makeRssOnlyDepartmentResult({ department, title, instruction, items: rssItems });
+      return res.status(200).json({
+        ok: true, department, directorTitle: result.directorTitle,
+        status: "HOLD", fallbackMode: true, provider: "google-news-rss",
+        providerError: String(error.message || error).slice(0, 400),
+        result
+      });
+    } catch (rssError) {
+      const result = makeRssOnlyDepartmentResult({ department, title, instruction, items: [] });
+      result.issues.push("RSS fallback failed: " + String(rssError.message || rssError).slice(0, 300));
+      return res.status(200).json({
+        ok: true, department, directorTitle: result.directorTitle,
+        status: "HOLD", fallbackMode: true, provider: "google-news-rss-unavailable",
+        providerError: String(error.message || error).slice(0, 400),
+        result
+      });
+    }
   }
 }
