@@ -79,7 +79,7 @@ test("GET returns newsroom articles with their source records", async () => {
   assert.equal(res.body.items.length, 1);
   assert.equal(res.body.items[0].sources.length, 1);
   assert.equal(res.body.publication, "NOT_PUBLISHED");
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
   assert.equal(calls.every(call => call.method === "GET"), true);
   assert.equal(calls.every(call => call.headers.apikey === "test-only-secret"), true);
 });
@@ -166,8 +166,9 @@ test("PATCH refuses verification without two independent publishers or one offic
 
 test("PATCH verifies a story but keeps public publication disabled pending final user YES", async () => {
   const calls = mockDatabase(({ table, method, body }) => {
-    if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "pending_verification", publication_status: "disabled" }];
+    if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "pending_verification", publication_status: "disabled", headline: "Verified test headline", category: "politics" }];
     if (table === "news_sources") return [{ source_url: "https://one.example/story" }, { source_url: "https://two.example/story" }];
+    if (table === "media_assets") return [{ id: "44444444-4444-4444-8444-444444444444", media_type: "image", rights_status: "pending_review" }];
     if (table === "news_articles" && method === "PATCH") {
       assert.equal(body.editorial_status, "verified");
       assert.equal(body.publication_status, "disabled");
