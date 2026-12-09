@@ -251,6 +251,49 @@ button{background:linear-gradient(110deg,#087fbd,#455ee4 55%,#a23fc1)!important;
     }
     if(target) document.getElementById(target)?.scrollIntoView({behavior:"smooth",block:"start"});
   };
+  /* Same-origin story handoff from News Management into the selected Master TemplateFlyer. */
+  window.addEventListener("message",event=>{
+    if(event.origin!==window.location.origin||!event.data||event.data.type!=="ACN_TEMPLATE_STORY")return;
+    const data=event.data;
+    const clean=value=>String(value||"").replace(/[\\u0000-\\u001f\\u007f]/g," ").trim().slice(0,1200);
+    const headline=clean(data.headline)||"Verified headline pending";
+    const summary=clean(data.summary)||"Add confirmed details before export.";
+    const topic=(clean(data.category)+" "+clean(data.desk)).toLowerCase();
+    const beat=topic.includes("court")||topic.includes("legal")?"courts":
+      topic.includes("crime")||topic.includes("safety")?"crime":
+      topic.includes("weather")||topic.includes("climate")||topic.includes("disaster")?"weather":
+      topic.includes("business")||topic.includes("econom")||topic.includes("finance")||topic.includes("agri")?"business":
+      topic.includes("health")||topic.includes("science")||topic.includes("technology")||topic.includes("tech")?"health":
+      topic.includes("education")?"education":topic.includes("sport")?"sports":
+      topic.includes("culture")||topic.includes("entertain")?"entertainment":
+      topic.includes("world")||topic.includes("foreign")||topic.includes("international")?"world":
+      topic.includes("politic")||topic.includes("government")?"politics":"";
+    if(beatSelect&&beat)beatSelect.value=beat;
+    if(departmentSelect){
+      const option=[...departmentSelect.options].find(item=>item.value&&topic.includes(item.value.toLowerCase()));
+      if(option)departmentSelect.value=option.value;
+      else if(beat)departmentSelect.value="";
+    }
+    applyDepartmentFilter();
+    const target=beat?routeByBeat[beat]:null;
+    const card=target?document.getElementById(target):null;
+    if(card){
+      const title=card.querySelector(".headline");
+      const deck=card.querySelector(".deck");
+      if(title)title.textContent=headline;
+      if(deck)deck.textContent=summary;
+      const kicker=card.querySelector(".kicker");
+      if(kicker)kicker.textContent=(clean(data.category)||"NEWS")+" · "+(clean(data.status)||"PREVIEW").replace(/_/g," ").toUpperCase();
+      const module=card.querySelector(".modules .module span");
+      if(module)module.textContent=(Array.isArray(data.sources)?data.sources.map(clean).filter(Boolean).slice(0,2).join(" · "):"")||"Source details pending";
+      const note=card.querySelector(".editnote");
+      if(note)note.textContent="NEWS MANAGEMENT HANDOFF · "+(clean(data.status)||"PREVIEW").toUpperCase()+" · Preview only. Confirm image rights and facts before publication.";
+      document.title="TemplateFlyer Preview — "+headline.slice(0,70);
+      setStatus("خبر "+templateNames[target]+" Master Template میں لوڈ ہو گئی ہے۔ یہ صرف Preview ہے؛ اشاعت خودکار نہیں۔");
+    }else{
+      setStatus("خبر موصول ہوئی؛ متعلقہ Story Beat منتخب کریں تاکہ درست Template کھلے۔");
+    }
+  });
   departmentSelect?.addEventListener("change",applyDepartmentFilter);
   beatSelect?.addEventListener("change",applyDepartmentFilter);
   document.getElementById("show-all-templates")?.addEventListener("click",()=>{
