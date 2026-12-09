@@ -108,4 +108,33 @@ main{max-width:1600px;margin:auto;padding:30px clamp(12px,3vw,42px) 72px}
 <div class="copy"><span class="tag" contenteditable="true">THE STORY IN FOCUS / VERIFIED</span><h2 contenteditable="true">WHEN THE<br>STORY BREAKS</h2><p contenteditable="true">A concise verified summary. Name the place, explain what is confirmed and identify what remains unknown.</p></div>
 <div class="ticker"><b contenteditable="true">NEWS ALERT</b><span contenteditable="true">Replace with a confirmed ticker line · source and update time required</span></div></div>
 <div class="controls"><span>Light streaks / cinematic beam / alert ticker</span><button onclick="window.print()">Print / PDF</button></div><p class="note">Use for special coverage openers and studio wall graphics; keep the ticker factual and timestamped.</p></article>
+<script>
+/* Secure same-origin handoff from the authenticated News Management screen. */
+window.addEventListener("message",event=>{
+ if(event.origin!==window.location.origin||!event.data||event.data.type!=="ACN_BROADCAST_STORY")return;
+ const data=event.data;
+ const clean=value=>String(value||"").replace(/[\\u0000-\\u001f\\u007f]/g," ").trim().slice(0,1200);
+ const headline=clean(data.headline)||"Verified headline pending";
+ const summary=clean(data.summary)||"No summary supplied — add confirmed details before export.";
+ const sources=Array.isArray(data.sources)?data.sources.map(clean).filter(Boolean).slice(0,3):[];
+ const status=clean(data.status).toUpperCase().replace(/_/g," ");
+ const category=clean(data.category||data.desk||"NEWS").toUpperCase();
+ const lower=document.querySelector(".lower");
+ if(lower){
+  const h=lower.querySelector(".strap .copy h2");if(h)h.textContent=headline;
+  const p=lower.querySelector(".strap .copy p");if(p)p.textContent=[summary,sources.length?"SOURCE: "+sources.join(" · "):"SOURCE CHECK REQUIRED", "STATUS: "+status].join(" · ");
+  const label=lower.querySelector(".strap .red");if(label)label.textContent=status==="VERIFIED"?"VERIFIED":status.includes("DEVELOP")?"DEVELOPING":"NEWS UPDATE";
+  const top=lower.querySelector(".topline .micro");if(top)top.textContent=category+" · AI CHRONICALS NEWS";
+  const date=lower.querySelector(".topline .live");if(date)date.textContent="EDITORIAL PREVIEW";
+ }
+ const headlinePanel=document.querySelector(".depth h2");if(headlinePanel)headlinePanel.textContent=headline;
+ const explainer=document.querySelector(".depth p");if(explainer)explainer.textContent=summary;
+ const bulletin=document.querySelector(".cine .copy h2");if(bulletin)bulletin.textContent=headline;
+ const bulletinSummary=document.querySelector(".cine .copy p");if(bulletinSummary)bulletinSummary.textContent=summary;
+ const tickerLabel=document.querySelector(".cine .ticker b");if(tickerLabel)tickerLabel.textContent=category;
+ const ticker=document.querySelector(".cine .ticker span");if(ticker)ticker.textContent=headline+" — "+status+(sources.length?" · SOURCE: "+sources[0]:" · SOURCE CHECK REQUIRED");
+ document.title="Broadcast Preview — "+headline.slice(0,70);
+ const note=document.querySelector(".notice");if(note)note.textContent="NEWS MANAGEMENT HANDOFF · "+status+" · Preview only. Verify source links, rights and facts. This studio does not publish stories.";
+});
+</script>
 </section></main></body></html>
