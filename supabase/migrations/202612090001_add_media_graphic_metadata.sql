@@ -1,6 +1,35 @@
+-- Idempotent media metadata and safe private video/SVG support.
+-- Existing media objects and article records are preserved.
 alter table public.media_assets
-  add column if not exists source_credit text,
+  add column if not exists source_credit text not null default '',
   add column if not exists ai_generated boolean not null default false;
+
+update public.media_assets
+set source_credit = ''
+where source_credit is null;
+
+alter table public.media_assets
+  alter column source_credit set default '',
+  alter column source_credit set not null,
+  alter column ai_generated set default false,
+  alter column ai_generated set not null;
+
+alter table public.media_assets
+  drop constraint if exists media_assets_media_type_check;
+
+alter table public.media_assets
+  add constraint media_assets_media_type_check
+  check (media_type in ('image', 'video', 'document', 'other'));
+
+alter table public.media_assets
+  drop constraint if exists media_assets_source_credit_check;
+
+alter table public.media_assets
+  add constraint media_assets_source_credit_check
+  check (char_length(source_credit) <= 500);
+
+create index if not exists media_assets_article_created_idx
+  on public.media_assets(article_id, created_at desc);
 
 comment on column public.media_assets.source_credit is
   'Attribution or generation disclosure for the stored media asset.';
