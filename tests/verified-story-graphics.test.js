@@ -42,3 +42,22 @@ test("holds a verified story when no approved TemplateFlyer mapping exists", asy
     error => error.code === "TEMPLATE_ROUTE_HOLD"
   );
 });
+
+test("routes entertainment and culture through the dynamic newsroom director", async () => {
+  let saved;
+  const result = await createVerifiedStoryGraphic({
+    id: "11111111-1111-4111-8111-111111111111",
+    headline: "Culture desk update",
+    summary: "A confirmed arts and culture development.",
+    category: "entertainment"
+  }, {
+    resolveTemplate: async (director, beat) => {
+      assert.equal(director, "Newsroom / Editor-in-Chief");
+      assert.equal(beat, "entertainment");
+      return { status: "ROUTED", template: "Entertainment & Culture", director };
+    },
+    save: async input => { saved = input; return { id: "55555555-5555-4555-8555-555555555555" }; }
+  });
+  assert.equal(saved.mimeType, "image/svg+xml");
+  assert.equal(result.template, "Entertainment & Culture");
+});
