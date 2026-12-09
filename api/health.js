@@ -29,7 +29,9 @@ export default function handler(req, res) {
       ),
       openAIKeyConfigured: Boolean(process.env.OPENAI_API_KEY),
       geminiKeyConfigured: Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY),
-      bulandResearchFallback: "openai-search-then-gemini-google-search",
+      bulandResearchFallback: "openai-search-then-gemini-google-search-then-google-news-rss",
+      freeRssFallbackConfigured: true,
+      quotaCircuitBreakerEnabled: true,
       blobTokenConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
       approvalQueuePersistence: process.env.BLOB_READ_WRITE_TOKEN ? "private-vercel-blob-configured-unverified" : "browser-local-only",
       approvalQueueStorageConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN)
