@@ -1,12 +1,15 @@
 import { authorizeTeamRequest } from "../../lib/admin/team-auth.js";
 import { isSafeHttpsUrl } from "../../lib/url-validation.js";
 import { timingSafeEqual } from "node:crypto";
+import { searchFreeNewsRss } from "../../lib/admin/free-news-research.js";
 
 function safeEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
   const left = Buffer.from(a), right = Buffer.from(b);
   return left.length === right.length && timingSafeEqual(left, right);
 }
+
+function isQuotaError(error) { return error?.status === 429 || /quota|rate.?limit|billing|resource_exhausted/i.test(String(error?.message || "")); }
 
 function uniqueSources(items, brief) {
   const seen = new Set();
@@ -132,30 +135,51 @@ export default async function handler(req, res) {
     }
   }
 
-  // Fail over on provider errors, timeouts, quota failures, and citation-free results.
-  // Gemini must produce its own grounded citations or the run remains held.
-  if (!result) {
+  // Do not retry a provider after a quota/rate-limit response. Move directly to free RSS.
+  let geminiError = null;
+  if (!result && !isQuotaError(openAIError)) {
     try {
       result = await researchWithGemini(instruction, language);
     } catch (error) {
-      return res.status(error.status || 502).json({
-        error: "Buland research providers unavailable",
-        detail: error.message,
-        openAI: openAIError ? "failed; Gemini fallback attempted" : "not configured",
-        fallbackProvider: "gemini"
-      });
+      geminiError = error;
     }
   }
 
-  if (!result.sources.length) return res.status(422).json({
-    error: "Buland could not return citable HTTPS sources. Research is held for retry.",
-    provider: result.provider,
-    researchBrief: result.brief
-  });
+  if (result && result.sources.length) {
+    return res.status(200).json({
+      ok: true, agent: "Buland", provider: result.provider, fallbackUsed: result.provider === "gemini",
+      fallbackMode: false, researchBrief: result.brief, sources: result.sources, sourceCount: result.sources.length,
+      nextStep: "26 department agents can now prepare and review an unpublished draft."
+    });
+  }
 
-  return res.status(200).json({
-    ok: true, agent: "Buland", provider: result.provider, fallbackUsed: result.provider === "gemini",
-    researchBrief: result.brief, sources: result.sources, sourceCount: result.sources.length,
-    nextStep: "26 department agents can now prepare and review an unpublished draft."
-  });
+  // Free, non-AI fallback. RSS items are explicitly leads, never verified stories.
+  try {
+    const rssItems = await searchFreeNewsRss(instruction, { language, limit: 8 });
+    const retrievedAt = new Date().toISOString();
+    const sources = rssItems.map(item => ({ ...item, retrievedAt }));
+    const researchBrief = rssItems.length
+      ? (language === "en"
+        ? "Free RSS fallback returned " + rssItems.length + " news leads. These are unverified headlines; open original sources and verify claims before editorial approval. Retrieved at " + retrievedAt + "."
+        : "مفت RSS متبادل طریقے سے " + rssItems.length + " ممکنہ خبری سراغ ملے۔ یہ غیر تصدیق شدہ سرخیاں ہیں؛ ادارتی منظوری سے پہلے اصل ماخذ کھولیں اور دعووں کی تصدیق کریں۔ حصول کا وقت: " + retrievedAt)
+      : (language === "en" ? "No usable RSS leads were returned." : "RSS سے کوئی قابلِ استعمال خبر کا سراغ نہیں ملا۔");
+    return res.status(200).json({
+      ok: true, agent: "Buland", provider: "google-news-rss", fallbackUsed: true, fallbackMode: true,
+      researchBrief, sources, sourceCount: sources.length, retrievedAt,
+      providerFailures: {
+        openAI: openAIError ? String(openAIError.message).slice(0, 500) : "not configured",
+        gemini: geminiError ? String(geminiError.message).slice(0, 500) : (isQuotaError(openAIError) ? "skipped after quota/rate-limit response" : "not attempted")
+      },
+      verificationStatus: "UNVERIFIED_RSS_LEADS",
+      nextStep: "Department teams must treat RSS entries as leads and hold all stories pending original-source verification."
+    });
+  } catch (rssError) {
+    return res.status(503).json({
+      error: "All research providers and free RSS fallback are unavailable.",
+      detail: String(rssError.message || rssError).slice(0, 500),
+      openAI: openAIError ? "failed" : "not configured",
+      gemini: geminiError ? "failed" : (isQuotaError(openAIError) ? "skipped after quota/rate-limit response" : "not attempted"),
+      fallbackProvider: "google-news-rss"
+    });
+  }
 }
