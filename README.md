@@ -70,8 +70,7 @@ The five specialist roles are separate model invocations coordinated by the depa
 - A full run can consume substantial model API usage because it performs central research plus 26 department search and package workflows. Department runs are throttled in batches of two, with a short pause between batches; transient upstream failures receive one retry and requests have a timeout. These safeguards reduce but do not eliminate rate-limit failures.
 - The legacy public Blob store is not used for draft persistence.
 - Source URLs may be omitted when initially saving an unpublished draft. Such records are displayed as `Draft — Sources Pending`; source requirements remain enforced before verification (two distinct publisher hosts or one source whose hostname matches the server-side `OFFICIAL_SOURCE_DOMAINS` allowlist; client-supplied official flags are ignored). Editing an article resets it to `pending_verification`.
-- Website publication is enabled after an administrator explicitly marks a story `verified`. The API rechecks source evidence (two distinct HTTPS publisher hosts or one server-allowlisted official source), then sets `publication_status=published` in the same request. Draft creation and edits always reset publication to disabled. Video publishing remains disabled.
-- Automatic website publication is enabled only on the administrator's explicit verification action after source checks; AI output alone cannot publish. A separate approval step is not required after verification. Production promotion still requires deployment testing.
+- Public publication remains locked until the owner gives a separate final explicit YES outside the automated workflow. Marking a story `verified` only completes editorial verification and keeps `publication_status=disabled`. The `approved_not_published` state places a verified story in the final release queue but still does not publish it. A request with `publish=true` is rejected with HTTP 423 until the separate owner authorization mechanism is implemented and explicitly invoked. Draft creation and edits reset publication to disabled. Video publishing remains disabled.
 
 ## Graphics and department TemplateFlyers
 - Ten distinct department master flyers: [Open the 10 Department Master TemplateFlyers](/graphics/department-templateflyers.html).
@@ -87,7 +86,7 @@ The five specialist roles are separate model invocations coordinated by the depa
 - `OFFICIAL_SOURCE_DOMAINS` — optional comma-separated trusted official publisher hostnames (for example, `gov.pk,example.gov`); only server-configured domains can qualify for the one-official-source verification path.
 - `GEMINI_API_KEY` — required for Gemini-powered research/department workflows.
 
-`/api/health` reports configuration presence without exposing values. `/api/health?supabase=all` performs read-only connectivity checks against the six newsroom tables. `/api/health?gemini=1` makes a minimal live Gemini request and may incur API usage.
+`/api/health` reports configuration presence without exposing values. `/api/health?supabase=all` performs read-only connectivity checks against all eight core newsroom tables and four media columns. `/api/health?gemini=1` makes a minimal live Gemini request and may incur API usage.
 
 Never put secrets in source files, commits, browser code, logs, or chat messages.
 
