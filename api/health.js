@@ -105,7 +105,7 @@ export default async function handler(req, res) {
       }
     }));
     const connected = tables.filter((item) => item.status === "connected").length;
-    const mediaColumns = ["media_type", "source_credit", "ai_generated", "article_id"];
+    const mediaColumns = ["media_type", "source_credit", "ai_generated", "article_id", "deletion_pending", "blob_deleted_at"];
     const mediaColumnChecks = await Promise.all(mediaColumns.map(async column => {
       try {
         await supabaseRequest("media_assets", {
