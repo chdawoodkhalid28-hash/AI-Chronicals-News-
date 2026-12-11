@@ -36,8 +36,8 @@ function readCookie(req, name) {
   }
   return "";
 }
-function clearCookie(res, name) {
-  res.setHeader("Set-Cookie", name + "=; Path=/api/admin; Max-Age=0; HttpOnly; Secure; SameSite=Strict");
+function clearCookie(name, path = "/api/admin") {
+  return name + "=; Path=" + path + "; Max-Age=0; HttpOnly; Secure; SameSite=Strict";
 }
 
 export default async function handler(req, res) {
@@ -56,8 +56,7 @@ export default async function handler(req, res) {
     });
   }
   if (req.method === "DELETE") {
-    clearCookie(res, ADMIN_COOKIE_NAME);
-    clearCookie(res, ADMIN_OTP_COOKIE);
+    res.setHeader("Set-Cookie", [clearCookie(ADMIN_COOKIE_NAME, "/"), clearCookie(ADMIN_OTP_COOKIE)]);
     return res.status(200).json({ ok: true, session: "closed" });
   }
   if (req.method !== "POST") {
@@ -86,7 +85,7 @@ export default async function handler(req, res) {
   }
   if (!verified.ok) {
     recordFailure(clientKey, now);
-    if (verified.reason === "used") clearCookie(res, ADMIN_OTP_COOKIE);
+    if (verified.reason === "used") res.setHeader("Set-Cookie", clearCookie(ADMIN_OTP_COOKIE));
     return res.status(401).json({ ok: false, error: "Admin password or email verification code is incorrect, expired, or already used" });
   }
 
