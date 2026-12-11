@@ -1,0 +1,35 @@
+name: Owner Preview Regression Tests
+
+on:
+  push:
+    branches:
+      - feat/owner-step-up-preview
+  pull_request:
+    branches:
+      - ai-newsroom-foundation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview-owner-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run complete regression suite
+        run: npm test
+      - name: Validate API JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t api_files < <(find api -type f -name '*.js' -print | sort)
+          test "${#api_files[@]}" -gt 0
+          for file in "${api_files[@]}"; do node --check "$file"; done
