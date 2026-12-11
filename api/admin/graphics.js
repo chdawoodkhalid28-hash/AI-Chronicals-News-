@@ -23,10 +23,15 @@ export default async function handler(req, res) {
   const headline = typeof body.headline === "string" ? body.headline.trim().slice(0, 240) : "";
   const director = typeof body.director === "string" ? body.director.trim().slice(0, 120) : "";
   const storyBeat = typeof body.storyBeat === "string" ? body.storyBeat.trim().slice(0, 120) : "";
+  const verificationStatus = typeof body.verificationStatus === "string" ? body.verificationStatus.trim().toUpperCase() : "";
+  const verificationAttested = body.verificationAttested === true;
   if (prompt.length < 20 || prompt.length > 5000) {
     return res.status(400).json({ error: "Graphics prompt must contain 20 to 5000 characters" });
   }
   if (!director) return res.status(400).json({ error: "A department director is required for TemplateFlyer routing" });
+  if (verificationStatus !== "VERIFIED" || !verificationAttested) {
+    return res.status(422).json({ error: "Graphics are available only for stories with VERIFIED status.", status: "HOLD", reason: verificationAttested ? "story_not_verified" : "human_verification_attestation_required" });
+  }
 
   let route;
   try {
