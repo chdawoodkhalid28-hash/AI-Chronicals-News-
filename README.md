@@ -120,3 +120,11 @@ Never put secrets in source files, commits, browser code, logs, or chat messages
 - Monitoring/recovery helpers: `lib/newsroom-operations.js`. It classifies common failures and only plans bounded retries (2), malformed-item quarantine, or diagnostic reports.
 - Guardrails deliberately prevent autonomous source-code edits, secret/permission changes, publication during repair, or deletion of user content.
 - Scheduled workflow creates both free training and operations readiness reports. Publishing remains disabled; real RSS ingestion, model-backed writing, database persistence, external social distribution, and complete self-healing need separate integration work and cannot be claimed operational yet.
+
+
+## Preview owner step-up authorization
+- Added `POST/GET/DELETE /api/admin/owner-authorization` as a second-factor owner step-up for the existing Admin browser session.
+- Configure `ADMIN_TOTP_SECRET` in the Vercel Preview environment only; keep the existing `ADMIN_PASSWORD` unchanged. The endpoint fails closed when either is absent.
+- A successful same-origin TOTP check issues a five-minute HttpOnly, Secure, SameSite=Strict owner cookie scoped to `/api/admin`. A bearer password alone cannot complete owner step-up.
+- This authorization endpoint is not a publication endpoint and is not yet wired to release. Public publication remains blocked. See `docs/OWNER-AUTHORIZATION.md` for setup and remaining security work.
+- Known limitations: durable TOTP replay prevention and distributed rate limiting are not implemented; complete automated tests and Preview end-to-end verification are still required before Production use.
