@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import handler from "../api/admin/queue.js";
+import { adminSessionCookie } from "./admin-session-fixture.js";
 
 function responseRecorder() {
   return {
@@ -47,7 +48,7 @@ test("news CRUD route delegates an authenticated request to newsroom handler", a
 
   await handler({
     method: "GET",
-    headers: { authorization: "Bearer route-test-password" },
+    headers: { cookie: adminSessionCookie("route-test-password") },
     query: { resource: "news" }
   }, res);
 
