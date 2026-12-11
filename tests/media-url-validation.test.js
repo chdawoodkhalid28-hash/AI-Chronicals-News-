@@ -61,7 +61,7 @@ test("media metadata rejects HTTP, malformed and credential-bearing URLs", async
     const res = response();
     await handler({
       method: "PATCH",
-      headers: { authorization: "Bearer test-admin" },
+      headers: { cookie: adminSessionCookie("test-admin") },
       body: { id: ID, sourceUrl }
     }, res);
     assert.equal(res.statusCode, 400, sourceUrl);
