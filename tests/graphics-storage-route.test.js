@@ -80,7 +80,7 @@ test("graphics generation refuses to incur image-generation cost if private stor
 
   await handler({
     method: "POST",
-    headers: { authorization: "Bearer graphics-test-password" },
+    headers: { cookie: adminSessionCookie("graphics-test-password") },
     body: { prompt: "A sufficiently long synthetic graphics prompt", director: "Agriculture & Rural Affairs", storyBeat: "agriculture" }
   }, res);
 
@@ -116,7 +116,7 @@ test("private graphics library reads bytes through the private Blob path", async
 
   await readHandler({
     method: "GET",
-    headers: { authorization: "Bearer graphics-test-password" },
+    headers: { cookie: adminSessionCookie("graphics-test-password") },
     query: { id: "123e4567-e89b-12d3-a456-426614174000" }
   }, res);
 
