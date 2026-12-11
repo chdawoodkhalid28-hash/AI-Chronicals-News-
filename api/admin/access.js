@@ -1,5 +1,6 @@
-import { createAdminSessionToken, validAdminSession, ADMIN_COOKIE_NAME, ADMIN_SESSION_MS } from "../../lib/admin-session.js";
+import { createAdminSessionToken, validAdminSession, isAdminRequest, ADMIN_COOKIE_NAME, ADMIN_SESSION_MS } from "../../lib/admin-session.js";
 import { verifyAndConsumeOtp, parseOtpCookie, ADMIN_OTP_COOKIE } from "../../lib/admin-email-otp.js";
+import { createOwnerStepUpToken, OWNER_STEP_UP_COOKIE, OWNER_STEP_UP_MS, readCookie, verifyTotp, verifyOwnerStepUpToken } from "../../lib/admin/owner-auth.js";
 
 const attempts = new Map();
 const WINDOW_MS = 5 * 60 * 1000;
@@ -39,12 +40,63 @@ function readCookie(req, name) {
 function clearCookie(name, path = "/api/admin") {
   return name + "=; Path=" + path + "; Max-Age=0; HttpOnly; Secure; SameSite=Strict";
 }
+function sameOrigin(req) {
+  const origin = req.headers?.origin;
+  if (!origin) return false;
+  try {
+    const parsed = new URL(origin);
+    const host = String(req.headers?.host || "").toLowerCase();
+    return parsed.host.toLowerCase() === host &&
+      (parsed.protocol === "https:" || parsed.hostname === "localhost");
+  } catch {
+    return false;
+  }
+}
+function ownerCookie(value, maxAge) {
+  return OWNER_STEP_UP_COOKIE + "=" + value + "; Path=/api/admin; Max-Age=" + maxAge +
+    "; HttpOnly; Secure; SameSite=Strict";
+}
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Vary", "Authorization, Cookie");
   res.setHeader("X-Content-Type-Options", "nosniff");
   const password = process.env.ADMIN_PASSWORD || process.env.ADMINPASSWORD;
+
+  // Owner step-up shares this existing serverless route to stay within Vercel Hobby's function limit.
+  if (req.query?.owner === "step-up") {
+    const totpSecret = process.env.ADMIN_TOTP_SECRET;
+    if (!password || !totpSecret) {
+      return res.status(503).json({ ok: false, error: "Owner step-up is not configured in Preview." });
+    }
+    if (!readCookie(req, ADMIN_COOKIE_NAME) || !isAdminRequest(req)) {
+      return res.status(401).json({ ok: false, error: "An active Admin browser session is required." });
+    }
+    if (req.method === "GET") {
+      const active = verifyOwnerStepUpToken(readCookie(req, OWNER_STEP_UP_COOKIE), password, totpSecret);
+      return res.status(active ? 200 : 401).json({
+        ok: active, role: active ? "OWNER" : null,
+        authorization: active ? "active" : "step_up_required"
+      });
+    }
+    if (req.method === "DELETE") {
+      res.setHeader("Set-Cookie", ownerCookie("", 0));
+      return res.status(200).json({ ok: true, authorization: "revoked" });
+    }
+    if (req.method !== "POST") {
+      res.setHeader("Allow", "GET, POST, DELETE");
+      return res.status(405).json({ ok: false, error: "Method not allowed" });
+    }
+    if (!sameOrigin(req)) return res.status(403).json({ ok: false, error: "Same-origin request required." });
+    const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+    if (!verifyTotp(totpSecret, code)) return res.status(401).json({ ok: false, error: "Owner verification failed." });
+    const token = createOwnerStepUpToken(password, totpSecret);
+    res.setHeader("Set-Cookie", ownerCookie(token, Math.floor(OWNER_STEP_UP_MS / 1000)));
+    return res.status(200).json({
+      ok: true, role: "OWNER", authorization: "active",
+      expiresInSeconds: Math.floor(OWNER_STEP_UP_MS / 1000)
+    });
+  }
 
   if (req.method === "GET") {
     const authenticated = validAdminSession(readCookie(req, ADMIN_COOKIE_NAME), password);
