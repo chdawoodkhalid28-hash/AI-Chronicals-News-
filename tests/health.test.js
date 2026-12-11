@@ -224,7 +224,7 @@ test("Supabase all-table probe flags a missing media migration column", async ()
   const res = responseRecorder();
   await handler({ method: "GET", query: { supabase: "all" } }, res);
   assert.equal(res.statusCode, 200);
-  assert.equal(res.body.connectedTables, 8);
+  assert.equal(res.body.connectedTables, 9);
   assert.equal(res.body.mediaSchema.status, "migration_required");
   assert.deepEqual(res.body.mediaSchema.missingColumns, ["source_credit", "ai_generated"]);
   assert.equal(res.body.ok, false);
@@ -249,7 +249,7 @@ test("Supabase all-table probe flags missing retryable media deletion migration 
   const res = responseRecorder();
   await handler({ method: "GET", query: { supabase: "all" } }, res);
   assert.equal(res.statusCode, 200);
-  assert.equal(res.body.connectedTables, 8);
+  assert.equal(res.body.connectedTables, 9);
   assert.equal(res.body.mediaSchema.status, "migration_required");
   assert.deepEqual(res.body.mediaSchema.missingColumns, ["deletion_pending", "blob_deleted_at"]);
   assert.equal(res.body.ok, false);
