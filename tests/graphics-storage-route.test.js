@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import handler, { createGraphicsHandler } from "../api/admin/graphics.js";
+import { adminSessionHeaders } from "./admin-session-fixture.js";
 
 function responseRecorder() {
   return {
@@ -55,7 +56,7 @@ test("private graphics library returns metadata without public Blob URLs", async
 
   await handler({
     method: "GET",
-    headers: { authorization: "Bearer graphics-test-password" },
+    headers: adminSessionHeaders("graphics-test-password"),
     query: {}
   }, res);
 
