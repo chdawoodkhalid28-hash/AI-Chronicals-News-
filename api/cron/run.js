@@ -1,14 +1,8 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 import { executeScheduledJob } from "../../lib/cron-jobs.js";
+import { hasConfiguredCronSecret, isCronAuthorized } from "../../lib/cron-auth.js";
 
 const JOBS = new Set(["newsroom", "production", "engineering"]);
-
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
 
 function response(res, status, body) {
   return res.status(status).json(body);
@@ -120,12 +114,10 @@ export default async function handler(req, res) {
     return response(res, 405, { ok: false, error: "Method not allowed" });
   }
 
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  const cronSecret = process.env.CRON_SECRET;
-  if (typeof cronSecret !== "string" || cronSecret.length < 32) {
+  if (!hasConfiguredCronSecret()) {
     return response(res, 503, { ok: false, error: "Cron authentication is not configured" });
   }
-  if (!safeEqual(supplied, cronSecret)) {
+  if (!isCronAuthorized(req)) {
     return response(res, 401, { ok: false, error: "Cron authentication failed" });
   }
 
