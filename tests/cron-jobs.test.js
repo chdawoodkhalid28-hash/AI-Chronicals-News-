@@ -101,6 +101,23 @@ test("core database probe omits Authorization for Supabase secret API keys", asy
   assert.equal(Object.hasOwn(captured.headers, "Authorization"), false);
 });
 
+
+test("core database probe accepts the ACN-prefixed secrets configured by scheduled workflows", async () => {
+  const requests = [];
+  const result = await probeCoreDatabase({
+    env: { ACN_SUPABASE_URL: "https://db.example", ACN_SUPABASE_SERVICE_ROLE_KEY: "sb_secret_acn_example" },
+    fetchImpl: async (url, options) => {
+      requests.push({ url, options });
+      return new Response("[]", { status: 200 });
+    }
+  });
+  assert.equal(result.configured, true);
+  assert.equal(result.ok, true);
+  assert.equal(requests.length, 9);
+  assert.equal(requests[0].options.headers.apikey, "sb_secret_acn_example");
+  assert.equal(Object.hasOwn(requests[0].options.headers, "Authorization"), false);
+});
+
 test("engineering readiness reports database configuration gaps without hiding them", async () => {
   const result = await executeScheduledJob("engineering", {
     runFreeNewsroomAutopilot: readiness,
