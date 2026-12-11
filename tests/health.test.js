@@ -199,8 +199,8 @@ test("Supabase all-table probe checks all eight newsroom tables with read-only s
   const mediaColumnProbes = requested
     .filter(item => item.table === "media_assets")
     .map(item => new URLSearchParams(item.query).get("select"))
-    .filter(column => ["media_type", "source_credit", "ai_generated", "article_id"].includes(column));
-  assert.deepEqual(mediaColumnProbes.sort(), ["ai_generated", "article_id", "media_type", "source_credit"]);
+    .filter(column => ["media_type", "source_credit", "ai_generated", "article_id", "deletion_pending", "blob_deleted_at"].includes(column));
+  assert.deepEqual(mediaColumnProbes.sort(), ["ai_generated", "article_id", "blob_deleted_at", "deletion_pending", "media_type", "source_credit"]);
   assert.equal(res.body.mediaSchema.status, "ready");
   assert.deepEqual(res.body.mediaSchema.missingColumns, []);
   assert.equal(res.body.status, "all_tables_and_media_schema_ready");
@@ -229,5 +229,29 @@ test("Supabase all-table probe flags a missing media migration column", async ()
   assert.deepEqual(res.body.mediaSchema.missingColumns, ["source_credit", "ai_generated"]);
   assert.equal(res.body.ok, false);
   assert.equal(res.body.status, "partial_schema_or_access");
+  assert.equal(JSON.stringify(res.body).includes("does not exist"), false);
+});
+
+test("Supabase all-table probe flags missing retryable media deletion migration columns", async () => {
+  process.env.SUPABASE_URL = "https://example.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role";
+  globalThis.fetch = async (url) => {
+    const parsed = new URL(String(url));
+    if (parsed.pathname.endsWith("/media_assets") &&
+        ["deletion_pending", "blob_deleted_at"].includes(parsed.searchParams.get("select"))) {
+      return new Response(JSON.stringify({ message: "column required for retryable deletion does not exist" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const res = responseRecorder();
+  await handler({ method: "GET", query: { supabase: "all" } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.connectedTables, 8);
+  assert.equal(res.body.mediaSchema.status, "migration_required");
+  assert.deepEqual(res.body.mediaSchema.missingColumns, ["deletion_pending", "blob_deleted_at"]);
+  assert.equal(res.body.ok, false);
   assert.equal(JSON.stringify(res.body).includes("does not exist"), false);
 });
