@@ -82,7 +82,8 @@ export default async function handler(req, res) {
       "department_outputs",
       "media_assets",
       "approval_queue",
-      "department_knowledge"
+      "department_knowledge",
+      "automation_runs"
     ];
     const tables = await Promise.all(tableNames.map(async (table) => {
       try {

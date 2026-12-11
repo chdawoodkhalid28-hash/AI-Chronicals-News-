@@ -172,7 +172,7 @@ test("Gemini health probe classifies empty candidate responses without exposing 
   assert.equal(JSON.stringify(res.body).includes("test-gemini-key"), false);
 });
 
-test("Supabase all-table probe checks all eight newsroom tables with read-only selects", async () => {
+test("Supabase all-table probe checks all nine newsroom and scheduler tables with read-only selects", async () => {
   process.env.SUPABASE_URL = "https://example.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role";
   const requested = [];
@@ -189,10 +189,10 @@ test("Supabase all-table probe checks all eight newsroom tables with read-only s
   await handler({ method: "GET", query: { supabase: "all" } }, res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.ok, true);
-  assert.equal(res.body.connectedTables, 8);
-  assert.equal(res.body.totalTables, 8);
+  assert.equal(res.body.connectedTables, 9);
+  assert.equal(res.body.totalTables, 9);
   assert.deepEqual([...new Set(requested.map(item => item.table))].sort(), [
-    "approval_queue", "department_knowledge", "department_outputs", "editorial_events",
+    "approval_queue", "automation_runs", "department_knowledge", "department_outputs", "editorial_events",
     "media_assets", "news_articles", "news_sources", "news_verification_checks"
   ]);
   assert.ok(requested.every(item => item.method === "GET"));
@@ -253,5 +253,34 @@ test("Supabase all-table probe flags missing retryable media deletion migration 
   assert.equal(res.body.mediaSchema.status, "migration_required");
   assert.deepEqual(res.body.mediaSchema.missingColumns, ["deletion_pending", "blob_deleted_at"]);
   assert.equal(res.body.ok, false);
+  assert.equal(JSON.stringify(res.body).includes("does not exist"), false);
+});
+
+test("Supabase all-table probe reports a missing automation_runs scheduler table", async () => {
+  process.env.SUPABASE_URL = "https://example.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role";
+  globalThis.fetch = async (url) => {
+    const parsed = new URL(String(url));
+    if (parsed.pathname.endsWith("/automation_runs")) {
+      return new Response(JSON.stringify({ message: "relation automation_runs does not exist" }), {
+        status: 404,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const res = responseRecorder();
+  await handler({ method: "GET", query: { supabase: "all" } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.connectedTables, 8);
+  assert.equal(res.body.totalTables, 9);
+  assert.equal(res.body.ok, false);
+  assert.equal(res.body.status, "partial_schema_or_access");
+  assert.deepEqual(res.body.tables.find(item => item.table === "automation_runs"), {
+    table: "automation_runs",
+    status: "schema_not_ready",
+    upstreamStatus: 404,
+    reasonCode: "SUPABASE_HTTP_404"
+  });
   assert.equal(JSON.stringify(res.body).includes("does not exist"), false);
 });

@@ -43,7 +43,7 @@ test("engineering job performs read-only core-table and department readiness che
     probeCoreDatabase: async () => ({ configured: true, ok: true, tables: CORE_TABLES.map(table => ({ table, status: "connected" })) })
   });
   assert.equal(result.status, "succeeded");
-  assert.equal(result.summary.database.tables.length, 8);
+  assert.equal(result.summary.database.tables.length, 9);
   assert.equal(result.summary.codeChangesApplied, false);
   assert.equal(result.summary.readiness, "ready");
   assert.equal(result.summary.publishing, "disabled");
@@ -68,7 +68,7 @@ test("core database probe fails closed when credentials are missing", async () =
   const result = await probeCoreDatabase({ env: {}, fetchImpl: async () => { throw new Error("must not call fetch"); } });
   assert.equal(result.ok, false);
   assert.equal(result.configured, false);
-  assert.equal(result.tables.length, 8);
+  assert.equal(result.tables.length, 9);
 });
 
 test("core database probe uses read-only requests for every allow-listed table", async () => {
@@ -81,7 +81,7 @@ test("core database probe uses read-only requests for every allow-listed table",
     }
   });
   assert.equal(result.ok, true);
-  assert.equal(requests.length, 8);
+  assert.equal(requests.length, 9);
   assert.ok(requests.every(request => request.options.method === undefined));
   assert.ok(requests.every(request => request.url.includes("?select=*&limit=0")));
 });

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import handler from "../api/cron/run.js";
+import { readFile } from "node:fs/promises";
 
 const TEST_SECRET = "a".repeat(40);
 
@@ -265,4 +266,10 @@ test("accepts ACN_CRON_SECRET on the database scheduler route for backward compa
     assert.equal(res.statusCode, 503);
     assert.equal(res.body.error, "Scheduler database is not configured");
   });
+});
+
+test("Vercel routing does not shadow the database-backed cron API with the legacy health handler", async () => {
+  const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
+  const rewrites = Array.isArray(config.rewrites) ? config.rewrites : [];
+  assert.equal(rewrites.some(rule => rule.source === "/api/cron/run" || rule.source === "/api/cron/run.js"), false);
 });
