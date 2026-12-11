@@ -1,5 +1,6 @@
 import { isAdminRequest } from "../../lib/admin-session.js";
 import { knowledgeStore } from "../../lib/knowledge-store.js";
+import { searchFreeNewsRss, makeRssOnlyDepartmentResult } from "../../lib/admin/free-news-research.js";
 
 const DEPARTMENTS = {
   newsroom: "Newsroom / Editor-in-Chief",
@@ -304,10 +305,24 @@ export default async function handler(req, res) {
     };
     return res.status(200).json({ ok: true, department, directorTitle: result.directorTitle, status, result });
   } catch (error) {
-    return res.status(error.status || 500).json({
-      error: "Department team execution failed",
-      detail: error.message,
-      retryable: !error.status || error.status === 429 || error.status >= 500
-    });
+    // Provider quota/outage must not terminate the desk: use free RSS plus bounded
+    // original-article extraction. The fallback remains HOLD and never publishes.
+    try {
+      const rssItems = await searchFreeNewsRss(title + " " + instruction, { language: language === "English" ? "en" : "ur", limit: 8 });
+      const result = makeRssOnlyDepartmentResult({ department, title, instruction, items: rssItems });
+      return res.status(200).json({
+        ok: true, department, directorTitle: result.directorTitle, status: "HOLD",
+        fallbackMode: true, provider: "google-news-rss",
+        providerError: String(error.message || error).slice(0, 400), result
+      });
+    } catch (rssError) {
+      return res.status(error.status || 503).json({
+        error: "Department research and free RSS fallback both failed",
+        detail: String(error.message || error).slice(0, 400),
+        fallbackDetail: String(rssError.message || rssError).slice(0, 400),
+        department, status: "HOLD", publication: "DISABLED",
+        retryable: !error.status || error.status === 429 || error.status >= 500
+      });
+    }
   }
 }
