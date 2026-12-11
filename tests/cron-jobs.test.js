@@ -104,7 +104,17 @@ test("engineering readiness reports database configuration gaps without hiding t
     runFreeNewsroomAutopilot: readiness,
     probeCoreDatabase: async () => ({ configured: false, ok: false, tables: CORE_TABLES.map(table => ({ table, status: "not_configured" })) })
   });
-  assert.equal(result.status, "succeeded");
+  assert.equal(result.status, "failed");
   assert.equal(result.summary.readiness, "needs_attention");
   assert.equal(result.summary.database.configured, false);
+});
+
+test("production readiness fails when the read-only database probe is not connected", async () => {
+  const result = await executeScheduledJob("production", {
+    probeCoreDatabase: async () => ({ configured: false, ok: false, tables: CORE_TABLES.map(table => ({ table, status: "not_configured" })) })
+  });
+  assert.equal(result.status, "failed");
+  assert.equal(result.summary.readiness, "needs_attention");
+  assert.equal(result.summary.articlePublication, "not_attempted");
+  assert.equal(result.summary.publishing, "disabled_pending_admin_approval");
 });
