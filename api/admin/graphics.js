@@ -7,6 +7,7 @@ import { saveUploadedMedia } from "../../lib/media-upload.js";
 import { renderExistingMasterTemplate } from "../../lib/verified-story-graphics.js";
 import { resolveTemplate } from "../../lib/admin/templateflyer-routing.js";
 import { createMediaHandler } from "../../lib/media-handler.js";
+import { hasMediaStorageConfig } from "../../lib/media-storage-config.js";
 
 const mediaHandler = createMediaHandler();
 
@@ -38,8 +39,7 @@ return async function handler(req, res) {
   if (!isAdminRequest(req)) return res.status(401).json({ error: "Admin authentication failed" });
 
   if (req.method === "GET") {
-    if (!process.env.BLOB_READ_WRITE_TOKEN || !process.env.SUPABASE_URL ||
-        !(process.env.SUPABASE_SERVICE_ROLE_KEY1 || process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+    if (!hasMediaStorageConfig()) {
       return res.status(503).json({ error: "Private graphics storage is not fully configured" });
     }
     try {
@@ -100,8 +100,7 @@ return async function handler(req, res) {
       reason: route.reason
     });
   }
-  if (!process.env.BLOB_READ_WRITE_TOKEN || !process.env.SUPABASE_URL ||
-      !(process.env.SUPABASE_SERVICE_ROLE_KEY1 || process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+  if (!hasMediaStorageConfig()) {
     return res.status(503).json({ error: "Private graphics storage is not fully configured; refusing to generate an unpersisted asset" });
   }
 
