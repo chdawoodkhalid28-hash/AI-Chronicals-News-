@@ -253,8 +253,10 @@ export default async function handler(req, res) {
     const hasValidAudit = Array.isArray(fact.claimChecks) && fact.claimChecks.length > 0 &&
       Array.isArray(fact.missingEvidence) && Array.isArray(fact.riskNotes) &&
       ["PASS", "REVISE", "HOLD"].includes(factStatus);
-    const hasGaps = (Array.isArray(handoff.researchTeam.claimsNeedingVerification) && handoff.researchTeam.claimsNeedingVerification.length > 0) ||
-      fact.missingEvidence.length > 0 || (Array.isArray(review.unresolvedIssues) && review.unresolvedIssues.length > 0);
+    const claimGaps = Array.isArray(handoff.researchTeam.claimsNeedingVerification) && handoff.researchTeam.claimsNeedingVerification.length > 0;
+    const evidenceGaps = Array.isArray(fact.missingEvidence) && fact.missingEvidence.length > 0;
+    const reviewGaps = Array.isArray(review.unresolvedIssues) && review.unresolvedIssues.length > 0;
+    const hasGaps = claimGaps || evidenceGaps || reviewGaps;
     const status = !hasValidAudit || factStatus === "HOLD" || directorStatus === "HOLD" ? "HOLD" :
       factStatus === "PASS" && directorStatus === "PASS" && !hasGaps ? "PASS" : "REVISE";
 
