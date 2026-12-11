@@ -87,8 +87,8 @@ async function executeRun(database, run) {
 }
 
 function getDatabaseConfig() {
-  const rawUrl = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY1 || "";
+  const rawUrl = (process.env.SUPABASE_URL || process.env.ACN_SUPABASE_URL || "").replace(/\/$/, "");
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY1 || process.env.ACN_SUPABASE_SERVICE_ROLE_KEY || "";
   if (!rawUrl || !serviceKey) return null;
   try {
     const parsed = new URL(rawUrl);
