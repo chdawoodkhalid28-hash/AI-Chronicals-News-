@@ -175,7 +175,9 @@ a{color:#e5c77f}
 <p class="muted">یہاں سے مرکزی ہدایت دیں؛ Buland کے بعد 26 شعبہ جاتی ٹیمیں مرحلہ وار کام کریں گی۔ مکمل رن مہنگا ہو سکتا ہے، اس لیے صرف واضح Admin action پر شروع ہوگا۔</p>
 <label for="password">ایڈمن پاس ورڈ</label>
 <input id="password" type="password" autocomplete="current-password" placeholder="Vercel میں محفوظ ایڈمن پاس ورڈ">
-<div class="admin-tool-access"><button id="verifyAdminTools" type="button">Admin تصدیق کریں اور Connector Tools کھولیں</button><a id="connectorsAdminLink" href="/connectors.html" hidden>CONNECTORS & TOOLS — ADMIN ONLY ↗</a><div id="adminToolStatus" class="muted" role="status">Connector کا بٹن صرف درست Admin پاس ورڈ کی تصدیق کے بعد ظاہر ہوگا۔</div></div>
+<label for="adminOtp">Authenticator App کا 6 ہندسوں والا OTP</label>
+<input id="adminOtp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="123456">
+<div class="admin-tool-access"><button id="verifyAdminTools" type="button">Admin تصدیق کریں اور Connector Tools کھولیں</button><a id="connectorsAdminLink" href="/connectors.html" hidden>CONNECTORS & TOOLS — ADMIN ONLY ↗</a><div id="adminToolStatus" class="muted" role="status">Connector کا بٹن صرف درست Admin پاس ورڈ اور Authenticator OTP کے بعد ظاہر ہوگا۔</div></div>
 <label for="instruction">بلند کو اپنی ہدایت دیں</label>
 <textarea id="instruction" placeholder="مثلاً پاکستان کی آج کی اہم سیاسی، معاشی اور عوامی خبریں تلاش کرو، معتبر ذرائع سے تحقیق کرو اور اردو میں نیوز ڈرافٹ تیار کرو۔"></textarea>
 <label for="language">ڈرافٹ کی زبان</label>
@@ -226,7 +228,7 @@ function renderReport(data){
   if(retryableFailures.length){
     const retryButton=document.createElement("button");retryButton.type="button";retryButton.textContent="ناکام شعبوں کو دوبارہ چلائیں ("+retryableFailures.length+")";
     retryButton.addEventListener("click",async()=>{
-      if(!activeAdminPassword&&!adminSessionActive){statusBox.textContent="دوبارہ کوشش کے لیے ایڈمن سیشن درکار ہے۔";return;}
+      if(!adminSessionActive){statusBox.textContent="دوبارہ کوشش کے لیے ایڈمن سیشن درکار ہے۔";return;}
       retryButton.disabled=true;statusBox.textContent="صرف ناکام شعبہ جاتی ٹیموں کو دوبارہ چلایا جا رہا ہے…";
       const retryPayload={instruction:data.buland&&data.buland.instruction||"",centralBrief:data.buland&&data.buland.centralResearchBrief||"",language:data.language||"ur"};
       const remaining=[];
@@ -293,7 +295,7 @@ function renderReport(data){
          if(requiresAssignment&&!assignedDesk){graphicStatus.textContent="روٹنگ روک دی گئی: پہلے حقیقی Assignment Desk منتخب کریں۔";return;}
          graphicButton.disabled=true;graphicStatus.textContent="گرافک روٹنگ اور تیاری جاری ہے…";
          try{
-           const response=await fetch("/api/admin/graphics",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+activeAdminPassword},body:JSON.stringify({prompt:graphic.imagePrompt,headline:story.headline||"",altText:graphic.altText||story.headline||"Editorial newsroom graphic",director:directorName,assignedDesk,storyBeat:story.category||story.desk||""})});
+           const response=await fetch("/api/admin/graphics",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({prompt:graphic.imagePrompt,headline:story.headline||"",altText:graphic.altText||story.headline||"Editorial newsroom graphic",director:directorName,assignedDesk,storyBeat:story.category||story.desk||""})});
            const result=await response.json();
            if(!response.ok)throw new Error(result.detail||result.error||"Graphics request failed");
            graphicStatus.textContent="Selected master: "+result.templateName+" — "+(result.storyBeat||"fixed department mapping");
@@ -334,8 +336,8 @@ function writeQueue(items){localStorage.setItem(QUEUE_KEY,JSON.stringify(items.s
 function queuePassword(){const value=document.getElementById("password").value.trim();if(value)activeAdminPassword=value;return activeAdminPassword;}
 async function queueApi(method,body){
   const password=queuePassword();
-  if(!password&&!adminSessionActive)throw new Error("سرور Queue کے لیے فعال Admin session درکار ہے۔");
-  const options={method,headers:{"Authorization":"Bearer "+password,"Accept":"application/json"}};
+  if(!adminSessionActive)throw new Error("سرور Queue کے لیے فعال Admin session درکار ہے۔");
+  const options={method,headers:{"Accept":"application/json"},credentials:"same-origin"};
   if(body){options.headers["Content-Type"]="application/json";options.body=JSON.stringify(body);}
   const response=await fetch("/api/admin/queue",options);
   const data=await response.json().catch(()=>({}));
@@ -552,7 +554,7 @@ fetch("/api/admin/access",{method:"GET",credentials:"same-origin",cache:"no-stor
     if(!data?.ok)return;
     adminSessionActive=true;
     document.getElementById("connectorsAdminLink").hidden=false;
-    document.getElementById("adminToolStatus").textContent="محفوظ Admin session بحال ہے؛ دوبارہ پاس ورڈ درج کرنے کی ضرورت نہیں۔";
+    document.getElementById("adminToolStatus").textContent="محفوظ Admin session فعال ہے؛ دوبارہ لاگ اِن کی ضرورت نہیں۔";
   })
   .catch(()=>{});
 
@@ -572,17 +574,17 @@ document.getElementById("verifyAdminTools").addEventListener("click",async()=>{
         return;
       }
     }catch{}
-    status.textContent="Admin session ختم ہو چکا ہے؛ دوبارہ پاس ورڈ درج کریں۔";return;
+    status.textContent="Admin session ختم ہو چکا ہے؛ پاس ورڈ اور Authenticator OTP درج کریں۔";return;
   }
   button.disabled=true;status.textContent="Admin اجازت کی تصدیق ہو رہی ہے…";
   try{
-    const response=await fetch("/api/admin/access",{method:"POST",headers:{"Authorization":"Bearer "+password,"Accept":"application/json"},cache:"no-store"});
+    const response=await fetch("/api/admin/access",{method:"POST",headers:{"Authorization":"Bearer "+password,"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify({otp}),credentials:"same-origin",cache:"no-store"});
     const data=await response.json();
     if(!response.ok||!data.ok)throw new Error(data.error||"Admin verification failed");
     activeAdminPassword="";
     adminSessionActive=true;
     link.hidden=false;
-    status.textContent="Admin تصدیق کامیاب۔ Connector کا بٹن اب صرف اس Admin session میں ظاہر ہے۔";
+    status.textContent="Password اور OTP تصدیق کامیاب۔ محفوظ Admin session فعال ہے۔";
   }catch(error){status.textContent="تصدیق ناکام: "+error.message;}
   finally{button.disabled=false;}
 });
@@ -604,7 +606,7 @@ async function callDepartmentTeam(department,payload,password){
     try{
       const response=await fetch("/api/admin/department-team",{
         method:"POST",
-        headers:{"Content-Type":"application/json","Authorization":"Bearer "+password},
+        headers:{"Content-Type":"application/json"},credentials:"same-origin",
         body:JSON.stringify({...payload,department})
       });
       let data;
@@ -627,13 +629,13 @@ button.addEventListener("click",async()=>{
   activeAdminPassword=password;
   const instruction=document.getElementById("instruction").value.trim();
   const language=document.getElementById("language").value;
-  if((!password&&!adminSessionActive)||!instruction){
+  if(!adminSessionActive||!instruction){
     statusBox.textContent="براہ کرم فعال Admin session اور بلند کے لیے ہدایت درج کریں۔";return;
   }
   button.disabled=true;
   outputPanel.hidden=true;
   resultBox.textContent="";
-  const headers={"Content-Type":"application/json","Authorization":"Bearer "+password};
+  const headers={"Content-Type":"application/json"};
   const departmentTeams={};
   const failures=[];
   const departmentStates=Object.fromEntries(departments.map(([key])=>[key,"QUEUED"]));
@@ -715,11 +717,11 @@ document.getElementById("loadGraphicsLibrary").addEventListener("click",async()=
   const status=document.getElementById("graphicsLibraryStatus");
   const root=document.getElementById("graphicsLibrary");
   const password=activeAdminPassword||document.getElementById("password").value.trim();
-  if(!password&&!adminSessionActive){status.textContent="پہلے Admin Panel میں password درج کرکے تصدیق کریں۔";return;}
+  if(!adminSessionActive){status.textContent="پہلے password اور Authenticator OTP سے Admin login کریں۔";return;}
   const button=document.getElementById("loadGraphicsLibrary");button.disabled=true;
   status.textContent="نجی گرافکس لائبریری لوڈ ہو رہی ہے…";root.replaceChildren();
   try{
-    const response=await fetch("/api/admin/graphics",{headers:{Authorization:"Bearer "+password,Accept:"application/json"}});
+    const response=await fetch("/api/admin/graphics",{headers:{Accept:"application/json"},credentials:"same-origin"});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||"Graphics library request failed");
     if(!Array.isArray(data.items)||!data.items.length){status.textContent="ابھی کوئی گرافک محفوظ نہیں۔";return;}
@@ -727,7 +729,7 @@ document.getElementById("loadGraphicsLibrary").addEventListener("click",async()=
       const card=document.createElement("article");card.className="team-roster-card";
       const title=document.createElement("b");title.textContent=item.alt_text||"Newsroom graphic";card.appendChild(title);
       const meta=document.createElement("small");meta.textContent="حقوق: "+item.rights_status+" | "+new Date(item.created_at).toLocaleString();card.appendChild(meta);
-      const imageResponse=await fetch("/api/admin/graphics?id="+encodeURIComponent(item.id),{headers:{Authorization:"Bearer "+password}});
+      const imageResponse=await fetch("/api/admin/graphics?id="+encodeURIComponent(item.id),{credentials:"same-origin"});
       if(!imageResponse.ok)throw new Error("Saved image could not be loaded: "+item.id);
       const objectUrl=URL.createObjectURL(await imageResponse.blob());
       const image=document.createElement("img");image.src=objectUrl;image.alt=item.alt_text||"Saved newsroom graphic";image.loading="lazy";image.style.cssText="width:100%;height:auto;border-radius:8px;margin-top:8px";card.appendChild(image);
