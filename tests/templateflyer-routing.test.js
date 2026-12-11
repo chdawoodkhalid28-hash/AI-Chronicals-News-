@@ -135,7 +135,7 @@ test("graphics API passes assigned desk routing and preserves the response contr
   try {
     await testGraphicsHandler({
       method: "POST",
-      headers: { authorization: "Bearer unit-test-admin" },
+      headers: { cookie: adminSessionCookie("unit-test-admin") },
       body: { prompt: "A sufficiently long test prompt for a graphics request", director: "Research", assignedDesk: "Politics", storyBeat: "" }
     }, response);
     assert.equal(response.statusCode, 200);
