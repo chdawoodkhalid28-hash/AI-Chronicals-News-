@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createMediaHandler } from "../lib/media-handler.js";
+import { adminSessionHeaders } from "./admin-session-fixture.js";
 
 const originalEnv = { ...process.env };
 const ID = "123e4567-e89b-12d3-a456-426614174000";
@@ -35,7 +36,7 @@ test("media metadata accepts valid HTTPS source URLs", async () => {
 
   await handler({
     method: "PATCH",
-    headers: { authorization: "Bearer test-admin" },
+    headers: adminSessionHeaders("test-admin"),
     body: { id: ID, sourceUrl: "https://example.com/report?id=42" }
   }, res);
 
