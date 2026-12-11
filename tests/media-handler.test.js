@@ -54,13 +54,30 @@ test("metadata patch supports optional alt text and article association",async()
  assert.equal(patched.body.article_id,null);assert.equal(patched.body.rights_status,"licensed");
 });
 
-test("media deletion removes private Blob and its metadata record",async()=>{
+test("media deletion records a retryable tombstone before deleting Blob and metadata",async()=>{
  env();const calls=[];
  const handler=createMediaHandler({
-  find:async()=>[{id:ID,blob_pathname:"newsroom-media/test.png"}],
+  find:async()=>[{id:ID,blob_pathname:"newsroom-media/test.png",deletion_pending:false,blob_deleted_at:null}],
+  update:async(id,patch)=>calls.push(["update",id,patch]),
   delBlob:async(path)=>calls.push(["blob",path]),
   removeRecord:async(id)=>calls.push(["record",id])
  });
  const res=response();await handler({method:"DELETE",headers:adminSessionHeaders("test-admin"),query:{id:ID},body:{}},res);
- assert.equal(res.statusCode,200);assert.deepEqual(calls,[["blob","newsroom-media/test.png"],["record",ID]]);
+ assert.equal(res.statusCode,200);
+ assert.deepEqual(calls.map(x=>x[0]),["update","blob","update","record"]);
+ assert.equal(calls[0][2].deletion_pending,true);
+ assert.ok(calls[2][2].blob_deleted_at);
+});
+
+test("media deletion can resume after Blob deletion when metadata removal previously failed",async()=>{
+ env();const calls=[];
+ const handler=createMediaHandler({
+  find:async()=>[{id:ID,blob_pathname:"newsroom-media/test.png",deletion_pending:true,blob_deleted_at:"2026-12-11T00:00:00.000Z"}],
+  update:async(id,patch)=>calls.push(["update",patch]),
+  delBlob:async()=>calls.push(["blob"]),
+  removeRecord:async(id)=>{calls.push(["record",id]);}
+ });
+ const res=response();await handler({method:"DELETE",headers:adminSessionHeaders("test-admin"),query:{id:ID},body:{}},res);
+ assert.equal(res.statusCode,200);
+ assert.deepEqual(calls,[["record",ID]]);
 });
