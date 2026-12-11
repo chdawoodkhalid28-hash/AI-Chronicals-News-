@@ -174,8 +174,16 @@ a{color:#e5c77f}
 <h2>اسائنمنٹ سینٹر — Buland Coordinator</h2>
 <p class="muted">یہاں سے مرکزی ہدایت دیں؛ Buland کے بعد 26 شعبہ جاتی ٹیمیں مرحلہ وار کام کریں گی۔ مکمل رن مہنگا ہو سکتا ہے، اس لیے صرف واضح Admin action پر شروع ہوگا۔</p>
 <label for="password">ایڈمن پاس ورڈ</label>
-<input id="password" type="password" autocomplete="current-password" placeholder="Vercel میں محفوظ ایڈمن پاس ورڈ">
-<div class="admin-tool-access"><button id="verifyAdminTools" type="button">Admin تصدیق کریں اور Connector Tools کھولیں</button><a id="connectorsAdminLink" href="/connectors.html" hidden>CONNECTORS & TOOLS — ADMIN ONLY ↗</a><div id="adminToolStatus" class="muted" role="status">Connector کا بٹن صرف درست Admin پاس ورڈ کی تصدیق کے بعد ظاہر ہوگا۔</div></div>
+<input id="password" type="password" autocomplete="current-password" placeholder="محفوظ Admin password">
+<label for="otp">Authenticator کا 6 ہندسوں کا کوڈ</label>
+<input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456">
+<div class="admin-tool-access"><button id="verifyAdminTools" type="button">Admin Login — پاس ورڈ اور OTP کی تصدیق</button><a id="connectorsAdminLink" href="/connectors.html" hidden>CONNECTORS & TOOLS — ADMIN ONLY ↗</a><div id="adminToolStatus" class="muted" role="status">Admin session کے لیے پاس ورڈ اور Authenticator code دونوں درکار ہیں۔</div>
+<div id="ownerStepUpPanel" hidden>
+<label for="ownerOtp">Owner authorization کے لیے نیا Authenticator code</label>
+<input id="ownerOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="اگلا تازہ 6 ہندسوں کا کوڈ">
+<button id="verifyOwnerStepUp" type="button">Owner Authorization فعال کریں (5 منٹ)</button>
+<div id="ownerStepUpStatus" class="muted" role="status">یہ علیحدہ Owner step-up ہے؛ صرف Admin login کے بعد فعال ہوگا۔</div>
+</div></div>
 <label for="instruction">بلند کو اپنی ہدایت دیں</label>
 <textarea id="instruction" placeholder="مثلاً پاکستان کی آج کی اہم سیاسی، معاشی اور عوامی خبریں تلاش کرو، معتبر ذرائع سے تحقیق کرو اور اردو میں نیوز ڈرافٹ تیار کرو۔"></textarea>
 <label for="language">ڈرافٹ کی زبان</label>
@@ -546,44 +554,71 @@ function renderTeamRoster(){
 }
 renderTeamRoster();
 
+async function refreshOwnerAuthorization(){
+  const panel=document.getElementById("ownerStepUpPanel");
+  const status=document.getElementById("ownerStepUpStatus");
+  panel.hidden=!adminSessionActive;
+  if(!adminSessionActive)return;
+  try{
+    const response=await fetch("/api/admin/owner-authorization",{method:"GET",credentials:"same-origin",cache:"no-store"});
+    const data=await response.json().catch(()=>({}));
+    status.textContent=response.ok&&data.ok
+      ?"Owner authorization فعال ہے؛ پانچ منٹ بعد دوبارہ تصدیق درکار ہوگی۔"
+      :"Admin session فعال ہے؛ Owner کے لیے تازہ Authenticator code درج کریں۔";
+  }catch{status.textContent="Owner authorization کی حالت معلوم نہیں ہو سکی۔";}
+}
+
 fetch("/api/admin/access",{method:"GET",credentials:"same-origin",cache:"no-store"})
   .then(response=>response.ok?response.json():null)
-  .then(data=>{
+  .then(async data=>{
     if(!data?.ok)return;
     adminSessionActive=true;
     document.getElementById("connectorsAdminLink").hidden=false;
-    document.getElementById("adminToolStatus").textContent="محفوظ Admin session بحال ہے؛ دوبارہ پاس ورڈ درج کرنے کی ضرورت نہیں۔";
+    document.getElementById("adminToolStatus").textContent="محفوظ Admin session بحال ہے۔";
+    await refreshOwnerAuthorization();
   })
   .catch(()=>{});
 
 document.getElementById("verifyAdminTools").addEventListener("click",async()=>{
   const password=document.getElementById("password").value;
+  const otp=document.getElementById("otp").value.trim();
   const status=document.getElementById("adminToolStatus");
   const button=document.getElementById("verifyAdminTools");
   const link=document.getElementById("connectorsAdminLink");
   link.hidden=true;
-  if(!password){
-    try{
-      const sessionResponse=await fetch("/api/admin/access",{method:"GET",credentials:"same-origin",cache:"no-store"});
-      const sessionData=await sessionResponse.json().catch(()=>({}));
-      if(sessionResponse.ok&&sessionData.ok){
-        adminSessionActive=true;link.hidden=false;
-        status.textContent="محفوظ Admin session فعال ہے۔";
-        return;
-      }
-    }catch{}
-    status.textContent="Admin session ختم ہو چکا ہے؛ دوبارہ پاس ورڈ درج کریں۔";return;
+  if(!password||!/^\\d{6}$/.test(otp)){
+    status.textContent="Admin login کے لیے پاس ورڈ اور 6 ہندسوں کا تازہ Authenticator code درج کریں۔";return;
   }
-  button.disabled=true;status.textContent="Admin اجازت کی تصدیق ہو رہی ہے…";
+  button.disabled=true;status.textContent="Admin password اور OTP کی تصدیق ہو رہی ہے…";
   try{
-    const response=await fetch("/api/admin/access",{method:"POST",headers:{"Authorization":"Bearer "+password,"Accept":"application/json"},cache:"no-store"});
-    const data=await response.json();
+    const response=await fetch("/api/admin/access",{method:"POST",credentials:"same-origin",headers:{"Authorization":"Bearer "+password,"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({otp}),cache:"no-store"});
+    const data=await response.json().catch(()=>({}));
     if(!response.ok||!data.ok)throw new Error(data.error||"Admin verification failed");
+    document.getElementById("password").value="";
+    document.getElementById("otp").value="";
     activeAdminPassword="";
     adminSessionActive=true;
     link.hidden=false;
-    status.textContent="Admin تصدیق کامیاب۔ Connector کا بٹن اب صرف اس Admin session میں ظاہر ہے۔";
+    status.textContent="Admin login کامیاب۔ اب Owner authorization کے لیے اگلا تازہ OTP استعمال کریں۔";
+    await refreshOwnerAuthorization();
   }catch(error){status.textContent="تصدیق ناکام: "+error.message;}
+  finally{button.disabled=false;}
+});
+
+document.getElementById("verifyOwnerStepUp").addEventListener("click",async()=>{
+  const code=document.getElementById("ownerOtp").value.trim();
+  const button=document.getElementById("verifyOwnerStepUp");
+  const status=document.getElementById("ownerStepUpStatus");
+  if(!adminSessionActive){status.textContent="پہلے Admin login مکمل کریں۔";return;}
+  if(!/^\\d{6}$/.test(code)){status.textContent="چھ ہندسوں کا تازہ Authenticator code درج کریں۔";return;}
+  button.disabled=true;status.textContent="Owner authorization کی تصدیق ہو رہی ہے…";
+  try{
+    const response=await fetch("/api/admin/owner-authorization",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({code}),cache:"no-store"});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok)throw new Error(data.error||"Owner verification failed");
+    document.getElementById("ownerOtp").value="";
+    status.textContent="Owner authorization کامیاب — پانچ منٹ کے لیے فعال۔";
+  }catch(error){status.textContent="Owner verification ناکام: "+error.message;}
   finally{button.disabled=false;}
 });
 
