@@ -1,6 +1,6 @@
 import { createAdminSessionToken, validAdminSession, isAdminRequest, ADMIN_COOKIE_NAME, ADMIN_SESSION_MS } from "../../lib/admin-session.js";
 import { verifyAndConsumeOtp, parseOtpCookie, ADMIN_OTP_COOKIE } from "../../lib/admin-email-otp.js";
-import { createOwnerStepUpToken, OWNER_STEP_UP_COOKIE, OWNER_STEP_UP_MS, readCookie, verifyTotp, verifyOwnerStepUpToken } from "../../lib/admin/owner-auth.js";
+import { createOwnerStepUpToken, OWNER_STEP_UP_COOKIE, OWNER_STEP_UP_MS, verifyTotp, verifyOwnerStepUpToken } from "../../lib/admin/owner-auth.js";
 
 const attempts = new Map();
 const WINDOW_MS = 5 * 60 * 1000;
