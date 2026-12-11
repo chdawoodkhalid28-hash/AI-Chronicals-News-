@@ -5,7 +5,7 @@ import {
   verifyOwnerStepUpToken, OWNER_STEP_UP_MS
 } from "../lib/admin/owner-auth.js";
 import { createAdminSessionToken } from "../lib/admin-session.js";
-import ownerAuthorization from "../api/admin/owner-authorization.js";
+import ownerAuthorization from "../api/admin/access.js";
 
 const originalEnv = { ...process.env };
 const PASSWORD = "owner-test-password";
@@ -43,14 +43,14 @@ test("owner step-up token rejects absent, malformed and expired credentials", ()
 
 test("owner authorization requires an authenticated Admin session and same-origin TOTP", async () => {
   const denied = responseRecorder();
-  await ownerAuthorization({ method: "POST", headers: {}, body: { code: generateTotp(SECRET) } }, denied);
+  await ownerAuthorization({ method: "POST", headers: {}, query: { owner: "step-up" }, body: { code: generateTotp(SECRET) } }, denied);
   assert.equal(denied.statusCode, 401);
 
   const crossOrigin = responseRecorder();
   await ownerAuthorization({
     method: "POST",
     headers: { cookie: adminCookie(), host: "preview.example", origin: "https://attacker.example" },
-    body: { code: generateTotp(SECRET) }
+    query: { owner: "step-up" }, body: { code: generateTotp(SECRET) }
   }, crossOrigin);
   assert.equal(crossOrigin.statusCode, 403);
 
@@ -58,7 +58,7 @@ test("owner authorization requires an authenticated Admin session and same-origi
   await ownerAuthorization({
     method: "POST",
     headers: { cookie: adminCookie(), host: "preview.example", origin: "https://preview.example" },
-    body: { code: generateTotp(SECRET) }
+    query: { owner: "step-up" }, body: { code: generateTotp(SECRET) }
   }, success);
   assert.equal(success.statusCode, 200);
   assert.equal(success.body.role, "OWNER");
@@ -70,7 +70,7 @@ test("owner authorization requires an authenticated Admin session and same-origi
   const status = responseRecorder();
   await ownerAuthorization({
     method: "GET",
-    headers: { cookie: adminCookie() + "; " + ownerCookie }
+    headers: { cookie: adminCookie() + "; " + ownerCookie }, query: { owner: "step-up" }
   }, status);
   assert.equal(status.statusCode, 200);
   assert.equal(status.body.authorization, "active");
