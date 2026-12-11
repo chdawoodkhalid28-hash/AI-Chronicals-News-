@@ -53,3 +53,19 @@ test("RSS fallback output remains HOLD and publication stays disabled even when 
   assert.equal(result.publication, "DISABLED");
   assert.equal(result.searchResearch.sources[0].articleFetchStatus, "CONTENT_EXTRACTED");
 });
+
+test("blocks redirects to untrusted hosts before following them", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    const requested = [];
+    globalThis.fetch = async url => {
+      requested.push(String(url));
+      return new Response("", { status: 302, headers: { location: "https://attacker.example/redirected" } });
+    };
+    const opened = await openOriginalArticle({ title: "Redirect test", url: "https://www.dawn.com/news/123" });
+    assert.equal(opened.articleFetchStatus, "BLOCKED_UNTRUSTED_HOST");
+    assert.equal(requested.length, 1, "the untrusted redirect target must never be fetched");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
