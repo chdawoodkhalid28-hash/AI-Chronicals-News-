@@ -69,10 +69,12 @@ test("graphics API rejects unmapped routing before any image-generation request"
   const originalFetch = globalThis.fetch;
   const originalPassword = process.env.ADMIN_PASSWORD;
   const originalKey = process.env.OPENAI_API_KEY;
+  const originalPaidFlag = process.env.ALLOW_PAID_GRAPHICS_API;
   let fetchCalls = 0;
   globalThis.fetch = async () => { fetchCalls++; throw new Error("Unexpected upstream call in routing HOLD test"); };
   process.env.ADMIN_PASSWORD = "unit-test-admin";
   process.env.OPENAI_API_KEY = "unit-test-placeholder";
+  process.env.ALLOW_PAID_GRAPHICS_API = "true";
   const response = {
     statusCode: 200,
     headers: {},
@@ -93,6 +95,7 @@ test("graphics API rejects unmapped routing before any image-generation request"
     globalThis.fetch = originalFetch;
     if (originalPassword === undefined) delete process.env.ADMIN_PASSWORD; else process.env.ADMIN_PASSWORD = originalPassword;
     if (originalKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = originalKey;
+    if (originalPaidFlag === undefined) delete process.env.ALLOW_PAID_GRAPHICS_API; else process.env.ALLOW_PAID_GRAPHICS_API = originalPaidFlag;
   }
 });
 

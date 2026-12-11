@@ -167,3 +167,49 @@ test("graphics generation uses local SVG TemplateFlyers by default without a pai
   assert.equal(saved.rightsStatus, "pending_review");
   assert.equal(externalCalls, 0);
 });
+
+test("local SVG TemplateFlyer output passes the real media upload validator and is persisted privately", async () => {
+  process.env.ADMIN_PASSWORD = "graphics-test-password";
+  process.env.BLOB_READ_WRITE_TOKEN = "test-blob-token";
+  process.env.SUPABASE_URL = "https://test-project.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY1 = "test-db-key";
+  delete process.env.OPENAI_API_KEY;
+  delete process.env.ALLOW_PAID_GRAPHICS_API;
+  let uploaded;
+  let inserted;
+  let externalCalls = 0;
+  globalThis.fetch = async () => { externalCalls++; throw new Error("external image API must not be called"); };
+  const localHandler = createGraphicsHandler({
+    storage: {
+      upload: async (path, bytes, options) => {
+        uploaded = { path, bytes, options };
+        return { pathname: path };
+      },
+      insert: async record => {
+        inserted = record;
+        return { id: "33333333-3333-4333-8333-333333333333" };
+      },
+      remove: async () => {}
+    }
+  });
+  const res = responseRecorder();
+  await localHandler({
+    method: "POST",
+    headers: adminSessionHeaders("graphics-test-password"),
+    body: {
+      prompt: "Create a polished editorial graphic for a verified politics update",
+      headline: "Verified politics update",
+      altText: "Editorial politics update graphic",
+      director: "Politics",
+      storyBeat: "politics"
+    }
+  }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.mimeType, "image/svg+xml");
+  assert.equal(uploaded.options.contentType, "image/svg+xml");
+  assert.equal(inserted.media_type, "image");
+  assert.equal(inserted.ai_generated, true);
+  assert.equal(inserted.rights_status, "pending_review");
+  assert.match(uploaded.bytes.toString("utf8"), /LOWER THIRD/);
+  assert.equal(externalCalls, 0);
+});

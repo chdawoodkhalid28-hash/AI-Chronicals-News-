@@ -22,7 +22,8 @@ export function createGraphicsHandler({
   findMediaAsset = assetId => supabaseRequest("media_assets", { query: new URLSearchParams({ select: "id,blob_pathname,media_type,rights_status", id: "eq." + assetId, limit: "1" }).toString() }),
   getPrivateBlob = get,
   saveTemplate = saveUploadedMedia,
-  renderTemplate = renderExistingMasterTemplate
+  renderTemplate = renderExistingMasterTemplate,
+  storage = {}
 } = {}) {
 return async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -122,7 +123,7 @@ return async function handler(req, res) {
         sourceCredit: "AI Chronicals News editorial template renderer; not event photography",
         rightsStatus: "pending_review",
         aiGenerated: true
-      });
+      }, storage);
       return res.status(200).json({
         ok: true,
         mimeType: "image/svg+xml",
