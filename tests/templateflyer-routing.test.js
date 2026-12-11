@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { resolveTemplate } from "../lib/admin/templateflyer-routing.js";
 import graphicsHandler, { createGraphicsHandler } from "../api/admin/graphics.js";
 import { readFile } from "node:fs/promises";
+import { adminSessionHeaders } from "./admin-session-fixture.js";
 
 test("fixed directors retain their approved master", async () => {
   const result = await resolveTemplate("Director Politics", "sports");
@@ -82,7 +83,7 @@ test("graphics API rejects unmapped routing before any image-generation request"
   try {
     await graphicsHandler({
       method: "POST",
-      headers: { authorization: "Bearer unit-test-admin" },
+      headers: adminSessionHeaders("unit-test-admin"),
       body: { prompt: "A sufficiently long test prompt for a graphics request", director: "Research", storyBeat: "" }
     }, response);
     assert.equal(response.statusCode, 422);
