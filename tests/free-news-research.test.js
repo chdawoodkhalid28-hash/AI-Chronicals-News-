@@ -1,3 +1,4 @@
+// Regression coverage for RSS fallback and guarded source extraction.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseNewsRss, openOriginalArticle, makeRssOnlyDepartmentResult } from "../lib/admin/free-news-research.js";
