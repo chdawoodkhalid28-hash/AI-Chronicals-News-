@@ -189,7 +189,7 @@ test("executes a queued engineering job with an atomic claim and records the res
       assert.equal(res.body.status, "succeeded");
       assert.equal(res.body.publishing, "disabled_pending_admin_approval");
       assert.ok(requests.some(item => item.options.method === "PATCH" && item.url.includes("status=eq.queued")));
-      assert.equal(requests.filter(item => item.url.includes("?select=*&limit=0")).length, 8);
+      assert.equal(requests.filter(item => item.url.includes("?select=*&limit=0")).length, 9);
     } finally { globalThis.fetch = originalFetch; }
   });
 });
