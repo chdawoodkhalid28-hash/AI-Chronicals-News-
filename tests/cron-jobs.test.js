@@ -20,6 +20,8 @@ test("newsroom job scans and routes candidates without generating or publishing 
   });
   assert.equal(result.status, "succeeded");
   assert.equal(result.summary.candidatesRouted, 2);
+  assert.equal(result.summary.candidatePersistence, "github_actions_report_artifact_only");
+  assert.equal(result.summary.fullCandidateArchive, "not_configured");
   assert.equal(result.summary.candidatePreview.length, 2);
   assert.equal(result.summary.candidatePreview[0].status, "candidate_unverified");
   assert.equal(result.summary.departmentCount, 26);
