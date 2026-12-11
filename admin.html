@@ -175,9 +175,9 @@ a{color:#e5c77f}
 <p class="muted">یہاں سے مرکزی ہدایت دیں؛ Buland کے بعد 26 شعبہ جاتی ٹیمیں مرحلہ وار کام کریں گی۔ مکمل رن مہنگا ہو سکتا ہے، اس لیے صرف واضح Admin action پر شروع ہوگا۔</p>
 <label for="password">ایڈمن پاس ورڈ</label>
 <input id="password" type="password" autocomplete="current-password" placeholder="Vercel میں محفوظ ایڈمن پاس ورڈ">
-<label for="adminOtp">Authenticator App کا 6 ہندسوں والا OTP</label>
+<label for="adminOtp">آپ کے ای میل پر موصول ہونے والا 6 ہندسوں کا OTP</label>
 <input id="adminOtp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="123456">
-<div class="admin-tool-access"><button id="verifyAdminTools" type="button">Admin تصدیق کریں اور Connector Tools کھولیں</button><a id="connectorsAdminLink" href="/connectors.html" hidden>CONNECTORS & TOOLS — ADMIN ONLY ↗</a><div id="adminToolStatus" class="muted" role="status">Connector کا بٹن صرف درست Admin پاس ورڈ اور Authenticator OTP کے بعد ظاہر ہوگا۔</div></div>
+<div class="admin-tool-access"><button id="sendAdminOtp" type="button">ای میل پر OTP بھیجیں</button><button id="verifyAdminTools" type="button">پاس ورڈ اور ای میل OTP کی تصدیق کریں</button><a id="connectorsAdminLink" href="/connectors.html" hidden>CONNECTORS & TOOLS — ADMIN ONLY ↗</a><div id="adminToolStatus" class="muted" role="status">پہلے ایڈمن پاس ورڈ درج کرکے ای میل OTP منگوائیں، پھر موصولہ کوڈ درج کریں۔</div></div>
 <label for="instruction">بلند کو اپنی ہدایت دیں</label>
 <textarea id="instruction" placeholder="مثلاً پاکستان کی آج کی اہم سیاسی، معاشی اور عوامی خبریں تلاش کرو، معتبر ذرائع سے تحقیق کرو اور اردو میں نیوز ڈرافٹ تیار کرو۔"></textarea>
 <label for="language">ڈرافٹ کی زبان</label>
@@ -558,25 +558,30 @@ fetch("/api/admin/access",{method:"GET",credentials:"same-origin",cache:"no-stor
   })
   .catch(()=>{});
 
+document.getElementById("sendAdminOtp").addEventListener("click",async()=>{
+  const password=document.getElementById("password").value;
+  const status=document.getElementById("adminToolStatus");
+  const button=document.getElementById("sendAdminOtp");
+  if(!password){status.textContent="پہلے ایڈمن پاس ورڈ درج کریں۔";return;}
+  button.disabled=true;status.textContent="آپ کے ای میل پر OTP بھیجا جا رہا ہے…";
+  try{
+    const response=await fetch("/api/admin/otp",{method:"POST",headers:{"Authorization":"Bearer "+password,"Accept":"application/json"},credentials:"same-origin",cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok||!data.ok)throw new Error(data.error||"OTP email could not be sent");
+    status.textContent="OTP آپ کے رجسٹرڈ ای میل "+data.destination+" پر بھیج دیا گیا ہے۔ پانچ منٹ میں درج کریں۔";
+  }catch(error){status.textContent="OTP بھیجنے میں مسئلہ: "+error.message;}
+  finally{button.disabled=false;}
+});
+
 document.getElementById("verifyAdminTools").addEventListener("click",async()=>{
   const password=document.getElementById("password").value;
+  const otp=document.getElementById("adminOtp").value.trim();
   const status=document.getElementById("adminToolStatus");
   const button=document.getElementById("verifyAdminTools");
   const link=document.getElementById("connectorsAdminLink");
   link.hidden=true;
-  if(!password){
-    try{
-      const sessionResponse=await fetch("/api/admin/access",{method:"GET",credentials:"same-origin",cache:"no-store"});
-      const sessionData=await sessionResponse.json().catch(()=>({}));
-      if(sessionResponse.ok&&sessionData.ok){
-        adminSessionActive=true;link.hidden=false;
-        status.textContent="محفوظ Admin session فعال ہے۔";
-        return;
-      }
-    }catch{}
-    status.textContent="Admin session ختم ہو چکا ہے؛ پاس ورڈ اور Authenticator OTP درج کریں۔";return;
-  }
-  button.disabled=true;status.textContent="Admin اجازت کی تصدیق ہو رہی ہے…";
+  if(!password||!/^\\d{6}$/.test(otp)){status.textContent="ایڈمن پاس ورڈ اور ای میل سے موصول ہونے والا 6 ہندسوں کا OTP درج کریں۔";return;}
+  button.disabled=true;status.textContent="ای میل OTP کی تصدیق ہو رہی ہے…";
   try{
     const response=await fetch("/api/admin/access",{method:"POST",headers:{"Authorization":"Bearer "+password,"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify({otp}),credentials:"same-origin",cache:"no-store"});
     const data=await response.json();
@@ -584,7 +589,7 @@ document.getElementById("verifyAdminTools").addEventListener("click",async()=>{
     activeAdminPassword="";
     adminSessionActive=true;
     link.hidden=false;
-    status.textContent="Password اور OTP تصدیق کامیاب۔ محفوظ Admin session فعال ہے۔";
+    status.textContent="ای میل OTP تصدیق کامیاب۔ محفوظ Admin session فعال ہے۔";
   }catch(error){status.textContent="تصدیق ناکام: "+error.message;}
   finally{button.disabled=false;}
 });
