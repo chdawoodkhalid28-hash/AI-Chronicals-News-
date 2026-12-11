@@ -1,6 +1,6 @@
-import { randomInt, randomUUID, createHmac } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import nodemailer from "nodemailer";
-import { put } from "@vercel/blob";
+import { del } from "@vercel/blob";
 import { createOtpCookie, storeOtpChallenge, ADMIN_OTP_COOKIE, ADMIN_OTP_TTL_MS } from "../../lib/admin-email-otp.js";
 
 const sendAttempts = new Map();
@@ -13,7 +13,6 @@ function safeEqual(a, b) {
 function clientKey(req) {
   return String(req.headers?.["x-forwarded-for"] || "unknown").split(",")[0].trim();
 }
-function readBody(req) { return req.body && typeof req.body === "object" ? req.body : {}; }
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -66,7 +65,7 @@ export default async function handler(req, res) {
     res.setHeader("Set-Cookie", ADMIN_OTP_COOKIE + "=" + cookie + "; Path=/api/admin; Max-Age=300; HttpOnly; Secure; SameSite=Strict");
     return res.status(200).json({ ok: true, sent: true, expiresInSeconds: 300, destination: email.replace(/^(.).+(@.*)$/, "$1***$2") });
   } catch (error) {
-    try { await (await import("@vercel/blob")).del("admin-otp/challenges/" + id + ".json", { access: "private" }); } catch {}
+    try { await del("admin-otp/challenges/" + id + ".json", { access: "private" }); } catch {}
     return res.status(502).json({ ok: false, error: "Could not send the verification email. Check the Preview Gmail App Password and try again." });
   }
 }
