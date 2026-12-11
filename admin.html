@@ -580,7 +580,7 @@ document.getElementById("verifyAdminTools").addEventListener("click",async()=>{
   const button=document.getElementById("verifyAdminTools");
   const link=document.getElementById("connectorsAdminLink");
   link.hidden=true;
-  if(!password||!/^\\d{6}$/.test(otp)){status.textContent="ایڈمن پاس ورڈ اور ای میل سے موصول ہونے والا 6 ہندسوں کا OTP درج کریں۔";return;}
+  if(!password||!/^\d{6}$/.test(otp)){status.textContent="ایڈمن پاس ورڈ اور ای میل سے موصول ہونے والا 6 ہندسوں کا OTP درج کریں۔";return;}
   button.disabled=true;status.textContent="ای میل OTP کی تصدیق ہو رہی ہے…";
   try{
     const response=await fetch("/api/admin/access",{method:"POST",headers:{"Authorization":"Bearer "+password,"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify({otp}),credentials:"same-origin",cache:"no-store"});
