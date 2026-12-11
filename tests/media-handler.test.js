@@ -28,7 +28,7 @@ test("media upload returns a private asset and explicit AI-generated disclosure"
 
 test("media library lists metadata without exposing Blob URLs",async()=>{
  env();const handler=createMediaHandler({list:async()=>[{id:"asset-1",media_type:"video",rights_status:"pending_review"}]});
- const res=response();await handler({method:"GET",headers:{authorization:"Bearer test-admin"},query:{}},res);
+ const res=response();await handler({method:"GET",headers:{cookie:adminSessionCookie("test-admin")},query:{}},res);
  assert.equal(res.statusCode,200);assert.equal(res.body.items[0].media_type,"video");
  assert.equal("url" in res.body.items[0],false);
 });
@@ -39,7 +39,7 @@ test("media preview streams private bytes with the stored media type",async()=>{
   find:async()=>[{id:ID,blob_pathname:"newsroom-media/test.mp4",media_type:"video"}],
   getBlob:async()=>({statusCode:200,stream:new ReadableStream({start(c){c.enqueue(bytes);c.close();}})})
  });
- const res=response();await handler({method:"GET",headers:{authorization:"Bearer test-admin"},query:{id:ID}},res);
+ const res=response();await handler({method:"GET",headers:{cookie:adminSessionCookie("test-admin")},query:{id:ID}},res);
  assert.equal(res.statusCode,200);assert.equal(res.headers["Content-Type"],"video/mp4");
  assert.deepEqual([...res.sent],[...bytes]);
 });
@@ -49,7 +49,7 @@ test("metadata patch supports optional alt text and article association",async()
  const handler=createMediaHandler({
   update:async(id,body)=>{patched={id,body};return[];}
  });
- const res=response();await handler({method:"PATCH",headers:{authorization:"Bearer test-admin"},body:{id:ID,altText:"",sourceCredit:"Licensed",rightsStatus:"licensed",articleId:null}},res);
+ const res=response();await handler({method:"PATCH",headers:{cookie:adminSessionCookie("test-admin")},body:{id:ID,altText:"",sourceCredit:"Licensed",rightsStatus:"licensed",articleId:null}},res);
  assert.equal(res.statusCode,200);assert.equal(patched.body.alt_text,"");
  assert.equal(patched.body.article_id,null);assert.equal(patched.body.rights_status,"licensed");
 });
@@ -61,6 +61,6 @@ test("media deletion removes private Blob and its metadata record",async()=>{
   delBlob:async(path)=>calls.push(["blob",path]),
   removeRecord:async(id)=>calls.push(["record",id])
  });
- const res=response();await handler({method:"DELETE",headers:{authorization:"Bearer test-admin"},query:{id:ID},body:{}},res);
+ const res=response();await handler({method:"DELETE",headers:{cookie:adminSessionCookie("test-admin")},query:{id:ID},body:{}},res);
  assert.equal(res.statusCode,200);assert.deepEqual(calls,[["blob","newsroom-media/test.png"],["record",ID]]);
 });
