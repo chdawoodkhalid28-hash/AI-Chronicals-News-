@@ -31,6 +31,18 @@ test("health endpoint reports configured capabilities without exposing secrets",
   assert.equal(JSON.stringify(res.body).includes("test-service-role"), false);
 });
 
+test("health recognizes ACN-prefixed Supabase settings", async () => {
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.ACN_SUPABASE_URL = "https://example.supabase.co";
+  process.env.ACN_SUPABASE_SERVICE_ROLE_KEY = "sb_secret_acn_test";
+  const res = responseRecorder();
+  await handler({ method: "GET", query: {} }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.capabilities.supabaseConfigured, true);
+  assert.equal(JSON.stringify(res.body).includes("sb_secret_acn_test"), false);
+});
+
 test("health does not claim Blob queue persistence is verified from token presence alone", async () => {
   process.env.BLOB_READ_WRITE_TOKEN = "test-blob-token";
   const res = responseRecorder();
