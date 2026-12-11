@@ -152,10 +152,6 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
   if (!isAdminRequest(req)) return res.status(401).json({ error: "Admin authentication failed" });
-  if (!process.env.OPENAI_API_KEY && !process.env.GEMINI_API_KEY) {
-    return res.status(503).json({ error: "Configure an AI provider before running newsroom research" });
-  }
-
   const body = req.body || {};
   const department = body.department;
   const title = DEPARTMENTS[department];
@@ -168,6 +164,9 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (!process.env.OPENAI_API_KEY && !process.env.GEMINI_API_KEY) {
+      throw new Error("No AI provider configured; use the free RSS research fallback.");
+    }
     let retrievedKnowledge = [];
     let memoryRetrievalStatus = process.env.BLOB_READ_WRITE_TOKEN ? "AVAILABLE" : "NOT_CONFIGURED";
     if (process.env.BLOB_READ_WRITE_TOKEN) {
