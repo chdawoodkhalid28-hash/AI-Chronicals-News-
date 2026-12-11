@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - ai-newsroom-foundation
+      - feat/owner-step-up-preview
     paths:
       - "api/admin/department-team.js"
       - "api/admin/knowledge.js"
