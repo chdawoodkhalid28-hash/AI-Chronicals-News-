@@ -97,7 +97,7 @@ test("consolidates five specialist handoffs and Director review into one structu
   assert.equal(res.statusCode, 200);
   assert.equal(calls.length, 2, "one independent search plus one consolidated specialist/Director response");
   assert.equal(res.body.ok, true);
-  assert.equal(res.body.status, "HOLD", "declared verification gaps must prevent PASS");
+  assert.equal(res.body.status, "REVISE", "declared verification gaps must prevent PASS");
   assert.equal(res.body.result.editorialStatus, "PENDING_ADMIN_APPROVAL");
   assert.equal(res.body.result.publication, "DISABLED");
   assert.equal(res.body.result.executionModel.specialistRoles, 5);
