@@ -69,6 +69,32 @@ test("media deletion records a retryable tombstone before deleting Blob and meta
  assert.ok(calls[2][2].blob_deleted_at);
 });
 
+test("media deletion fails closed when retryable migration columns are absent",async()=>{
+ env();let blobCalls=0;let recordCalls=0;
+ const handler=createMediaHandler({
+  find:async()=>[{id:ID,blob_pathname:"newsroom-media/test.png"}],
+  delBlob:async()=>{blobCalls++;},
+  removeRecord:async()=>{recordCalls++;}
+ });
+ const res=response();await handler({method:"DELETE",headers:adminSessionHeaders("test-admin"),query:{id:ID},body:{}},res);
+ assert.equal(res.statusCode,503);
+ assert.equal(blobCalls,0);
+ assert.equal(recordCalls,0);
+});
+
+test("media deletion preserves its retryable tombstone when private Blob deletion fails",async()=>{
+ env();const calls=[];
+ const handler=createMediaHandler({
+  find:async()=>[{id:ID,blob_pathname:"newsroom-media/test.png",deletion_pending:false,blob_deleted_at:null}],
+  update:async(id,patch)=>calls.push(["update",patch]),
+  delBlob:async()=>{calls.push(["blob"]);throw new Error("simulated storage failure");},
+  removeRecord:async()=>calls.push(["record"])
+ });
+ const res=response();await handler({method:"DELETE",headers:adminSessionHeaders("test-admin"),query:{id:ID},body:{}},res);
+ assert.equal(res.statusCode,502);
+ assert.deepEqual(calls,[["update",{deletion_pending:true}],["blob"]]);
+});
+
 test("media deletion can resume after Blob deletion when metadata removal previously failed",async()=>{
  env();const calls=[];
  const handler=createMediaHandler({
