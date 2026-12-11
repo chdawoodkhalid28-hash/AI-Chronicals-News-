@@ -301,7 +301,7 @@ function renderReport(data){
            graphicStatus.textContent="Selected master: "+result.templateName+" — "+(result.storyBeat||"fixed department mapping");
            const image=document.createElement("img");
            image.src="data:"+result.mimeType+";base64,"+result.imageData;
-           image.alt=graphic.altText||"AI-generated editorial graphic";
+           image.alt=graphic.altText||"Editorial TemplateFlyer graphic";
            image.style.cssText="display:block;width:100%;max-width:640px;height:auto;border-radius:12px;margin:12px 0;";
            card.insertBefore(image,graphicButton);
            if(result.asset){
@@ -309,7 +309,7 @@ function renderReport(data){
              card.insertBefore(assetInfo,graphicButton);
            }
            const download=document.createElement("a");
-           download.href=image.src;download.download=(key||"newsroom")+".png";download.textContent="گرافک ڈاؤن لوڈ کریں";
+           download.href=image.src;download.download=(key||"newsroom")+(result.mimeType==="image/svg+xml"?".svg":".png");download.textContent="گرافک ڈاؤن لوڈ کریں";
            card.insertBefore(download,graphicButton);
            graphicStatus.textContent="گرافک تیار ہے۔ اسے دیکھ کر اور حقوق/درستگی جانچ کر استعمال کریں۔";
          }catch(error){graphicStatus.textContent="گرافک نہیں بن سکا: "+error.message;}

@@ -3,6 +3,8 @@ import { timingSafeEqual } from "node:crypto";
 import { get } from "@vercel/blob";
 import { supabaseRequest } from "../../lib/supabase-rest.js";
 import { persistGeneratedImage } from "../../lib/media-storage.js";
+import { saveUploadedMedia } from "../../lib/media-upload.js";
+import { renderExistingMasterTemplate } from "../../lib/verified-story-graphics.js";
 import { resolveTemplate } from "../../lib/admin/templateflyer-routing.js";
 import { createMediaHandler } from "../../lib/media-handler.js";
 
@@ -18,7 +20,9 @@ export function createGraphicsHandler({
   persistImage = persistGeneratedImage,
   listMediaAssets = query => supabaseRequest("media_assets", { query }),
   findMediaAsset = assetId => supabaseRequest("media_assets", { query: new URLSearchParams({ select: "id,blob_pathname,media_type,rights_status", id: "eq." + assetId, limit: "1" }).toString() }),
-  getPrivateBlob = get
+  getPrivateBlob = get,
+  saveTemplate = saveUploadedMedia,
+  renderTemplate = renderExistingMasterTemplate
 } = {}) {
 return async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -69,8 +73,6 @@ return async function handler(req, res) {
     }
   }
 
-  if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: "OPENAI_API_KEY is not configured" });
-
   const body = req.body || {};
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
   const headline = typeof body.headline === "string" ? body.headline.trim().slice(0, 240) : "";
@@ -100,6 +102,46 @@ return async function handler(req, res) {
   if (!process.env.BLOB_READ_WRITE_TOKEN || !process.env.SUPABASE_URL ||
       !(process.env.SUPABASE_SERVICE_ROLE_KEY1 || process.env.SUPABASE_SERVICE_ROLE_KEY)) {
     return res.status(503).json({ error: "Private graphics storage is not fully configured; refusing to generate an unpersisted asset" });
+  }
+
+  // Use the existing local SVG master templates by default. A paid image provider
+  // is opt-in only, so an exhausted or absent API credit balance never blocks graphics.
+  const allowPaidImageGeneration = process.env.ALLOW_PAID_GRAPHICS_API === "true" && Boolean(process.env.OPENAI_API_KEY);
+  if (!allowPaidImageGeneration) {
+    try {
+      const svg = await renderTemplate({
+        headline,
+        summary: typeof body.summary === "string" && body.summary.trim() ? body.summary : prompt,
+        sources: Array.isArray(body.sources) ? body.sources : []
+      }, route.template);
+      const imageData = Buffer.from(svg, "utf8").toString("base64");
+      const asset = await saveTemplate({
+        data: imageData,
+        mimeType: "image/svg+xml",
+        altText: typeof body.altText === "string" ? body.altText : headline,
+        sourceCredit: "AI Chronicals News editorial template renderer; not event photography",
+        rightsStatus: "pending_review",
+        aiGenerated: true
+      });
+      return res.status(200).json({
+        ok: true,
+        mimeType: "image/svg+xml",
+        imageData,
+        asset,
+        templateName: route.template,
+        director: route.director,
+        storyBeat,
+        assignedDesk: route.assignedDesk || "",
+        rightsStatus: "pending_review",
+        generation: "local-template-svg",
+        publication: "DISABLED"
+      });
+    } catch (error) {
+      return res.status(error.statusCode || 502).json({
+        error: "Local SVG TemplateFlyer generation failed",
+        detail: error.message
+      });
+    }
   }
 
   const finalPrompt = [
