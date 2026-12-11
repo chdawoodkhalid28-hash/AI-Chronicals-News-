@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import handler from "../api/admin/department-team.js";
+import { adminSessionCookie } from "./admin-session-fixture.js";
 
 function responseRecorder() {
   return {
@@ -14,7 +15,10 @@ function responseRecorder() {
 }
 
 function request({ method = "POST", authorization = "Bearer pilot-admin", body = {} } = {}) {
-  return { method, headers: { authorization }, body };
+  const headers = authorization === "Bearer pilot-admin"
+    ? { cookie: adminSessionCookie("pilot-admin") }
+    : { authorization };
+  return { method, headers, body };
 }
 
 const originalEnv = { ...process.env };
