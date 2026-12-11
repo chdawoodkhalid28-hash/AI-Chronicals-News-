@@ -6,7 +6,7 @@ This is a second factor for the existing Admin browser session. It is not a publ
 1. Generate a random Base32 TOTP seed of at least 160 bits using a trusted authenticator setup process. Do not send the seed or six-digit codes in chat, commits, issues, or logs.
 2. Add it as `ADMIN_TOTP_SECRET` in the Vercel **Preview** environment only. Keep the existing `ADMIN_PASSWORD` unchanged. Do not add this secret to Production until separately reviewed and approved.
 3. Deploy the preview branch and sign in to Admin normally.
-4. An owner authenticator app must generate the current six-digit TOTP. POST it as JSON `{ "code": "123456" }` to `/api/admin/owner-authorization` from the same origin while the Admin HttpOnly session cookie is present.
+4. An owner authenticator app must generate the current six-digit TOTP. POST it as JSON `{ "code": "123456" }` to `/api/admin/access?owner=step-up` from the same origin while the Admin HttpOnly session cookie is present.
 5. Success sets a five-minute, HttpOnly, Secure, SameSite=Strict cookie scoped to `/api/admin`. GET reports whether the step-up is active. DELETE revokes it.
 
 ## Security properties
