@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createMediaHandler } from "../lib/media-handler.js";
+import { adminSessionHeaders } from "./admin-session-fixture.js";
 
 const originalEnv={...process.env};
 const ID="123e4567-e89b-12d3-a456-426614174000";
@@ -20,7 +21,7 @@ test("media upload returns a private asset and explicit AI-generated disclosure"
  env();let saved;
  const handler=createMediaHandler({save:async input=>{saved=input;return{id:"asset-1",mediaType:"image"};}});
  const res=response();
- await handler({method:"POST",headers:{authorization:"Bearer test-admin"},body:{data:"synthetic",aiGenerated:true}},res);
+ await handler({method:"POST",headers:adminSessionHeaders("test-admin"),body:{data:"synthetic",aiGenerated:true}},res);
  assert.equal(res.statusCode,201);assert.equal(saved.aiGenerated,true);
  assert.equal(res.body.aiLabel,"AI-GENERATED");assert.equal(res.body.publication,"DISABLED");
 });
