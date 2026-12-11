@@ -55,6 +55,36 @@ test("does not accept a request when scheduler database credentials are missing"
   });
 });
 
+test("cron API accepts ACN-prefixed Supabase settings used by deployment configuration", async () => {
+  await withEnv({
+    CRON_SECRET: TEST_SECRET,
+    SUPABASE_URL: undefined,
+    SUPABASE_SERVICE_ROLE_KEY: undefined,
+    SUPABASE_SERVICE_ROLE_KEY1: undefined,
+    ACN_SUPABASE_URL: "https://db.example",
+    ACN_SUPABASE_SERVICE_ROLE_KEY: "sb_secret_acn_test"
+  }, async () => {
+    const originalFetch = globalThis.fetch;
+    let request;
+    globalThis.fetch = async (url, options) => {
+      request = { url: String(url), options };
+      return new Response(JSON.stringify([{ id: "run-acn" }]), { status: 201 });
+    };
+    try {
+      const res = createResponse();
+      await handler({
+        method: "POST",
+        headers: { authorization: "Bearer " + TEST_SECRET },
+        body: { job: "newsroom", scheduled_at: "2026-12-11T00:00:00Z" }
+      }, res);
+      assert.equal(res.statusCode, 202);
+      assert.equal(res.body.runId, "run-acn");
+      assert.equal(request.options.headers.apikey, "sb_secret_acn_test");
+      assert.equal(Object.hasOwn(request.options.headers, "Authorization"), false);
+    } finally { globalThis.fetch = originalFetch; }
+  });
+});
+
 test("rejects jobs outside the allow-list without contacting the database", async () => {
   await withEnv({ CRON_SECRET: TEST_SECRET, SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "service" }, async () => {
     const originalFetch = globalThis.fetch;
