@@ -112,6 +112,7 @@ test("graphics API passes assigned desk routing and preserves the response contr
   const originalFetch = globalThis.fetch;
   const originalPassword = process.env.ADMIN_PASSWORD;
   const originalKey = process.env.OPENAI_API_KEY;
+  const originalPaidFlag = process.env.ALLOW_PAID_GRAPHICS_API;
   const originalBlob = process.env.BLOB_READ_WRITE_TOKEN;
   const originalSupabaseUrl = process.env.SUPABASE_URL;
   const originalSupabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY1;
@@ -122,6 +123,7 @@ test("graphics API passes assigned desk routing and preserves the response contr
   };
   process.env.ADMIN_PASSWORD = "unit-test-admin";
   process.env.OPENAI_API_KEY = "unit-test-placeholder";
+  process.env.ALLOW_PAID_GRAPHICS_API = "true";
   process.env.BLOB_READ_WRITE_TOKEN = "unit-test-blob";
   process.env.SUPABASE_URL = "https://unit-test.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY1 = "unit-test-db-key";
@@ -150,6 +152,7 @@ test("graphics API passes assigned desk routing and preserves the response contr
     globalThis.fetch = originalFetch;
     if (originalPassword === undefined) delete process.env.ADMIN_PASSWORD; else process.env.ADMIN_PASSWORD = originalPassword;
     if (originalKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = originalKey;
+    if (originalPaidFlag === undefined) delete process.env.ALLOW_PAID_GRAPHICS_API; else process.env.ALLOW_PAID_GRAPHICS_API = originalPaidFlag;
     if (originalBlob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN; else process.env.BLOB_READ_WRITE_TOKEN = originalBlob;
     if (originalSupabaseUrl === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = originalSupabaseUrl;
     if (originalSupabaseKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY1; else process.env.SUPABASE_SERVICE_ROLE_KEY1 = originalSupabaseKey;
