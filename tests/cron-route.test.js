@@ -257,3 +257,12 @@ test("rejects non-HTTPS scheduler database URLs", async () => {
     } finally { globalThis.fetch = originalFetch; }
   });
 });
+
+test("accepts ACN_CRON_SECRET on the database scheduler route for backward compatibility", async () => {
+  await withEnv({ CRON_SECRET: undefined, ACN_CRON_SECRET: TEST_SECRET, SUPABASE_URL: undefined, SUPABASE_SERVICE_ROLE_KEY: undefined }, async () => {
+    const res = createResponse();
+    await handler({ method: "POST", headers: { authorization: "Bearer " + TEST_SECRET }, body: { job: "newsroom", scheduled_at: "2026-12-05T00:00:00Z" } }, res);
+    assert.equal(res.statusCode, 503);
+    assert.equal(res.body.error, "Scheduler database is not configured");
+  });
+});
