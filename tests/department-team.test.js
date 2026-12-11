@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import handler from "../api/admin/department-team.js";
+import { adminSessionHeaders } from "./admin-session-fixture.js";
 
 function responseRecorder() {
   return {
@@ -13,8 +14,8 @@ function responseRecorder() {
   };
 }
 
-function request({ method = "POST", authorization = "Bearer pilot-admin", body = {} } = {}) {
-  return { method, headers: { authorization }, body };
+function request({ method = "POST", authorization = null, body = {} } = {}) {
+  return { method, headers: authorization ? { authorization } : adminSessionHeaders("pilot-admin"), body };
 }
 
 const originalEnv = { ...process.env };
