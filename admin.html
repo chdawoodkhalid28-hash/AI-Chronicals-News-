@@ -560,7 +560,7 @@ async function refreshOwnerAuthorization(){
   panel.hidden=!adminSessionActive;
   if(!adminSessionActive)return;
   try{
-    const response=await fetch("/api/admin/owner-authorization",{method:"GET",credentials:"same-origin",cache:"no-store"});
+    const response=await fetch("/api/admin/access?owner=step-up",{method:"GET",credentials:"same-origin",cache:"no-store"});
     const data=await response.json().catch(()=>({}));
     status.textContent=response.ok&&data.ok
       ?"Owner authorization فعال ہے؛ پانچ منٹ بعد دوبارہ تصدیق درکار ہوگی۔"
@@ -624,7 +624,7 @@ document.getElementById("verifyOwnerStepUp").addEventListener("click",async()=>{
   if(!/^\\d{6}$/.test(code)){status.textContent="چھ ہندسوں کا تازہ Authenticator code درج کریں۔";return;}
   button.disabled=true;status.textContent="Owner authorization کی تصدیق ہو رہی ہے…";
   try{
-    const response=await fetch("/api/admin/owner-authorization",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({code}),cache:"no-store"});
+    const response=await fetch("/api/admin/access?owner=step-up",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({code}),cache:"no-store"});
     const data=await response.json().catch(()=>({}));
     if(!response.ok||!data.ok)throw new Error(data.error||"Owner verification failed");
     document.getElementById("ownerOtp").value="";
