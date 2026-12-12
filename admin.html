@@ -722,7 +722,7 @@ document.getElementById("loadGraphicsLibrary").addEventListener("click",async()=
   const status=document.getElementById("graphicsLibraryStatus");
   const root=document.getElementById("graphicsLibrary");
   const password=activeAdminPassword||document.getElementById("password").value.trim();
-  if(!adminSessionActive){status.textContent="پہلے password اور Authenticator OTP سے Admin login کریں۔";return;}
+  if(!adminSessionActive){status.textContent="پہلے Admin password اور ای میل پر موصول ہونے والا OTP verify کریں۔";return;}
   const button=document.getElementById("loadGraphicsLibrary");button.disabled=true;
   status.textContent="نجی گرافکس لائبریری لوڈ ہو رہی ہے…";root.replaceChildren();
   try{
