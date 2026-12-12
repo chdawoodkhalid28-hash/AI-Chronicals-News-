@@ -19,6 +19,29 @@ test("parses RSS entries as unverified candidates only", () => {
   assert.equal(rows[0].title, "Test & story");
   assert.equal(rows[0].status, "candidate_unverified");
 });
+
+test("supports CDATA fields and hexadecimal character references", () => {
+  const xml = '<rss><item><title><![CDATA[Pakistan &amp; world]]></title><link><![CDATA[https://example.org/story]]></link><description>&#x1F1F5;&#x1F1F0;</description></item></rss>';
+  const rows = parseRss(xml, { id: "test", label: "Test Feed" });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].title, "Pakistan & world");
+  assert.equal(rows[0].url, "https://example.org/story");
+});
+
+test("malformed numeric entities cannot crash parsing", () => {
+  const xml = '<rss><item><title>Safe &#999999999999999999999; title</title><link>https://example.org/story</link></item></rss>';
+  const rows = parseRss(xml, { id: "test", label: "Test Feed" });
+  assert.equal(rows.length, 1);
+  assert.match(rows[0].title, /&#999999999999999999999;/);
+});
+
+test("rejects malformed HTTPS URLs and URLs containing credentials", () => {
+  const xml = '<rss><item><title>Missing host</title><link>https://</link></item><item><title>Credentials</title><link>https://user:pass@example.org/story</link></item><item><title>Valid</title><link>https://example.org/ok</link></item></rss>';
+  const rows = parseRss(xml, { id: "test", label: "Test Feed" });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].title, "Valid");
+});
+
 test("drops missing titles, non-HTTPS links and deduplicates URLs", async () => {
   const feeds = [{ id: "f1", label: "F1", url: "https://feed.test/rss" }, { id: "f2", label: "F2", url: "https://feed.test/rss2" }];
   const xml = '<rss><item><title>Good</title><link>https://example.org/x</link></item><item><title>Bad</title><link>http://example.org/y</link></item></rss>';
@@ -26,6 +49,7 @@ test("drops missing titles, non-HTTPS links and deduplicates URLs", async () => 
   assert.equal(report.candidateCount, 1);
   assert.equal(report.candidates[0].status, "candidate_unverified");
 });
+
 test("empty successful feeds are reported separately from feed errors", async () => {
   const report = await scanFeeds({
     feeds: [{ id: "empty", label: "Empty", url: "https://feed.test/empty" }],
