@@ -2,7 +2,7 @@
  * AI Chronicals News — free external scheduler.
  *
  * GitHub Actions scheduled events only run from the repository's default branch.
- * This external Apps Script trigger dispatches the Preview-branch workflows without
+ * This external Apps Script trigger dispatches Preview-branch workflows without
  * merging or deploying the website to Production.
  *
  * Store the fine-grained GitHub token in Script Properties as GITHUB_TOKEN.
@@ -14,6 +14,7 @@ const CONFIG = Object.freeze({
   branch: "ai-newsroom-foundation",
   timeZone: "Asia/Karachi",
   intervalMinutes: 5,
+  dispatchWindowMinutes: 15,
   jobs: Object.freeze([
     { id: "engineering", hour: 4, minute: 0, workflow: "cron-engineering.yml" },
     { id: "newsroom", hour: 8, minute: 0, workflow: "cron-newsroom.yml" },
@@ -34,11 +35,12 @@ function triggerNewsroom() {
     const hour = Number(Utilities.formatDate(now, CONFIG.timeZone, "H"));
     const minute = Number(Utilities.formatDate(now, CONFIG.timeZone, "m"));
     const due = CONFIG.jobs.filter(job =>
-      job.hour === hour && minute >= job.minute && minute < job.minute + CONFIG.intervalMinutes
+      job.hour === hour && minute >= job.minute &&
+      minute < job.minute + CONFIG.dispatchWindowMinutes
     );
 
     if (!due.length) {
-      console.log("No scheduled ACN job is due in this five-minute window.");
+      console.log("No scheduled ACN job is due in this Pakistan-time window.");
       return;
     }
 
@@ -91,10 +93,7 @@ function dispatchWorkflow_(job, date) {
   console.log("GitHub accepted " + job.id + " workflow dispatch for " + date + ".");
 }
 
-/**
- * Run once manually after saving GITHUB_TOKEN.
- * Replaces duplicate triggers. Does not dispatch a job immediately.
- */
+/** Run once manually after saving GITHUB_TOKEN. Does not dispatch immediately. */
 function installScheduler() {
   removeScheduler();
   ScriptApp.newTrigger("triggerNewsroom")
@@ -105,7 +104,7 @@ function installScheduler() {
   if (!status.tokenConfigured) {
     throw new Error("Scheduler trigger installed, but GITHUB_TOKEN is missing. Add it in Project Settings → Script Properties.");
   }
-  console.log("Scheduler installed. First job will dispatch in its next Pakistan-time window.");
+  console.log("Scheduler installed. Jobs dispatch during their next Pakistan-time window.");
 }
 
 /** Removes only this project's external scheduler trigger. */
@@ -124,6 +123,7 @@ function schedulerStatus() {
     timeZone: CONFIG.timeZone,
     triggerCount: triggers.length,
     intervalMinutes: CONFIG.intervalMinutes,
+    dispatchWindowMinutes: CONFIG.dispatchWindowMinutes,
     schedule: CONFIG.jobs.map(job => ({
       job: job.id,
       pakistanTime: String(job.hour).padStart(2, "0") + ":" + String(job.minute).padStart(2, "0"),
