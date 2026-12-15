@@ -61,7 +61,8 @@ Run removeScheduler. This removes only the trigger created for triggerNewsroom.
 
 - The Google account owner must paste/save the code, store the token, and authorize Apps Script in their own browser. These account actions cannot be completed from a GitHub commit.
 - GitHub workflow dispatch runs on the named Preview branch; no merge to main or Vercel Production deployment is performed.
-- Engineering and production checks require repository Actions secrets ACN_SUPABASE_URL and ACN_SUPABASE_SERVICE_ROLE_KEY. Configure them privately in GitHub repository Settings → Secrets and variables → Actions. Never reveal secret values.
-- The newsroom workflow performs free RSS discovery and triage only. It does not persist candidates to Supabase, generate full articles, or publish news.
+- All three workflows require repository Actions secrets ACN_SUPABASE_URL and ACN_SUPABASE_SERVICE_ROLE_KEY. The newsroom workflow stores RSS candidates and run metadata in the private Supabase department_outputs and automation_runs tables. Configure secrets privately in GitHub repository Settings → Secrets and variables → Actions. Never reveal secret values.
+- Apply the migration supabase/migrations/202612040002_automation_runs.sql in the Supabase SQL Editor before enabling the scheduler, then confirm the automation_runs table exists. The newsroom job fails closed if the private archive cannot be stored.
+- The newsroom workflow performs free RSS discovery, triage and candidate archiving only. It does not generate full articles, independently verify claims, or publish news.
 - RSS candidates are unverified leads. Every claim requires primary-source review or two independent credible sources before editorial approval.
 - AI publication remains disabled. No scheduler job publishes stories or changes website source.
