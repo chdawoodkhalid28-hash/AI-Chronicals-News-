@@ -118,6 +118,23 @@ test("scheduler retries reuse a stable newsroom archive idempotency key", async 
   assert.equal(keys[1], keys[0]);
 });
 
+test("all-feed failures remain failed in persistent scheduler history", async () => {
+  let finalRunStatus = "";
+  const result = await persistNewsroomCandidates({
+    rss: { feedCount: 2, candidateCount: 0, errors: [{ feedId: "a" }, { feedId: "b" }], emptyFeeds: [] },
+    candidates: [],
+    env: { SUPABASE_URL: "https://db.example", SUPABASE_SERVICE_ROLE_KEY: "test" },
+    runId: "newsroom-all-feeds-failed",
+    supabaseRequestImpl: async (table, options) => {
+      if (table === "department_outputs" && options.method === "GET") return [];
+      if (table === "automation_runs" && options.method === "PATCH") finalRunStatus = options.body.status;
+      return [];
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(finalRunStatus, "failed");
+});
+
 test("candidate archive fails closed when scheduler database credentials are missing", async () => {
   let called = false;
   const result = await persistNewsroomCandidates({
