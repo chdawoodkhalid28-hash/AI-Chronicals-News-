@@ -95,16 +95,16 @@ function dispatchWorkflow_(job, date) {
 
 /** Run once manually after saving GITHUB_TOKEN. Does not dispatch immediately. */
 function installScheduler() {
+  if (!PropertiesService.getScriptProperties().getProperty("GITHUB_TOKEN")) {
+    throw new Error("GITHUB_TOKEN is missing. Add it in Project Settings → Script Properties before installing the trigger.");
+  }
   removeScheduler();
   ScriptApp.newTrigger("triggerNewsroom")
     .timeBased()
     .everyMinutes(CONFIG.intervalMinutes)
     .create();
-  const status = schedulerStatus();
-  if (!status.tokenConfigured) {
-    throw new Error("Scheduler trigger installed, but GITHUB_TOKEN is missing. Add it in Project Settings → Script Properties.");
-  }
   console.log("Scheduler installed. Jobs dispatch during their next Pakistan-time window.");
+  schedulerStatus();
 }
 
 /** Removes only this project's external scheduler trigger. */
