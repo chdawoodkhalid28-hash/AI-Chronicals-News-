@@ -353,7 +353,20 @@ Working branch: `ai-newsroom-foundation`
 - GitHub Actions on commit `736377e5109b7fc8b47e7b62e748204d05e1e524`: Node tests, Newsroom Test Suite, Newsroom API and safety tests, and Backend source checks all completed successfully.
 - Vercel Preview deployment `dpl_85RoP9ssb7QhqTZVacckpD2M7WDd` for the same commit reached READY. Production branch and Production deployment were not changed.
 - External setup is not yet active/verified: the owner must paste the committed Code.gs into their Google Apps Script project (if it is still empty), add GITHUB_TOKEN to Script Properties, authorize installScheduler, and run schedulerStatus. This requires the owner's Google session and private GitHub token; neither was accessed or requested in chat.
-- The 08:00 workflow currently performs free RSS candidate discovery and triage only. It does not generate full articles, persist candidate records to Supabase, or publish news. Engineering and production jobs require the repository Actions secrets ACN_SUPABASE_URL and ACN_SUPABASE_SERVICE_ROLE_KEY.
+- Follow-up implementation on 15 December added private RSS candidate archiving to Supabase department_outputs plus automation_runs history. The newsroom job still performs discovery/triage only: it does not generate full articles, independently verify claims, or publish news. All three scheduled workflows require repository Actions secrets ACN_SUPABASE_URL and ACN_SUPABASE_SERVICE_ROLE_KEY. The automation_runs migration must be applied and verified before the scheduled archive can pass.
 - No full 26-director live model run, paid API call, image/video generation, social posting, or news publication was triggered. Production remains untouched.
 
 **Current state:** Preview deployment READY and code/safety CI green. The external scheduler code is prepared but cannot be certified active until owner-side Apps Script authorization and a successful test dispatch are completed. The full autonomous article-generation pipeline remains incomplete; RSS discovery is not equivalent to a verified, publication-ready newsroom.
+
+
+### 2026-12-15 — Private RSS archive and scheduler regression tests
+
+- Added a private Supabase archive for RSS candidates. Candidates are forced to candidate_unverified / suggested_only, stored as research output with editorial_status pending_admin_review and publication_status disabled.
+- Added automation run lifecycle records (running/succeeded/failed) and bounded, sanitized failure reporting. The newsroom scheduler fails closed when the private archive is not configured or cannot be written.
+- Added regression coverage for candidate persistence, missing credentials, unsafe URLs, and the rule that incoming status values cannot mark RSS candidates verified.
+- The first CI pass on the scheduler integration exposed a missing archive mock in the pre-existing newsroom job test. The test was corrected; the subsequent latest run passed Node tests, Newsroom Test Suite, Newsroom API and safety tests, Backend source checks, and Department Team Safeguard Tests.
+- Vercel Preview deployment for commit 0f9096beb15c19c8b0b346ca5eb3c628e002c6fb reached READY. Production was not changed.
+- Before enabling the external schedule, apply and verify supabase/migrations/202612040002_automation_runs.sql, then complete owner-side Apps Script token setup and a successful testNewsroomDispatch.
+- npm install output reported 5 high-severity dependency advisories. Run a scoped npm audit and review exact affected packages before applying dependency updates; do not use npm audit fix --force or make unreviewed breaking upgrades.
+
+**Updated limitation:** The free newsroom scheduler now archives unverified leads privately, but does not produce full Urdu/English articles or prove their claims. The human evidence audit and publication approval gate remain mandatory.
