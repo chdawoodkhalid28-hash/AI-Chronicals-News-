@@ -341,3 +341,19 @@ Working branch: `ai-newsroom-foundation`
 - Fresh 10-minute Vercel runtime error aggregation returned no errors after the middleware fix. The previously recorded exception belongs to the older deployment.
 - The Gemini model/timeout change passed the full relevant GitHub Actions workflows, including the new Gemini safety test file.
 - Remaining owner-only acceptance: authenticated News Management CRUD and private Blob approval-queue create/sync/decision/delete. Full 26-team live run remains blocked pending explicit cost approval. Publishing/social posting remain disabled; Production untouched.
+
+
+## 2026-12-15 — Scheduler root-cause audit and Preview fix
+
+- Audited the active Preview branch, GitHub Actions history, scheduler source, and Vercel deployment metadata.
+- Confirmed the current Preview branch is `ai-newsroom-foundation`; Production/default branch remains `main`.
+- Found the scheduler blocker: GitHub Actions scheduled events are evaluated from the repository's default branch. The three cron workflows exist on the Preview branch, but no scheduled-event runs were found. Their workflow_dispatch triggers remain available.
+- Updated `automation/google-apps-script/Code.gs` to dispatch three existing Preview workflows in Pakistan time: engineering at 04:00, newsroom RSS triage at 08:00, and read-only production readiness at 19:00. It uses a five-minute Apps Script trigger, a 15-minute dispatch window, per-job daily idempotency, a script lock, private Script Properties, and sanitized status reporting.
+- Updated the Apps Script README with the required fine-grained GitHub token scope, installation steps, three-slot schedule, test dispatch, and safety limitations.
+- GitHub Actions on commit `736377e5109b7fc8b47e7b62e748204d05e1e524`: Node tests, Newsroom Test Suite, Newsroom API and safety tests, and Backend source checks all completed successfully.
+- Vercel Preview deployment `dpl_85RoP9ssb7QhqTZVacckpD2M7WDd` for the same commit reached READY. Production branch and Production deployment were not changed.
+- External setup is not yet active/verified: the owner must paste the committed Code.gs into their Google Apps Script project (if it is still empty), add GITHUB_TOKEN to Script Properties, authorize installScheduler, and run schedulerStatus. This requires the owner's Google session and private GitHub token; neither was accessed or requested in chat.
+- The 08:00 workflow currently performs free RSS candidate discovery and triage only. It does not generate full articles, persist candidate records to Supabase, or publish news. Engineering and production jobs require the repository Actions secrets ACN_SUPABASE_URL and ACN_SUPABASE_SERVICE_ROLE_KEY.
+- No full 26-director live model run, paid API call, image/video generation, social posting, or news publication was triggered. Production remains untouched.
+
+**Current state:** Preview deployment READY and code/safety CI green. The external scheduler code is prepared but cannot be certified active until owner-side Apps Script authorization and a successful test dispatch are completed. The full autonomous article-generation pipeline remains incomplete; RSS discovery is not equivalent to a verified, publication-ready newsroom.
