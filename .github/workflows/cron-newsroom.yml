@@ -16,7 +16,10 @@ concurrency:
 jobs:
   execute:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.ACN_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ACN_SUPABASE_SERVICE_ROLE_KEY }}
     steps:
       - name: Check out source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -28,7 +31,10 @@ jobs:
         with:
           node-version: 22
 
-      - name: Scan RSS feeds and route unverified candidates
+      - name: Install runtime dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Scan RSS feeds, route candidates and persist the unverified archive
         run: node scripts/run-scheduled-job.js newsroom
 
       - name: Save newsroom run report
