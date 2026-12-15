@@ -7,7 +7,7 @@ const html = await readFile(new URL("../media-library.html", import.meta.url), "
 test("private media library supports approved image and video formats with a bounded upload size", () => {
   assert.match(html, /image\/jpeg,image\/png,image\/webp,image\/gif,image\/svg\+xml,video\/mp4,video\/webm/);
   assert.match(html, /3 \* 1024 \* 1024/);
-  assert.match(html, /Only JPEG|MP4|WebM/i);
+  assert.match(html, /File exceeds the 3 MB upload limit/);
 });
 
 test("private media library uses the authenticated private media API", () => {
