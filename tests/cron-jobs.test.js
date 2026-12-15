@@ -94,6 +94,30 @@ test("candidate archive is saved as unverified research output and scheduler run
   assert.equal(calls[3].options.body.status, "succeeded");
 });
 
+test("scheduler retries reuse a stable newsroom archive idempotency key", async () => {
+  const keys = [];
+  const persist = () => persistNewsroomCandidates({
+    rss: { feedCount: 0, errors: [], emptyFeeds: [] },
+    candidates: [],
+    env: {
+      SUPABASE_URL: "https://db.example",
+      SUPABASE_SERVICE_ROLE_KEY: "test",
+      GITHUB_RUN_ID: "run-777",
+      GITHUB_RUN_ATTEMPT: "2"
+    },
+    supabaseRequestImpl: async (table, options) => {
+      if (table === "automation_runs" && options.method === "POST") keys.push(options.body[0].idempotency_key);
+      if (table === "department_outputs" && options.method === "GET") return [];
+      return [];
+    }
+  });
+  await persist();
+  await persist();
+  assert.equal(keys.length, 2);
+  assert.equal(keys[0], "newsroom-run-777-2");
+  assert.equal(keys[1], keys[0]);
+});
+
 test("candidate archive fails closed when scheduler database credentials are missing", async () => {
   let called = false;
   const result = await persistNewsroomCandidates({
