@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Private Media Library | AI Chronicals News</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,Arial,sans-serif;background:#07111f;color:#edf4ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#17436a,transparent 34%),#07111f}
+header{padding:20px max(4%,calc((100% - 1100px)/2));background:#0b2037;border-bottom:1px solid #315574;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header strong{font-size:19px;letter-spacing:.08em}header a{color:#8fe9f5;text-decoration:none}
+main{width:min(1100px,94%);margin:24px auto}.panel{background:linear-gradient(145deg,#112943,#0a1828);border:1px solid #315574;border-radius:13px;padding:20px;margin:16px 0}
+h1,h2,h3{margin-top:0}p{line-height:1.7}.muted{color:#a9bfd3;font-size:13px;line-height:1.7}
+label{display:block;margin:12px 0 6px;font-size:13px;font-weight:700}
+input,select{width:100%;padding:11px;border:1px solid #3b5d79;border-radius:8px;background:#07182a;color:#f5f8ff;font:inherit;min-width:0}
+input[type=checkbox]{width:auto;accent-color:#4ad2e5}
+button{border:0;border-radius:8px;padding:11px 15px;margin:10px 8px 0 0;background:#087fa7;color:#fff;font-weight:700;cursor:pointer}
+button.secondary{background:#31516e}button.danger{background:#a72e45}button:disabled{opacity:.55;cursor:wait}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.wide{grid-column:1/-1}
+.status{white-space:pre-wrap;border:1px solid #315574;border-radius:8px;background:#07182a;padding:12px;margin-top:12px;font-size:13px}
+.preview{display:block;max-width:100%;max-height:360px;margin-top:12px;border-radius:9px;background:#030914}
+.assets{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.asset{min-width:0;border:1px solid #315574;border-radius:11px;padding:13px;background:#0a1b2d}
+.asset video,.asset img{width:100%;max-height:240px;object-fit:contain;background:#020812;border-radius:8px;margin:8px 0}
+.asset small{color:#a9bfd3;display:block;line-height:1.6;overflow-wrap:anywhere}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{flex:1}
+@media(max-width:650px){main{width:96%;margin:14px auto}.panel{padding:14px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}header{padding:16px 4%}}
+</style>
+</head>
+<body>
+<header>
+  <strong>AI CHRONICALS NEWS · PRIVATE MEDIA</strong>
+  <a href="/admin.html">← Back to Newsroom Admin</a>
+</header>
+<main>
+  <section class="panel">
+    <h1>Private Media Library</h1>
+    <p class="muted">Upload and manage editorial images and short video assets. Files remain in private storage. Every new asset starts as Pending Review; upload does not publish or attach it to a public story. Maximum upload size: 3 MB per file.</p>
+    <div class="grid">
+      <div class="wide">
+        <label for="mediaFile">Choose image or video</label>
+        <input id="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml,video/mp4,video/webm">
+        <div id="filePreview"></div>
+      </div>
+      <div>
+        <label for="altText">Alt text / description</label>
+        <input id="altText" maxlength="500" placeholder="Describe the visual accurately">
+      </div>
+      <div>
+        <label for="rightsStatus">Rights status</label>
+        <select id="rightsStatus">
+          <option value="pending_review">Pending Review</option>
+          <option value="licensed">Licensed</option>
+          <option value="public_domain">Public Domain</option>
+          <option value="permission_granted">Permission Granted</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+      <div>
+        <label for="sourceUrl">Source URL (HTTPS)</label>
+        <input id="sourceUrl" type="url" placeholder="https://source.example/story">
+      </div>
+      <div>
+        <label for="sourceCredit">Source / credit line</label>
+        <input id="sourceCredit" maxlength="500" placeholder="Photographer, agency or attribution">
+      </div>
+      <div>
+        <label for="articleId">Associated article ID (optional)</label>
+        <input id="articleId" placeholder="UUID of an existing news article">
+      </div>
+      <div>
+        <label><input id="aiGenerated" type="checkbox"> AI-generated illustration</label>
+        <p class="muted">AI-generated assets will be labelled in the library and must never be presented as documentary photographs.</p>
+      </div>
+    </div>
+    <button id="uploadButton">Upload to Private Library</button>
+    <button id="refreshButton" class="secondary">Refresh Library</button>
+    <div id="uploadStatus" class="status" role="status">Sign in through the Newsroom Admin dashboard first. Then return here to manage private media.</div>
+  </section>
+  <section class="panel">
+    <h2>Saved private assets</h2>
+    <p class="muted">Preview, update attribution and rights metadata, or delete an asset. Deletion uses the server's retryable storage cleanup workflow.</p>
+    <div id="libraryStatus" class="status" role="status">Library not loaded yet.</div>
+    <div id="assets" class="assets"></div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const MAX_BYTES = 3 * 1024 * 1024;
+  let selectedFile = null;
+  let selectedPreviewUrl = "";
+  let assetUrls = [];
+
+  function message(id, value) { $(id).textContent = String(value || ""); }
+  function revoke(url) { if (url) URL.revokeObjectURL(url); }
+  function clearPreview() {
+    revoke(selectedPreviewUrl);
+    selectedPreviewUrl = "";
+    $("filePreview").replaceChildren();
+  }
+  function apiUrl(id) {
+    return "/api/admin/graphics?resource=media" + (id ? "&id=" + encodeURIComponent(id) : "");
+  }
+  async function request(url, options = {}) {
+    const response = await fetch(url, {
+      ...options,
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: {
+        Accept: "application/json",
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers || {})
+      }
+    });
+    const data = (response.headers.get("content-type") || "").includes("application/json")
+      ? await response.json().catch(() => ({})) : null;
+    if (!response.ok) throw new Error(data?.error || "Request failed (" + response.status + ")");
+    return { response, data };
+  }
+  function addField(parent, labelText, value, type = "text") {
+    const wrap = document.createElement("label");
+    wrap.textContent = labelText;
+    const input = document.createElement("input");
+    input.type = type;
+    input.value = value == null ? "" : String(value);
+    wrap.appendChild(input);
+    parent.appendChild(wrap);
+    return input;
+  }
+  async function loadLibrary() {
+    const root = $("assets");
+    root.replaceChildren();
+    assetUrls.forEach(revoke);
+    assetUrls = [];
+    message("libraryStatus", "Loading private media assets…");
+    try {
+      const result = await request(apiUrl(""));
+      const items = Array.isArray(result.data?.items) ? result.data.items : [];
+      if (!items.length) {
+        message("libraryStatus", "No saved assets yet, or no private media is available to this account.");
+        return;
+      }
+      for (const item of items) {
+        const card = document.createElement("article");
+        card.className = "asset";
+        const heading = document.createElement("h3");
+        heading.textContent = item.alt_text || (item.media_type === "video" ? "Newsroom video" : "Newsroom image");
+        card.appendChild(heading);
+        const meta = document.createElement("small");
+        meta.textContent = (item.media_type || "media").toUpperCase() + " · Rights: " + item.rights_status +
+          (item.ai_generated ? " · AI-GENERATED" : "") + " · " + new Date(item.created_at).toLocaleString();
+        card.appendChild(meta);
+
+        const mediaResponse = await fetch(apiUrl(item.id), { credentials: "same-origin", cache: "no-store" });
+        if (!mediaResponse.ok) throw new Error("Asset preview failed (" + mediaResponse.status + ")");
+        const blob = await mediaResponse.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        assetUrls.push(objectUrl);
+        let media;
+        if (item.media_type === "video") {
+          media = document.createElement("video");
+          media.controls = true;
+          media.preload = "metadata";
+        } else {
+          media = document.createElement("img");
+          media.alt = item.alt_text || "Private newsroom image";
+          media.loading = "lazy";
+        }
+        media.src = objectUrl;
+        card.appendChild(media);
+
+        const form = document.createElement("div");
+        const alt = addField(form, "Alt text", item.alt_text || "");
+        const source = addField(form, "Source URL", item.source_url || "https://");
+        const credit = addField(form, "Source credit", item.source_credit || "");
+        const article = addField(form, "Article ID", item.article_id || "");
+        const rightsLabel = document.createElement("label");
+        rightsLabel.textContent = "Rights status";
+        const rights = document.createElement("select");
+        [
+          ["pending_review","Pending Review"],
+          ["licensed","Licensed"],
+          ["public_domain","Public Domain"],
+          ["permission_granted","Permission Granted"],
+          ["rejected","Rejected"]
+        ].forEach(option => {
+          const node = document.createElement("option");
+          node.value = option[0];
+          node.textContent = option[1];
+          rights.appendChild(node);
+        });
+        rights.value = item.rights_status || "pending_review";
+        rightsLabel.appendChild(rights);
+        form.appendChild(rightsLabel);
+        card.appendChild(form);
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        const save = document.createElement("button");
+        save.textContent = "Save metadata";
+        save.addEventListener("click", async () => {
+          save.disabled = true;
+          try {
+            await request(apiUrl(""), {
+              method: "PATCH",
+              body: JSON.stringify({
+                id: item.id,
+                altText: alt.value,
+                sourceUrl: source.value === "https://" ? "" : source.value,
+                sourceCredit: credit.value,
+                articleId: article.value.trim() || null,
+                rightsStatus: rights.value
+              })
+            });
+            message("libraryStatus", "Metadata saved for " + item.id + ".");
+            await loadLibrary();
+          } catch (error) {
+            message("libraryStatus", "Metadata update failed: " + error.message);
+          } finally { save.disabled = false; }
+        });
+        const remove = document.createElement("button");
+        remove.className = "danger";
+        remove.textContent = "Delete asset";
+        remove.addEventListener("click", async () => {
+          if (!confirm("Permanently delete this private media asset?")) return;
+          remove.disabled = true;
+          try {
+            await request(apiUrl(item.id), { method: "DELETE" });
+            message("libraryStatus", "Asset deleted.");
+            await loadLibrary();
+          } catch (error) {
+            message("libraryStatus", "Deletion failed. The asset remains available for retry: " + error.message);
+            remove.disabled = false;
+          }
+        });
+        actions.append(save, remove);
+        card.appendChild(actions);
+        root.appendChild(card);
+      }
+      message("libraryStatus", items.length + " private assets loaded. Public publishing remains disabled.");
+    } catch (error) {
+      message("libraryStatus", "Could not load the private library: " + error.message + ". Confirm that you are signed in through Newsroom Admin.");
+    }
+  }
+
+  $("mediaFile").addEventListener("change", () => {
+    clearPreview();
+    selectedFile = $("mediaFile").files?.[0] || null;
+    if (!selectedFile) return;
+    if (selectedFile.size > MAX_BYTES) {
+      message("uploadStatus", "File exceeds the 3 MB upload limit.");
+      selectedFile = null;
+      $("mediaFile").value = "";
+      return;
+    }
+    if (!selectedFile.type.startsWith("image/") && !selectedFile.type.startsWith("video/")) {
+      message("uploadStatus", "Unsupported media type.");
+      selectedFile = null;
+      $("mediaFile").value = "";
+      return;
+    }
+    selectedPreviewUrl = URL.createObjectURL(selectedFile);
+    const preview = selectedFile.type.startsWith("video/") ? document.createElement("video") : document.createElement("img");
+    preview.className = "preview";
+    preview.src = selectedPreviewUrl;
+    if (preview.tagName === "VIDEO") { preview.controls = true; preview.preload = "metadata"; }
+    else preview.alt = "Selected media preview";
+    $("filePreview").appendChild(preview);
+    message("uploadStatus", selectedFile.name + " selected (" + Math.ceil(selectedFile.size / 1024) + " KB).");
+  });
+
+  $("uploadButton").addEventListener("click", async () => {
+    if (!selectedFile) { message("uploadStatus", "Choose an image or video first."); return; }
+    if (!selectedFile.type) { message("uploadStatus", "The browser could not identify this file type."); return; }
+    if (selectedFile.size > MAX_BYTES) { message("uploadStatus", "File exceeds the 3 MB upload limit."); return; }
+    const button = $("uploadButton");
+    button.disabled = true;
+    message("uploadStatus", "Uploading to private storage…");
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("File could not be read."));
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.readAsDataURL(selectedFile);
+      });
+      const result = await request(apiUrl(""), {
+        method: "POST",
+        body: JSON.stringify({
+          data: dataUrl,
+          mimeType: selectedFile.type,
+          altText: $("altText").value,
+          sourceUrl: $("sourceUrl").value,
+          sourceCredit: $("sourceCredit").value,
+          rightsStatus: $("rightsStatus").value,
+          aiGenerated: $("aiGenerated").checked,
+          articleId: $("articleId").value.trim() || null
+        })
+      });
+      message("uploadStatus", "Private upload saved. Asset ID: " + result.data.asset.id + " · Rights: " + result.data.asset.rightsStatus + ". It has not been published.");
+      $("mediaFile").value = "";
+      $("altText").value = "";
+      $("sourceUrl").value = "";
+      $("sourceCredit").value = "";
+      $("articleId").value = "";
+      $("aiGenerated").checked = false;
+      selectedFile = null;
+      clearPreview();
+      await loadLibrary();
+    } catch (error) {
+      message("uploadStatus", "Upload failed: " + error.message);
+    } finally { button.disabled = false; }
+  });
+
+  $("refreshButton").addEventListener("click", loadLibrary);
+  loadLibrary();
+})();
+</script>
+</body>
+</html>
