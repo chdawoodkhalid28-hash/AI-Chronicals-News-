@@ -417,22 +417,49 @@ function saveRunToQueue(payload){
 }
 document.getElementById("syncServerQueue").addEventListener("click",syncServerQueue);
 document.getElementById("exportQueue").addEventListener("click",()=>{const data=JSON.stringify(readQueue(),null,2);const blob=new Blob([data],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="ai-chronicals-news-approval-queue.json";link.click();URL.revokeObjectURL(url);});
+function normalizeImportedQueueItem(item){
+  if(!item||typeof item!=="object"||Array.isArray(item)||!/^run-[A-Za-z0-9_-]{1,100}$/.test(item.id||""))return null;
+  const payload=item.payload;
+  if(!payload||typeof payload!=="object"||Array.isArray(payload))return null;
+  if(!payload.buland||typeof payload.buland!=="object"||Array.isArray(payload.buland))return null;
+  if(!payload.executionSummary||typeof payload.executionSummary!=="object"||Array.isArray(payload.executionSummary))return null;
+  if(!payload.departmentTeams||typeof payload.departmentTeams!=="object"||Array.isArray(payload.departmentTeams))return null;
+  let serialized;
+  try{serialized=JSON.stringify(item);if(serialized.length>3000000)return null;}catch{return null;}
+  const safe=JSON.parse(serialized);
+  safe.payload.executionSummary.publication="DISABLED";
+  safe.payload.executionSummary.editorialStatus="PENDING_ADMIN_APPROVAL";
+  safe.instruction=String(safe.instruction||"").slice(0,2000);
+  safe.completedDepartments=Math.max(0,Math.min(26,Number(safe.completedDepartments)||0));
+  safe.savedAt=typeof safe.savedAt==="string"?safe.savedAt.slice(0,64):new Date().toISOString();
+  if(!["PENDING_ADMIN_REVIEW","APPROVED_BY_ADMIN — NOT PUBLISHED","REVISION_REQUIRED"].includes(safe.decision))safe.decision="PENDING_ADMIN_REVIEW";
+  return safe;
+}
 document.getElementById("importQueue").addEventListener("change",async(event)=>{
   const file=event.target.files&&event.target.files[0];if(!file)return;
   try{
+    if(file.size>30000000)throw new Error("Queue JSON فائل 30 MB سے بڑی نہیں ہو سکتی۔");
     const parsed=JSON.parse(await file.text());
     if(!Array.isArray(parsed)||parsed.length>100)throw new Error("Queue JSON کی ساخت درست نہیں یا 100 سے زیادہ ریکارڈ ہیں۔");
-    const valid=parsed.filter(item=>item&&typeof item==="object"&&item.payload&&item.payload.executionSummary&&item.payload.buland&&typeof item.id==="string");
-    if(!valid.length)throw new Error("کوئی قابلِ درآمد نیوز روم ریکارڈ نہیں ملا۔");
-    const merged=[...valid,...readQueue()];
-    const unique=Array.from(new Map(merged.map(item=>[item.id,item])).values()).slice(0,20);
-    writeQueue(unique);renderQueue();
-    if(queuePassword()){
-      const results=await Promise.allSettled(valid.map(persistQueueItem));
+    const valid=parsed.map(normalizeImportedQueueItem).filter(Boolean);
+    if(!valid.length)throw new Error("کوئی درست اور محفوظ نیوز روم ریکارڈ نہیں ملا۔");
+    const merged=new Map();
+    [...readQueue(),...valid].forEach(item=>{
+      const previous=merged.get(item.id);
+      const stamp=value=>Math.max(Date.parse(value.savedAt||"")||0,Date.parse(value.decisionAt||"")||0);
+      if(!previous||stamp(item)>stamp(previous))merged.set(item.id,item);
+    });
+    const retained=[...merged.values()].sort((x,y)=>(Date.parse(y.savedAt||"")||0)-(Date.parse(x.savedAt||"")||0)).slice(0,20);
+    writeQueue(retained);renderQueue();
+    if(adminSessionActive){
+      const results=await Promise.allSettled(retained.filter(item=>valid.some(imported=>imported.id===item.id)).map(persistQueueItem));
       const failed=results.filter(x=>x.status==="rejected").length;
-      queueSyncStatus.textContent=(valid.length-failed)+" درآمد شدہ ریکارڈ نجی سرور پر محفوظ؛ ناکام: "+failed;
+      queueSyncStatus.textContent=(results.length-failed)+" درآمد شدہ ریکارڈ نجی سرور پر محفوظ؛ ناکام: "+failed;
+    }else{
+      queueSyncStatus.textContent="درآمد شدہ ریکارڈ مقامی بیک اپ میں محفوظ ہیں؛ نجی سرور Sync کے لیے Admin OTP سیشن درکار ہے۔";
     }
-    statusBox.textContent=valid.length+" ریکارڈ Queue میں درآمد ہو گئے۔";
+    statusBox.textContent+="";
+    statusBox.textContent=valid.length+" درست ریکارڈ درآمد ہوئے؛ مقامی Queue میں "+retained.length+" تازہ ترین ریکارڈ محفوظ ہیں۔";
   }catch(error){statusBox.textContent="Queue درآمد نہیں ہو سکی: "+error.message;}
   finally{event.target.value="";}
 });
