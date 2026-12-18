@@ -45,3 +45,12 @@ test("all in-page navigation targets resolve to unique IDs", () => {
   const targets = [...html.matchAll(/href="#([^"]+)"/g)].map(match => match[1]);
   for (const target of targets) assert.ok(ids.includes(target), "broken navigation target: " + target);
 });
+
+test("front desk does not present archived November stories as current published news", () => {
+  assert.ok(html.includes("LIVE FEED NOT CONNECTED"));
+  assert.ok(html.includes("اس وقت کوئی نئی منظور شدہ خبر شائع نہیں ہے"));
+  assert.ok(html.includes("آرکائیو: پاکستان–ترکمانستان خبر، 17 نومبر 2026"));
+  assert.ok(!html.includes("2 VERIFIED STORIES · PUBLISHED"));
+  assert.ok(!html.includes("Website articles publish automatically"));
+  assert.ok(html.includes("All public articles require final human Admin approval"));
+});
