@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeImportedQueue, normalizeImportedQueueItem } from "../lib/admin/queue-import.js";
+import { mergeImportedQueue, normalizeImportedQueueItem, queueRecordTimestamp } from "../lib/admin/queue-import.js";
 function item(overrides = {}) {
   return { id:"run-12345", instruction:"Daily briefing", completedDepartments:99, decision:"PUBLISH_NOW", savedAt:"2026-12-18T08:00:00.000Z",
     payload:{buland:{instruction:"Research"},executionSummary:{publication:"ENABLED",editorialStatus:"VERIFIED"},departmentTeams:{}}, ...overrides };
@@ -22,4 +22,13 @@ test("merges by ID, keeps the newest decision and caps the queue",()=>{
  const older=item(); const newer=item({savedAt:"2026-12-18T09:00:00.000Z",decision:"REVISION_REQUIRED"});
  const merged=mergeImportedQueue([older],[newer,item({id:"run-67890"})],2);
  assert.equal(merged.length,2); assert.equal(merged.find(x=>x.id==="run-12345").decision,"REVISION_REQUIRED");
+});
+
+test("server record timestamp wins over an older imported backup", () => {
+  const remote = item({ savedAt: "2026-12-18T10:00:00.000Z", decision: "REVISION_REQUIRED" });
+  const backup = item({ savedAt: "2026-12-18T08:00:00.000Z", decision: "PENDING_ADMIN_REVIEW" });
+  const merged = mergeImportedQueue([remote], [backup]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].decision, "REVISION_REQUIRED");
+  assert.ok(queueRecordTimestamp(merged[0]) > queueRecordTimestamp(backup));
 });
