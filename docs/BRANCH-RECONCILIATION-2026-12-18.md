@@ -21,7 +21,7 @@ Direction: merge `main` into `ai-newsroom-foundation`; never update `main`.
 - NEEDS MANUAL REVIEW / DEFERRED: Main's team-management surface and its authentication/migration set were not imported. The feature's Admin routes use email OTP and signed sessions; Main's team-auth module has a legacy Bearer-password compatibility path. The team workflow was previously paused and must be redesigned to use the existing OTP/session model before integration.
 - DEFERRED: 8 static news bulletin/article HTML files were not imported because public news publishing remains locked and their editorial evidence was not re-audited in this engineering change.
 - DEFERRED: Main's standalone RSS research helper and its test were not imported because the feature branch already has a separate integrated free RSS scanner; avoid maintaining two competing newsroom fallback paths.
-- DEFERRED: 4 Main-only tests (queue import, middleware session, scheduler times, URL validation) remain on Main pending compatibility review against the feature implementation.
+- RECONCILED: 3 compatible Main-only regression tests (middleware signed session, scheduler times, HTTPS URL validation) were ported to the feature branch. The queue-import test remains deferred because its expected UI strings do not match the current Admin implementation.
 - No files, commits, branches, migrations, secrets, or production data were deleted or modified.
 
 ## Verification evidence
@@ -33,3 +33,18 @@ Direction: merge `main` into `ai-newsroom-foundation`; never update `main`.
 
 ## Safety
 No merge into `main`, Production deployment, public news publication, secret changes, authentication bypass, or production data mutation was performed.
+
+
+## Follow-up reconciliation — 2026-12-18
+- Feature branch now includes three compatible regression tests from Main:
+  - `tests/middleware-session.test.js`
+  - `tests/scheduler-times.test.js`
+  - `tests/url-validation.test.js`
+- Scheduler test assertions were corrected after the first CI run exposed incorrectly escaped regular expressions. The cron values in the workflow files were already correct; the failure was in the imported test expressions.
+- The first test run passed the new middleware-session and URL-validation tests, while all three scheduler assertions failed due to the test regex. A corrective test-only commit replaced those expressions with literal string assertions.
+- The latest corrective commit is `7c68dd2b7398b5b34dbfcd56f3f58978109f5fea`. A subsequent CI run was not yet visible from the GitHub workflow-run lookup at the time this addendum was written; do not treat the corrected test suite as CI-certified until a fresh run completes.
+- Team-management remains deferred: its Main-side Supabase JWT/legacy Bearer auth design is not compatible with the active email-OTP + signed-session admin model. No team migration was applied and the feature remains disabled.
+- Main's duplicate RSS research implementation remains deferred; feature already contains `lib/free-rss-scanner.js` and `tests/free-rss-scanner.test.js`.
+- The queue-import test remains deferred pending a new test authored against the current Admin import behavior.
+- Current ancestry check: `main` remains an ancestor of `ai-newsroom-foundation`; compare reports 603 commits ahead and 0 behind. Main is unchanged.
+- Production and public publishing remain untouched/locked.
