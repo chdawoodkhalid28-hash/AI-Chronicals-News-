@@ -84,3 +84,13 @@ No merge into `main`, Production deployment, public news publication, secret cha
 - CI on this commit: all five workflows passed — Node tests, Newsroom API/safety, Newsroom Test Suite, Backend source checks, and Department Team Safeguard Tests.
 - Latest Preview deployment is READY at `https://ai-chronicals-news-1dms9bd0s-chdawoodkhalid28-5713.vercel.app`. Smoke checks reconfirmed Admin page and import module fetch, health endpoint online, and unauthenticated private queue HTTP 401. Health continues to report publishing locked.
 - Main remediation PR #43 remains open, draft and unmerged. Branch comparison remains diverged (feature ahead 612, behind 2) until the owner reviews the restoration PR; no direct Main writes were made after the two accidental commits.
+
+
+## Public front-desk accuracy correction
+- Urdu homepage previously showed two 17 November 2026 stories under “Latest News” with a “2 VERIFIED STORIES · PUBLISHED” label, while English homepage correctly said there were no current approved stories.
+- The Urdu homepage now states that no new approved story is currently published, identifies the live feed as not connected, and links the older Pakistan–Turkmenistan story as a dated archive item instead of presenting it as current/breaking news.
+- Footer copy now requires final human Admin approval and explicitly says automatic publishing is disabled.
+- Added front-desk regression coverage to prevent archived stories being labelled current and to prevent the stale auto-publish footer claim.
+- Implementation commit: `3da47ac7d30ea365ab2e444aa4772e9041aa4c5f`; test commit: `d5129600cb1cedb1fba40f2d44e32fa06684b294`.
+- CI on the test commit passed all five workflows. Preview `https://ai-chronicals-news-hgmdij4mt-chdawoodkhalid28-5713.vercel.app` is READY; Urdu and English pages fetched, health reports online with publishing locked, and unauthenticated Admin Queue returned HTTP 401.
+- This remains a Preview-only change. Production and published content were not changed.
