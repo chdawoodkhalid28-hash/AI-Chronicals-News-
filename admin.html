@@ -207,7 +207,7 @@ a{color:#e5c77f}
 
 </main>
 <script type="module">
-import { mergeImportedQueue, normalizeImportedQueueItem } from "/lib/admin/queue-import.js";
+import { mergeImportedQueue, normalizeImportedQueueItem, queueRecordTimestamp } from "/lib/admin/queue-import.js";
 const button=document.getElementById("generate");
 const statusBox=document.getElementById("status");
 const progressBox=document.getElementById("progress");
@@ -426,13 +426,25 @@ document.getElementById("importQueue").addEventListener("change",async(event)=>{
     if(!Array.isArray(parsed)||parsed.length>100)throw new Error("Queue JSON کی ساخت درست نہیں یا 100 سے زیادہ ریکارڈ ہیں۔");
     const valid=parsed.map(item=>normalizeImportedQueueItem(item)).filter(Boolean);
     if(!valid.length)throw new Error("کوئی درست اور محفوظ نیوز روم ریکارڈ نہیں ملا۔");
-    const retained=mergeImportedQueue(readQueue(),valid,20);
-    writeQueue(retained);renderQueue();
+    let remoteItems=[];
+    let remoteAvailable=false;
     if(adminSessionActive){
-      const results=await Promise.allSettled(retained.filter(item=>valid.some(imported=>imported.id===item.id)).map(persistQueueItem));
+      try{const remote=await queueApi("GET");remoteItems=Array.isArray(remote.items)?remote.items:[];remoteAvailable=true;}
+      catch(error){queueSyncStatus.textContent="سرور Queue پڑھ نہیں سکی؛ درآمد شدہ بیک اپ صرف مقامی طور پر محفوظ ہوگا: "+error.message;}
+    }
+    const retained=mergeImportedQueue([...readQueue(),...remoteItems],valid,20);
+    writeQueue(retained);renderQueue();
+    if(adminSessionActive&&remoteAvailable){
+      const remoteById=new Map(remoteItems.map(item=>[item.id,item]));
+      const importedIds=new Set(valid.map(item=>item.id));
+      const upload=retained.filter(item=>{
+        const serverItem=remoteById.get(item.id);
+        return importedIds.has(item.id)&&(!serverItem||queueRecordTimestamp(item)>queueRecordTimestamp(serverItem));
+      });
+      const results=await Promise.allSettled(upload.map(persistQueueItem));
       const failed=results.filter(x=>x.status==="rejected").length;
-      queueSyncStatus.textContent=(results.length-failed)+" درآمد شدہ ریکارڈ نجی سرور پر محفوظ؛ ناکام: "+failed;
-    }else{
+      queueSyncStatus.textContent=(upload.length-failed)+" نئے/زیادہ تازہ ریکارڈ نجی سرور پر محفوظ؛ "+(valid.length-upload.length)+" پرانے یا غیر ضروری ریکارڈ overwrite نہیں کیے گئے؛ ناکام: "+failed;
+    }else if(!adminSessionActive){
       queueSyncStatus.textContent="درآمد شدہ ریکارڈ مقامی بیک اپ میں محفوظ ہیں؛ نجی سرور Sync کے لیے Admin OTP سیشن درکار ہے۔";
     }
     statusBox.textContent=valid.length+" درست ریکارڈ درآمد ہوئے؛ مقامی Queue میں "+retained.length+" تازہ ترین ریکارڈ محفوظ ہیں۔";
