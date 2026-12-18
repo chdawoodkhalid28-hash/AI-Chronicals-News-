@@ -29,6 +29,13 @@ test("validates expected newsroom payload structure", () => {
   assert.equal(validateItem({ ...validItem(), id: "bad/id" }), false);
 });
 
+
+test("rejects array-shaped department teams in imported queue records", () => {
+  const item = validItem();
+  item.payload.departmentTeams = [];
+  assert.equal(validateItem(item), false);
+});
+
 test("forces non-public editorial state without mutating caller data", () => {
   const original = validItem();
   const safe = sanitizeItem(original);
