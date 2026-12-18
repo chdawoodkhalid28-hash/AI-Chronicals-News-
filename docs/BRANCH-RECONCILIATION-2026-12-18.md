@@ -48,3 +48,17 @@ No merge into `main`, Production deployment, public news publication, secret cha
 - The queue-import test remains deferred pending a new test authored against the current Admin import behavior.
 - Current ancestry check: `main` remains an ancestor of `ai-newsroom-foundation`; compare reports 603 commits ahead and 0 behind. Main is unchanged.
 - Production and public publishing remain untouched/locked.
+
+
+## Follow-up engineering — queue backup import hardening
+- Queue import now uses the shared, unit-tested browser-safe module `lib/admin/queue-import.js`.
+- Imported records are rejected unless IDs and newsroom payload objects have the expected shape; array-shaped team payloads are rejected.
+- Imported publication flags are forcibly reset to `DISABLED`, editorial status to `PENDING_ADMIN_APPROVAL`, unsupported decisions are normalized, instruction length and item size are bounded, and the queue merge keeps the newest record per ID with a 20-record cap.
+- Import persistence to the private server occurs only when the existing authenticated Admin session is active; otherwise the local backup remains and the UI clearly requests an authenticated sync.
+- Queue core validation now rejects array-shaped `departmentTeams` objects.
+- Added tests: `tests/queue-import.test.js` and an additional malformed-team regression in `tests/queue-core.test.js`.
+- Latest implementation commit: `130f986127feb70f8f933c96c3764a5296b41590`.
+- CI on that implementation commit: Node tests, Newsroom API/safety tests, Newsroom Test Suite, Backend source checks, and Department Team Safeguard Tests all completed successfully (5/5).
+- Preview deployment: `https://ai-chronicals-news-efozxykuv-chdawoodkhalid28-5713.vercel.app` — READY for commit `130f986127feb70f8f933c96c3764a5296b41590`.
+- Preview smoke checks: Urdu home, English home, Admin page, queue-import module and health endpoint fetched successfully; unauthenticated `/api/admin/queue` returned HTTP 401. Health reports Supabase configured and publication locked. Private Blob persistence remains configured-but-unverified; no live Blob write/read test was run.
+- Main branch remains untouched. No production deployment, production data mutation, migration, secret change, or public publication was performed.
