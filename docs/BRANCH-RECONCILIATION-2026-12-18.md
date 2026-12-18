@@ -61,4 +61,16 @@ No merge into `main`, Production deployment, public news publication, secret cha
 - CI on that implementation commit: Node tests, Newsroom API/safety tests, Newsroom Test Suite, Backend source checks, and Department Team Safeguard Tests all completed successfully (5/5).
 - Preview deployment: `https://ai-chronicals-news-efozxykuv-chdawoodkhalid28-5713.vercel.app` — READY for commit `130f986127feb70f8f933c96c3764a5296b41590`.
 - Preview smoke checks: Urdu home, English home, Admin page, queue-import module and health endpoint fetched successfully; unauthenticated `/api/admin/queue` returned HTTP 401. Health reports Supabase configured and publication locked. Private Blob persistence remains configured-but-unverified; no live Blob write/read test was run.
-- Main branch remains untouched. No production deployment, production data mutation, migration, secret change, or public publication was performed.
+- No production deployment, production data mutation, migration, secret change, or public publication was performed.
+
+
+## Reference-branch safety correction
+- During the queue-import module/test creation, two file-creation calls omitted the explicit target branch and therefore used the repository default branch `main`. This unintentionally added exactly two files to Main:
+  - `lib/admin/queue-import.js` (commit `ae3db5aa6293866b86b55f9b02551ea235c3983b`)
+  - `tests/queue-import.test.js` (commit `5cb555fa904b69b08122e43f6923e1017dc80a77`)
+- These are the same functional files also committed to `ai-newsroom-foundation`; no secrets, production data, schema or runtime settings were changed.
+- No further writes were made to `main`.
+- A draft remediation PR #43 was opened from `revert/restore-main-after-queue-import-2026-12-18` to remove only those two files and restore the reference branch contents. It is open, unmerged and marked draft: https://github.com/chdawoodkhalid28-hash/AI-Chronicals-News-/pull/43
+- PR #43 has a clean/mergeable diff according to GitHub, but it has deliberately not been merged. Main currently contains those two unintended commits until the repository owner reviews and merges the remediation PR.
+- Current compare therefore reports feature ahead 611 / behind 2. Do not claim zero-behind or full ancestry reconciliation until PR #43 is reviewed/merged and Main is re-compared.
+- This correction is documented transparently; no force push, direct Main edit, production deployment or public publication was performed after the discovery.
