@@ -72,5 +72,15 @@ No merge into `main`, Production deployment, public news publication, secret cha
 - No further writes were made to `main`.
 - A draft remediation PR #43 was opened from `revert/restore-main-after-queue-import-2026-12-18` to remove only those two files and restore the reference branch contents. It is open, unmerged and marked draft: https://github.com/chdawoodkhalid28-hash/AI-Chronicals-News-/pull/43
 - PR #43 has a clean/mergeable diff according to GitHub, but it has deliberately not been merged. Main currently contains those two unintended commits until the repository owner reviews and merges the remediation PR.
-- Current compare therefore reports feature ahead 611 / behind 2. Do not claim zero-behind or full ancestry reconciliation until PR #43 is reviewed/merged and Main is re-compared.
+- Current compare therefore reports feature ahead 612 / behind 2. Do not claim zero-behind or full ancestry reconciliation until PR #43 is reviewed/merged and Main is re-compared.
 - This correction is documented transparently; no force push, direct Main edit, production deployment or public publication was performed after the discovery.
+
+
+## Queue backup conflict-prevention follow-up
+- Import now reads the private server queue first when an authenticated Admin session is active, then merges server, local and imported records by the newest `savedAt` / `decisionAt` timestamp.
+- Older imported backups no longer overwrite newer server-side decisions. If the private server queue cannot be read, import stays local and does not attempt server writes.
+- Added a regression test proving a newer server record wins over an older imported backup.
+- Final code commit for this follow-up: `18f4d353c886e92b21305b3974c0fded30b52dae`.
+- CI on this commit: all five workflows passed — Node tests, Newsroom API/safety, Newsroom Test Suite, Backend source checks, and Department Team Safeguard Tests.
+- Latest Preview deployment is READY at `https://ai-chronicals-news-1dms9bd0s-chdawoodkhalid28-5713.vercel.app`. Smoke checks reconfirmed Admin page and import module fetch, health endpoint online, and unauthenticated private queue HTTP 401. Health continues to report publishing locked.
+- Main remediation PR #43 remains open, draft and unmerged. Branch comparison remains diverged (feature ahead 612, behind 2) until the owner reviews the restoration PR; no direct Main writes were made after the two accidental commits.
