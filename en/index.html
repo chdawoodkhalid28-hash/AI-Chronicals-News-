@@ -92,13 +92,43 @@ footer{background:#020812;border-top:1px solid #29435f;padding:32px 0;color:#c2d
 <article class="workflow-card"><div class="step">05</div><h3>Presentation & SEO</h3><p>Web and social copy, language, metadata and distribution draft.</p></article>
 <article class="workflow-card"><div class="step">06</div><h3>Admin Approval</h3><p>Human decision and protected approval queue before any release.</p></article>
 </div><div class="safety-strip"><b>PASS ≠ PUBLISH</b><span>An AI PASS recommendation is only an editorial-review signal. Auto-publishing remains disabled.</span></div></section>
-<section id="latest"><div class="section-head"><div><h2>Latest News</h2><p>Only verified and approved stories may appear here.</p></div><em>LIVE FEED NOT CONNECTED</em></div><div class="empty">No approved stories are currently published. The live news feed is not connected, so this page does not display invented headlines or artificial live updates.</div></section>
+<section id="latest"><div class="section-head"><div><h2>Latest News</h2><p>Live feed of stories that are verified and explicitly published by the administrator.</p></div><em>VERIFIED · PUBLISHED</em></div><div id="publishedNews" class="desk-grid" aria-live="polite"><p class="empty">Loading verified news…</p></div></section>
 <section id="broadcast"><div class="section-head"><div><h2>Broadcast Graphics & VFX Studio</h2><p>A shared visual language for news packages, breaking graphics and presentation.</p></div><em>VISUAL SYSTEM</em></div><div class="broadcast"><div class="breaking"><span class="alert">DESIGN PREVIEW · NOT LIVE</span><h3>BREAKING<br>NEWS</h3><p>This is a visual design preview, not a real breaking-news alert or live broadcast. Add verified story copy, timestamp, location and source before use.</p><div class="lower-third">VERIFIED STORY COPY · SOURCE CREDIT · ADMIN REVIEW</div></div><div class="vfx"><div class="eyebrow">CINEMATIC VFX / HUD</div><h3>A consistent, modern and responsible broadcast identity</h3><p>Neon HUD lines, grids, light sweeps, data modules and desk-specific visual hierarchy. Decorative data must never be presented as real statistics.</p><div class="vfx-graphic" aria-hidden="true"></div><p><a href="/graphics/broadcast-vfx-template-suite.html" style="color:var(--cyan)">Open Broadcast VFX Template Suite ↗</a></p></div></div></section>
 </main>
 <footer id="about"><div class="container"><div class="footgrid"><div><h3>AI CHRONICALS NEWS</h3><p>Independent research, primary sources, impartial journalism and clear editorial accountability.</p><p>INDEPENDENT NEWSROOM · VERIFIED FIRST</p></div><div><h3>Newsroom</h3><p><a href="#directors">All 26 Directors</a></p><p><a href="#desks">10 Core Desks</a></p><p><a href="#workflow">Editorial Workflow</a></p></div><div><h3>Operations</h3><p><a href="/admin.html">Admin Control Room</a></p><p><a href="/graphics/department-templateflyers.html">Department Master Flyers</a></p><p><a href="/graphics/ready-made-flyer-library.html">Ready-made Flyer Library</a></p><p><a href="/">اردو فرنٹ ڈیسک</a></p></div></div><div class="copyright">© <span id="year"></span> AI Chronicals News. All rights reserved. · Publication requires human admin approval.</div></div></footer>
 <script>
 document.getElementById("year").textContent=new Date().getFullYear();
 document.getElementById("today").textContent=new Date().toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+
+(async()=>{
+ const root=document.getElementById("publishedNews");
+ if(!root)return;
+ try{
+  const response=await fetch("/api/health?news=published",{headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("Published feed unavailable");
+  const data=await response.json();
+  const items=Array.isArray(data.items)?data.items:[];
+  root.replaceChildren();
+  if(!items.length){
+   const empty=document.createElement("p");empty.className="empty";empty.textContent="No verified stories have been approved for publication yet. Please check back later.";root.appendChild(empty);return;
+  }
+  for(const item of items){
+   const card=document.createElement("article");card.className="desk-card";
+   const category=document.createElement("div");category.className="eyebrow";category.textContent=String(item.category||"NEWS")+" · "+(item.language==="ur"?"URDU":"ENGLISH");card.appendChild(category);
+   const title=document.createElement("h3");title.textContent=String(item.headline||"");card.appendChild(title);
+   const summary=document.createElement("p");summary.textContent=String(item.summary||item.body||"");card.appendChild(summary);
+   const published=document.createElement("small");published.className="muted";published.textContent="Published: "+(item.created_at?new Date(item.created_at).toLocaleString("en-US"):"date unavailable");card.appendChild(published);
+   for(const source of (Array.isArray(item.sources)?item.sources:[])){
+    if(!source||typeof source.source_url!=="string"||!/^https?:\/\//i.test(source.source_url))continue;
+    const link=document.createElement("a");link.href=source.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=String(source.source_title||source.publisher||"Original source");link.style.display="inline-block";link.style.marginInlineEnd="12px";card.appendChild(link);
+   }
+   root.appendChild(card);
+  }
+ }catch{
+  root.replaceChildren();const error=document.createElement("p");error.className="empty";error.textContent="Verified news is temporarily unavailable. Please try again later.";root.appendChild(error);
+ }
+})();
+
 const cards=[...document.querySelectorAll(".director-card")],search=document.getElementById("directorSearch"),count=document.getElementById("directorCount"),none=document.getElementById("noDirectors");
 search.addEventListener("input",()=>{const q=search.value.trim().toLowerCase();let visible=0;cards.forEach(card=>{const match=(card.textContent+" "+(card.dataset.search||"")).toLowerCase().includes(q);card.hidden=!match;if(match)visible++;});document.querySelectorAll(".director-group").forEach(group=>{group.hidden=!group.querySelector(".director-card:not([hidden])");});count.textContent=visible+" of 26 directors";none.style.display=visible?"none":"block";});
 </script>
