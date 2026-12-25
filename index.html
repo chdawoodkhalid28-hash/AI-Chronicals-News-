@@ -2,48 +2,394 @@
 <html lang="ur" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10243e">
-<meta name="description" content="AI Chronicals News — پاکستان اور دنیا کی مستند خبریں، واضح ذرائع اور ذمہ دارانہ صحافت۔">
-<title>AI Chronicals News | تازہ خبریں</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#06101f">
+<meta name="description" content="AI Chronicals News — 26 AI ڈائریکٹرز، 10 مرکزی نیوز ڈیسک، تحقیق، تصدیق اور انسانی ادارتی منظوری کے ساتھ۔">
+<title>AI Chronicals News | Newsroom Front Desk</title>
 <style>
-:root{--navy:#10243e;--blue:#174f78;--red:#c92332;--ink:#18283b;--muted:#65758a;--paper:#f4f6f8;--line:#dce2e8}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,"Noto Nastaliq Urdu",sans-serif;line-height:1.8}a{color:inherit;text-decoration:none}.wrap{width:min(1120px,92%);margin:auto}
-.top{background:#09182b;color:#dbe5ef;font-size:12px}.top .wrap{display:flex;justify-content:space-between;gap:10px;padding:7px 0;flex-wrap:wrap}
-header{background:linear-gradient(110deg,#10243e,#174f78);color:white;border-bottom:4px solid var(--red)}.head{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px 0;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px}.brand img{width:54px;height:54px;object-fit:contain}.brand strong{font:900 clamp(20px,3vw,30px) Arial;letter-spacing:.02em;direction:ltr;display:block}.brand strong span{color:#f0c86a}.brand small{font-size:12px;color:#d8e7f3}.lang{border:1px solid #8da9c0;border-radius:6px;padding:7px 12px;font-size:13px}
-nav{background:white;border-bottom:1px solid var(--line)}nav .wrap{display:flex;gap:22px;align-items:center;overflow:auto;white-space:nowrap}nav a{padding:12px 0;font-size:14px;color:#34465a}nav a:hover{color:var(--red)}
-main{padding:24px 0 50px}.breaking{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #efc6cb;border-radius:8px;overflow:hidden;margin-bottom:20px}.breaking b{background:var(--red);color:white;padding:9px 16px;white-space:nowrap;font-size:13px}.breaking span{padding:7px 0;font-size:13px;color:#526174}
-.intro{background:linear-gradient(110deg,#10243e,#1b5278);color:white;border-radius:10px;padding:clamp(22px,4vw,42px);margin-bottom:22px}.intro small{color:#f0c86a;font-weight:bold;letter-spacing:.12em}.intro h1{font-size:clamp(25px,4vw,40px);line-height:1.5;margin:8px 0}.intro p{color:#e1eaf2;margin:0;max-width:720px}
-.section-title{display:flex;align-items:end;justify-content:space-between;border-bottom:2px solid var(--navy);margin:28px 0 14px;padding-bottom:8px}.section-title h2{font-size:22px;margin:0}.section-title small{color:var(--muted);font-size:12px}
-.empty{background:#fff;border:1px solid var(--line);border-radius:8px;padding:22px;text-align:center}.empty strong{display:block;font-size:18px}.empty p{color:var(--muted);font-size:13px;margin:5px 0 0}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:white;border:1px solid var(--line);border-radius:8px;padding:17px;min-height:145px}.card small{color:var(--red);font-weight:bold}.card h3{margin:7px 0;font-size:17px;line-height:1.6}.card p{margin:0;color:var(--muted);font-size:13px}
-.notice{background:#fff;border-right:4px solid #d7b15b;padding:14px 17px;border-radius:6px;color:#4b5b6c;font-size:13px;margin-top:18px}
-footer{background:#09182b;color:#d5e0ea;padding:25px 0}footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}footer p{margin:0;font-size:12px}footer a{color:#f0c86a}
-@media(max-width:650px){.grid{grid-template-columns:1fr}.head{padding:15px 0}.brand img{width:44px;height:44px}.breaking{align-items:stretch}.breaking span{padding:7px 9px}.section-title h2{font-size:19px}}
+:root{--bg:#050b16;--panel:#0b192b;--panel2:#10243c;--line:#254562;--white:#f4f8ff;--muted:#a9bbd0;--cyan:#45e6f2;--blue:#397eff;--violet:#a58aff;--pink:#ff5c91;--gold:#ffc96b;--green:#65e0ad;--red:#ff526b}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:88px}body{margin:0;background:radial-gradient(ellipse at 8% 0%,#173d68 0,transparent 31%),radial-gradient(ellipse at 92% 12%,#42245266 0,transparent 28%),var(--bg);color:var(--white);font-family:Arial,"Noto Nastaliq Urdu",sans-serif;line-height:1.75}a{color:inherit;text-decoration:none}button,input{font:inherit}.container{width:min(1480px,92%);margin:auto}
+.topbar{background:#020711;border-bottom:1px solid #28435f;color:#d6e5f5;font-size:12px}.topbar .container{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:7px 0}
+header{position:relative;overflow:hidden;padding:28px 0 24px;background:linear-gradient(110deg,#071426,#10365a 58%,#291b43);border-bottom:1px solid #416587}header:before{content:"";position:absolute;width:500px;height:500px;border:1px solid #55eaff35;border-radius:50%;left:-90px;top:-350px;box-shadow:0 0 0 38px #55eaff09,0 0 0 85px #55eaff07,0 0 0 135px #55eaff05}.brand{position:relative;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}.wordmark{direction:ltr;text-align:left;font:900 clamp(25px,3.5vw,42px)/1 Arial,sans-serif;letter-spacing:.055em}.wordmark span{color:var(--cyan)}.tagline{direction:ltr;text-align:left;color:#d3e7fa;font:11px Arial,sans-serif;letter-spacing:.28em;margin-top:10px}.brand-status{border:1px solid #5c83a6;background:#07182bbd;border-radius:30px;padding:9px 16px;color:#d6efff;font-size:12px}
+nav{position:sticky;top:0;z-index:20;background:#071426ed;border-bottom:1px solid #284966;backdrop-filter:blur(14px)}.nav-inner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.navlinks{display:flex;gap:4px;flex-wrap:wrap}.navlinks a{padding:13px 14px;color:#e4effb;font-size:13px;border-radius:6px}.navlinks a:hover,.navlinks a:focus{background:#173a5d;color:var(--cyan);outline:1px solid #3e8bb3}.nav-action{background:linear-gradient(110deg,#087da8,#3658bb);border:1px solid #58c6e4;border-radius:7px;padding:9px 15px;font-weight:bold;font-size:13px}
+main{padding:25px 0 65px}.ticker{display:flex;align-items:center;overflow:hidden;border:1px solid #75374c;background:#10192a;margin:0 0 22px;border-radius:7px;box-shadow:0 0 26px #ff405d13}.ticker b{background:linear-gradient(110deg,#b51e3e,#f43d59);padding:9px 17px;white-space:nowrap;font:900 12px Arial;letter-spacing:.08em;direction:ltr}.ticker span{padding:8px 15px;color:#e4edf8;font-size:13px}
+.hero{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,.8fr);gap:18px}.hero-main,.hero-side,.metric,.director-card,.desk-card,.workflow-card,.structure-panel,.broadcast{background:linear-gradient(145deg,#10243c,#091525);border:1px solid var(--line);border-radius:13px;box-shadow:0 14px 36px #0004}.hero-main{position:relative;overflow:hidden;min-height:390px;display:flex;align-items:end;padding:clamp(24px,4vw,48px);background:radial-gradient(circle at 78% 20%,#39e8ff45,transparent 18%),radial-gradient(circle at 15% 80%,#9b72ff28,transparent 30%),linear-gradient(125deg,#071426,#153e67 55%,#3b2354)}.hero-main:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#050b16 0%,transparent 78%),repeating-linear-gradient(0deg,transparent 0 35px,#6adfff0b 36px),repeating-linear-gradient(90deg,transparent 0 48px,#6adfff08 49px)}.hero-main:after{content:"";position:absolute;top:0;bottom:0;left:-35%;width:24%;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,#8cf5ff35,transparent);animation:sweep 8s linear infinite}@keyframes sweep{to{left:130%}}.hero-copy{position:relative;z-index:1;max-width:850px}.eyebrow{direction:ltr;text-align:left;color:var(--cyan);font:800 10px Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase}.hero h1{font-size:clamp(30px,4.4vw,54px);line-height:1.5;margin:12px 0}.hero p{color:#d1e0ef;font-size:15px;max-width:760px;margin:0}.hero-ctas{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.cta{display:inline-block;padding:10px 16px;border-radius:7px;border:1px solid #65cde5;background:linear-gradient(110deg,#087da8,#3156b7);font-size:13px;font-weight:bold}.cta.secondary{background:#0a1a2dbb;border-color:#59748f}.hero-side{padding:20px;display:grid;gap:13px;align-content:stretch}.side-stat{padding:15px;border:1px solid #294c6c;border-radius:10px;background:#07172a}.side-stat strong{display:block;direction:ltr;text-align:left;font:900 28px Arial;color:var(--cyan)}.side-stat span{display:block;color:#e1edf9;font-size:13px}.side-stat small{color:var(--muted);font-size:11px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:17px}.metric{padding:15px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}.metric b{display:block;font:900 26px Arial;color:var(--cyan);direction:ltr}.metric span{color:#d8e6f5;font-size:12px}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:38px 0 15px;border-bottom:1px solid #3a5875;padding-bottom:10px}.section-head h2{font-size:23px;margin:0}.section-head p{font-size:12px;color:var(--muted);margin:3px 0 0}.section-head em{direction:ltr;text-align:left;color:var(--cyan);font:800 10px Arial;letter-spacing:.16em;font-style:normal;white-space:nowrap}
+.structure-panel{padding:22px;overflow:hidden}.org-top{max-width:620px;margin:0 auto 18px;text-align:center;padding:17px;border:1px solid #3c83a0;border-radius:10px;background:linear-gradient(100deg,#0d3150,#25204a);box-shadow:0 0 28px #46e4f214}.org-top b{display:block;font:800 16px Arial;direction:ltr;color:var(--cyan)}.org-top span{font-size:13px}.org-top small{display:block;color:var(--muted);font-size:11px}.org-branches{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.org-branch{border:1px solid #2d4c69;border-radius:10px;padding:15px;background:#09192b}.org-branch h3{margin:0 0 5px;font-size:16px}.org-branch p{color:var(--muted);font-size:12px;margin:0}.branch-count{display:inline-block;direction:ltr;font:900 12px Arial;color:var(--cyan);margin-top:9px}.branch-flow{text-align:center;color:#4b92b7;font:900 20px Arial;margin:7px 0}
+.director-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:13px}.director-tools input{flex:1;min-width:210px;padding:11px 13px;border:1px solid #385a79;background:#071628;color:white;border-radius:8px}.director-tools input::placeholder{color:#91a7bd}.filter-note{font-size:11px;color:var(--muted)}.director-group{margin:17px 0 24px}.group-title{display:flex;align-items:center;gap:10px;margin:0 0 10px;color:#eaf5ff;font-size:16px}.group-title span{font:800 10px Arial;color:var(--cyan);direction:ltr;letter-spacing:.12em}.director-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.director-card{padding:14px;position:relative;overflow:hidden;min-height:130px;transition:transform .2s,border-color .2s,box-shadow .2s}.director-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(var(--cyan),var(--violet),var(--pink))}.director-card:hover{transform:translateY(-3px);border-color:#58cde7;box-shadow:0 12px 28px #0005,0 0 20px #46e4f216}.director-vector-wrap{float:left;width:62px;height:62px;margin:0 0 9px 12px;display:grid;place-items:center;border:1px solid #3e718d;border-radius:14px;background:radial-gradient(circle at 28% 22%,#45e6f233,transparent 48%),linear-gradient(145deg,#0c2941,#201b3d);box-shadow:inset 0 0 18px #45e6f20c,0 0 18px #a58aff12;position:relative;overflow:hidden}.director-vector-wrap:after{content:"";position:absolute;inset:auto 0 0;height:2px;background:linear-gradient(90deg,#45e6f2,#a58aff,#ff5c91)}.director-vector-wrap svg{width:40px;height:40px;stroke:#68e8f4;fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px #45e6f277)}.director-card{min-height:156px}.director-card:after{content:"DIGITAL VECTOR · DIRECTOR ID";position:absolute;right:12px;bottom:9px;color:#77cce0;font:700 8px Arial;letter-spacing:.08em;opacity:.65}.director-card .director-no{font:900 20px Arial;color:#53d9ee88;direction:ltr;text-align:left}.director-card h3{font:800 13px/1.45 Arial,sans-serif;direction:ltr;text-align:left;margin:4px 0 7px;color:#f4f8ff}.director-card p{font-size:12px;line-height:1.7;color:var(--muted);margin:0}.director-card small{display:block;margin-top:8px;color:#74cce1;font:10px Arial;direction:ltr;text-align:left;letter-spacing:.05em}
+.director-card small:after{content:"TEAM OF 5 · RESEARCH · STORYLINE · FACT-CHECK · GRAPHICS · PRESENTATION";display:block;margin-top:7px;padding-top:6px;border-top:1px solid #294966;color:#9ecce0;font:700 9px/1.6 Arial;letter-spacing:.025em;white-space:normal}.no-results{display:none;border:1px dashed #45617d;border-radius:8px;padding:15px;color:var(--muted);text-align:center}
+.desk-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px}.desk-card{padding:15px;min-height:126px;position:relative;overflow:hidden}.desk-card:after{content:"";position:absolute;inset:auto 0 0;height:2px;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink))}.desk-card .desk-index{font:900 20px Arial;color:#4ddded88}.desk-card b{display:block;font-size:14px;margin:3px 0}.desk-card small{display:block;color:var(--muted);font:10px Arial;direction:ltr;text-align:left;letter-spacing:.04em}.desk-card p{color:#bdcde0;font-size:11px;line-height:1.6;margin:7px 0 0}.desk-template-link{display:inline-block;margin-top:9px;padding:5px 9px;border:1px solid #3c829c;border-radius:6px;color:var(--cyan);font:800 9px Arial,sans-serif;letter-spacing:.04em;background:linear-gradient(110deg,#0b263b,#211c3d)}.desk-template-link:hover{border-color:var(--pink);box-shadow:0 0 14px #45e6f233;color:#fff}
+.workflow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.workflow-card{padding:15px;min-height:145px}.workflow-card .step{font:900 24px Arial;color:#55dff0}.workflow-card h3{font-size:14px;margin:6px 0}.workflow-card p{font-size:11px;color:var(--muted);margin:0;line-height:1.7}
+.broadcast{display:grid;grid-template-columns:1.2fr 1fr;gap:0;overflow:hidden}.breaking{padding:26px;background:linear-gradient(115deg,#1a0e20,#1c2039 60%,#102e48);position:relative}.alert{display:inline-block;background:var(--red);padding:4px 9px;font:900 10px Arial;letter-spacing:.14em;direction:ltr}.breaking h3{font:900 clamp(30px,4vw,52px)/1 Arial;margin:18px 0;color:white;text-shadow:0 0 20px #ff405d66;direction:ltr}.breaking p{color:#d6e1ee;font-size:13px}.lower-third{margin-top:18px;padding:12px 15px;background:linear-gradient(90deg,#b51e3e,#183f70);font-weight:bold;font-size:13px}.vfx{padding:25px;background:radial-gradient(circle at 90% 10%,#5b54a455,transparent 35%),#0c192b}.vfx h3{font-size:18px;margin:0 0 7px}.vfx p{color:var(--muted);font-size:12px}.vfx-graphic{height:100px;border:1px solid #39728a66;background:linear-gradient(120deg,transparent 20%,#39e8ff20 50%,transparent 70%),repeating-linear-gradient(90deg,transparent 0 28px,#5dd9f315 29px);position:relative;overflow:hidden}.vfx-graphic:after{content:"";position:absolute;left:-20%;top:48%;width:140%;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);transform:rotate(-12deg);box-shadow:0 0 12px var(--cyan)}
+
+.template-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.template-card{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:220px;padding:20px;border:1px solid #315675;border-radius:12px;background:radial-gradient(circle at 90% 0%,#45e6f225,transparent 34%),linear-gradient(145deg,#10243c,#091525);box-shadow:0 14px 36px #0004}
+.template-card:before{content:"";position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink))}
+.template-number{font:900 11px Arial;letter-spacing:.14em;color:var(--cyan);direction:ltr;text-align:left}
+.template-card h3{font-size:17px;margin:13px 0 8px}
+.template-card p{font-size:12px;line-height:1.8;color:var(--muted);margin:0 0 18px;flex:1}
+.template-card a{display:inline-block;align-self:flex-start;padding:9px 12px;border:1px solid #3c829c;border-radius:7px;color:var(--cyan);font:800 10px Arial;letter-spacing:.04em;background:#071a2b}
+.template-card a:hover{border-color:var(--pink);color:white;box-shadow:0 0 14px #45e6f233}
+.template-note{font-size:11px;color:var(--muted);margin-top:12px}
+@media(max-width:850px){.template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.template-grid{grid-template-columns:1fr}.template-card{min-height:0}.navlinks a{padding:10px 9px;font-size:12px}}
+.empty{border:1px dashed #3b5876;border-radius:10px;padding:22px;text-align:center;color:var(--muted);background:#091728;font-size:13px}.safety-strip{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:16px 18px;border:1px solid #5a754e;background:linear-gradient(100deg,#122c2c,#102138);border-radius:10px;margin-top:18px}.safety-strip b{color:var(--green)}.safety-strip span{font-size:12px;color:#d4e5ee}
+footer{background:#020812;border-top:1px solid #29435f;padding:32px 0;color:#c2d0e1}.footgrid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:28px}.footgrid h3{color:white}.footgrid p,.footgrid a{font-size:12px;color:#b6c8db;line-height:2}.footgrid a:hover{color:var(--cyan)}.copyright{text-align:center;border-top:1px solid #ffffff18;padding-top:14px;margin-top:20px;font-size:11px;color:#91a5bc}
+@media(max-width:1050px){.director-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.desk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.workflow{grid-template-columns:repeat(3,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.hero-main{min-height:330px}.org-branches{grid-template-columns:1fr}.broadcast{grid-template-columns:1fr}.director-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.desk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nav-inner{justify-content:center}.navlinks{justify-content:center}.navlinks a{padding:9px 8px;font-size:12px}.footgrid{grid-template-columns:1fr}}
+@media(max-width:480px){.container{width:94%}.brand{justify-content:center}.brand>div:first-child{width:100%}.brand-status{font-size:10px}.hero-main{min-height:300px;padding:22px}.hero h1{font-size:28px}.hero p{font-size:13px}.metrics{gap:7px}.metric{padding:11px}.metric b{font-size:21px}.metric span{font-size:10px}.section-head h2{font-size:19px}.section-head em{font-size:9px}.director-grid{grid-template-columns:1fr}.desk-grid{grid-template-columns:1fr 1fr}.workflow{grid-template-columns:1fr 1fr}.director-card{min-height:0}.ticker span{font-size:11px}.nav-action{padding:7px 10px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+@media print{body{background:#fff;color:#111}.topbar,nav,.hero-ctas,.director-tools,.nav-action{display:none!important}header,.hero-main,.hero-side,.metric,.director-card,.desk-card,.workflow-card,.structure-panel,.broadcast,.org-branch{background:#fff!important;color:#111!important;box-shadow:none!important;border:1px solid #aaa}.hero p,.director-card p,.desk-card p,.workflow-card p,.org-branch p{color:#333!important}.director-grid{grid-template-columns:repeat(3,1fr)}.desk-grid{grid-template-columns:repeat(3,1fr)}.workflow{grid-template-columns:repeat(3,1fr)}}
+
+/* Cinematic graphics refresh — additive, responsive and reduced-motion safe */
+.masthead-mark{width:58px;height:58px;flex:0 0 58px;filter:drop-shadow(0 0 14px #45e6f277)}
+.brand-lockup{display:flex;align-items:center;gap:15px}
+.brand-lockup .wordmark{font-size:clamp(23px,3.3vw,40px)}
+.visual-studio{position:relative;overflow:hidden;border:1px solid #3b6687;border-radius:16px;padding:clamp(17px,2.5vw,28px);background:radial-gradient(circle at 85% 12%,#8b55ff30,transparent 30%),radial-gradient(circle at 8% 92%,#25d9ec24,transparent 32%),linear-gradient(125deg,#0b1a30,#101d3b 58%,#21152f);box-shadow:0 18px 45px #0006}
+.visual-studio:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 27px,#69e8ff0b 28px),repeating-linear-gradient(90deg,transparent 0 39px,#69e8ff0a 40px)}
+.studio-intro{position:relative;display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.studio-intro h3{font-size:clamp(19px,2.3vw,27px);margin:5px 0;color:#f5f8ff}
+.studio-intro p{font-size:12px;color:#b9cde2;margin:0;max-width:700px}
+.studio-label{direction:ltr;color:#75efff;font:900 9px Arial;letter-spacing:.2em}
+.studio-grid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.studio-card{position:relative;isolation:isolate;overflow:hidden;min-height:205px;border:1px solid #47708f;border-radius:12px;padding:17px;background:linear-gradient(145deg,#112d4b,#0a1428);display:flex;flex-direction:column;justify-content:space-between}
+.studio-card:before{content:"";position:absolute;z-index:-1;inset:-30%;background:linear-gradient(112deg,transparent 38%,#ffffff00 45%,#5ceaff35 50%,#ffffff20 51%,transparent 57%);transform:translateX(-70%) skewX(-12deg);animation:studioSweep 8s ease-in-out infinite}
+.studio-card:nth-child(2){background:radial-gradient(circle at 80% 25%,#ff5b9130,transparent 34%),linear-gradient(145deg,#251b3c,#10182c)}
+.studio-card:nth-child(3){background:radial-gradient(circle at 80% 25%,#ffc96b2b,transparent 34%),linear-gradient(145deg,#18334a,#10182c)}
+.studio-card .studio-art{height:76px;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.studio-art span{display:block;width:12px;border-radius:8px;background:linear-gradient(180deg,#45e6f2,#a58aff,#ff5c91);box-shadow:0 0 18px #45e6f244}
+.studio-art span:nth-child(1){height:34px}.studio-art span:nth-child(2){height:56px}.studio-art span:nth-child(3){height:72px}.studio-art span:nth-child(4){height:45px}.studio-art span:nth-child(5){height:62px}
+.studio-card:nth-child(2) .studio-art span{background:linear-gradient(180deg,#ff5c91,#a58aff,#45e6f2)}
+.studio-card:nth-child(3) .studio-art span{background:linear-gradient(180deg,#ffc96b,#ff5c91,#a58aff)}
+.studio-card h4{font-size:17px;margin:4px 0}.studio-card p{font-size:11px;color:#c1d2e5;margin:0;max-width:360px}
+.studio-card a{display:inline-flex;align-items:center;gap:7px;align-self:flex-start;margin-top:14px;border:1px solid #65ddec88;border-radius:7px;padding:7px 10px;color:#9af4ff;background:#07172ccc;font:800 10px Arial;letter-spacing:.04em}
+.studio-card a:hover{border-color:#ff75ae;color:white;box-shadow:0 0 18px #45e6f233}
+.studio-footnote{position:relative;margin:14px 0 0;color:#9eb6ce;font-size:10px}
+@keyframes studioSweep{0%,20%{transform:translateX(-85%) skewX(-12deg)}65%,100%{transform:translateX(85%) skewX(-12deg)}}
+@media(max-width:760px){.studio-grid{grid-template-columns:1fr}.studio-card{min-height:170px}.masthead-mark{width:48px;height:48px;flex-basis:48px}}
+@media(max-width:480px){.brand-lockup{gap:10px}.brand-lockup>div{min-width:0}.studio-card{min-height:155px}}
+@media(prefers-reduced-motion:reduce){.studio-card:before{animation:none}}
+
+/* NEWSROOM VFX VISUAL SYSTEM — homepage application */
+:root{--vfx-cyan:#35e7ff;--vfx-blue:#287bff;--vfx-violet:#9b55ff;--vfx-red:#ff3159}
+body{background:radial-gradient(ellipse at 78% 8%,#183d7229 0,transparent 34%),radial-gradient(ellipse at 12% 38%,#702a6820 0,transparent 30%),#030711}
+header{background:radial-gradient(ellipse at 78% 0%,#163d70 0,transparent 40%),linear-gradient(115deg,#070d1b,#0b1022 65%,#11102b);border-bottom:1px solid #35e7ff55}
+header:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#bdeaff04 0 1px,transparent 1px 5px);mix-blend-mode:screen}
+.hero-main{background:radial-gradient(ellipse at 72% 35%,#174b83 0,transparent 44%),radial-gradient(circle at 15% 80%,#9b55ff28,transparent 30%),linear-gradient(125deg,#030817,#0b1a34 58%,#160d2c);border-color:#2d668b;box-shadow:0 18px 55px #0009,0 0 32px #287bff18}
+.hero-main:before{background:linear-gradient(0deg,#050b16 0%,transparent 78%),linear-gradient(#35e7ff13 1px,transparent 1px),linear-gradient(90deg,#35e7ff13 1px,transparent 1px);background-size:auto,42px 42px,42px 42px}
+.hero-main:after{background:linear-gradient(90deg,transparent,#35e7ff55,#fff6,#9b55ff55,transparent);filter:blur(1px);opacity:.55}
+.hero-side,.metric,.director-card,.desk-card,.workflow-card,.structure-panel,.broadcast{border-color:#244c70;box-shadow:0 18px 48px #0006,inset 0 1px #35e7ff08}
+.metric{background:linear-gradient(145deg,#0b1b31,#050d1c)}
+.metric b{color:var(--vfx-cyan);text-shadow:0 0 18px #35e7ff55}
+.section-head{border-bottom-color:#35e7ff55}
+.section-head em,.eyebrow,.micro{color:var(--vfx-cyan)}
+.ticker{border-color:#a42c4d;box-shadow:0 0 28px #ff315922}
+.ticker b{background:linear-gradient(110deg,#9e1638,#ff3159 65%,#761735);box-shadow:0 0 20px #ff315955}
+.cta{background:linear-gradient(110deg,#087da8,#3156b7);box-shadow:0 0 22px #287bff33}
+.desk-card,.director-card{background:radial-gradient(ellipse at 100% 0%,#16466a30,transparent 44%),linear-gradient(145deg,#10243c,#071323)}
+.desk-card:after,.director-card:before{background:linear-gradient(var(--vfx-cyan),var(--vfx-violet),var(--vfx-red));box-shadow:0 0 12px #35e7ff55}
+.newsroom-vfx-section{position:relative}
+.vfx-intro{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:22px;margin:0 0 14px;border:1px solid #285577;border-radius:12px;background:radial-gradient(ellipse at 78% 15%,#287bff2c,transparent 38%),linear-gradient(120deg,#071426,#10152d 72%,#21102d);box-shadow:0 16px 42px #0007}
+.vfx-kicker{display:block;color:var(--vfx-cyan);font:900 10px Arial;letter-spacing:.22em;direction:ltr;text-align:left}
+.vfx-intro h3{font:900 clamp(20px,3vw,32px)/1.15 Arial,sans-serif;letter-spacing:-.04em;margin:10px 0;color:#f5fbff}
+.vfx-intro p{max-width:760px;color:#b5c8dc;font-size:12px;line-height:1.8;margin:0}
+.vfx-open{flex:0 0 auto;padding:12px 15px;border:1px solid #35e7ff88;border-radius:7px;background:linear-gradient(110deg,#0a4264,#24245c);color:#eafcff;font:900 10px Arial;letter-spacing:.06em;box-shadow:0 0 22px #287bff25}
+.vfx-embed-wrap{overflow:hidden;border:1px solid #285577;border-radius:12px;background:#030711;box-shadow:0 22px 60px #0009,0 0 30px #287bff18}
+.vfx-embed{display:block;width:100%;height:1480px;border:0;background:#030711}
+.vfx-footnote{color:#9bb0c7;font-size:11px;margin:10px 2px 0}
+@media(max-width:850px){.vfx-intro{align-items:flex-start;flex-direction:column}.vfx-embed{height:1650px}}
+@media(max-width:560px){.vfx-embed{height:2050px}.vfx-intro{padding:16px}.vfx-open{width:100%;text-align:center}}
+
+/* 2026 readability refresh: light newsroom workspace */
+:root{color-scheme:light;--bg:#f3f6fb;--panel:#ffffff;--panel2:#eaf1f8;--line:#cbd7e5;--white:#14263d;--muted:#52657b;--cyan:#006b88;--blue:#174ea6;--violet:#6243a5;--pink:#b4235a;--gold:#8a5700;--green:#137547;--red:#b42336}
+body{background:#f3f6fb!important;color:#172b45!important;font-family:Arial,"Noto Sans Arabic","Noto Nastaliq Urdu",sans-serif;line-height:1.8}
+.topbar{background:#10243e!important;color:#f4f8ff!important;border-color:#294663!important}
+header{background:linear-gradient(110deg,#10243e,#174e78 62%,#3c326b)!important;border-color:#b8c9dc!important}
+.brand-status{background:#10243e!important;color:#fff!important;border-color:#9bb8d3!important}
+nav{background:#fff!important;border-bottom:1px solid #c7d4e2!important;box-shadow:0 3px 12px #17304b12}
+.navlinks a{color:#203a58!important;font-weight:700}
+.navlinks a:hover,.navlinks a:focus{background:#e8f2fb!important;color:#064f70!important;outline:2px solid #287ba4!important}
+.nav-action,.cta{background:#174f9b!important;color:#fff!important;border:1px solid #123e78!important}
+.cta.secondary{background:#fff!important;color:#173a60!important;border-color:#8da6bf!important}
+.ticker{background:#fff!important;border-color:#c8d5e3!important}
+.ticker span{color:#253b56!important}
+.hero-main{background:linear-gradient(125deg,#153451,#1d5d87 58%,#55447d)!important}
+.hero-main:before{background:linear-gradient(0deg,#10243e44 0%,transparent 78%),repeating-linear-gradient(0deg,transparent 0 35px,#fff0 36px),repeating-linear-gradient(90deg,transparent 0 48px,#fff0 49px)!important}
+.hero p{color:#f4f8ff!important}
+.hero-side,.metric,.director-card,.desk-card,.workflow-card,.structure-panel,.broadcast,.template-card{background:#fff!important;border:1px solid #cbd7e5!important;box-shadow:0 5px 18px #18324b12!important;color:#172b45!important}
+.side-stat,.org-branch{background:#f1f6fb!important;border-color:#cbd7e5!important}
+.side-stat span,.section-head p,.director-card p,.desk-card p,.workflow-card p,.vfx p,.template-card p,.filter-note,.empty,.template-note{color:#4b6078!important}
+.side-stat small,.director-card small,.desk-card small{color:#385875!important}
+.side-stat strong,.metric b,.eyebrow,.section-head em,.branch-count,.workflow-card .step,.template-number{color:#075c78!important}
+.metric span,.section-head h2,.org-branch h3,.group-title,.director-card h3,.desk-card b,.workflow-card h3,.template-card h3{color:#172b45!important}
+.org-top{background:#eaf3fa!important;border-color:#83a9c4!important;color:#173451!important}
+.org-top b{color:#075c78!important}.org-top small{color:#52657b!important}
+.org-branch{background:#f6f9fc!important}
+.director-tools input{background:#fff!important;color:#172b45!important;border-color:#9aafc5!important}
+.director-tools input::placeholder{color:#5a6d82!important}
+.director-vector-wrap{background:#edf5fb!important;border-color:#91aec5!important}
+.director-vector-wrap svg{stroke:#075c78!important;filter:none!important}
+.director-card:after{color:#526b82!important}
+.director-card small:after{border-color:#d4dee8!important;color:#385875!important}
+.desk-template-link,.template-card a{background:#edf5fb!important;color:#064f70!important;border-color:#6f9db8!important}
+.breaking{background:linear-gradient(115deg,#3b1726,#253b5b 65%,#17435b)!important}
+.breaking p{color:#f4f8ff!important}
+.vfx{background:#edf3f9!important;color:#172b45!important}
+.vfx h3{color:#172b45!important}
+.vfx-graphic{background:repeating-linear-gradient(90deg,transparent 0 28px,#7da3bd22 29px)!important;border-color:#9bb4c8!important}
+.safety-strip{background:#eaf6ef!important;border-color:#8dbda0!important}
+.safety-strip span{color:#244b35!important}
+.empty{background:#fff!important;border-color:#9eb1c5!important}
+footer{background:#10243e!important;color:#e8f0f8!important}
+.footgrid h3{color:#fff!important}.footgrid p,.footgrid a{color:#d7e3ef!important}
+@media(max-width:760px){.navlinks{background:#fff!important}.navlinks a{color:#203a58!important}}
+
+
+/* 2026 DIGITAL NEON REFRESH */
+:root{--bg:#050817;--panel:#101a35;--panel2:#171d43;--line:#3b4d83;--white:#f7f8ff;--muted:#b5c3df;--cyan:#43efff;--blue:#4b7bff;--violet:#a875ff;--pink:#ff5cbb;--gold:#ffd36b;--green:#58f0b5}
+body{background:radial-gradient(ellipse at 5% 8%,#153b76 0,transparent 32%),radial-gradient(ellipse at 95% 5%,#702b73 0,transparent 30%),radial-gradient(ellipse at 50% 100%,#123e54 0,transparent 40%),#050817!important;color:#f7f8ff!important}
+.topbar{background:#030611!important;border-color:#3b4d83!important}
+header{background:linear-gradient(112deg,#08162e 0%,#153f75 42%,#54265f 76%,#21143f)!important;border-color:#6b71d4!important}
+.brand-status{border-color:#6d73d9!important;background:linear-gradient(110deg,#102c54dd,#3b2055dd)!important;box-shadow:0 0 22px #4b7bff35}
+nav{background:#070d22ed!important;border-color:#46518c!important}
+.navlinks a:hover,.navlinks a:focus{background:linear-gradient(110deg,#164d77,#46245f)!important;color:#fff!important;box-shadow:0 0 18px #43efff35}
+.nav-action,.cta{background:linear-gradient(110deg,#087fba,#4b59d5 55%,#9c45ba)!important;border:1px solid #7deeff!important;box-shadow:0 7px 22px #4b7bff3a}
+.ticker{background:linear-gradient(90deg,#17142e,#10223e)!important;border-color:#ff5cbb!important;box-shadow:0 0 25px #ff5cbb20}
+.ticker b{background:linear-gradient(100deg,#e52b71,#ff7a42)!important}
+.hero-main{background:radial-gradient(circle at 80% 15%,#43efff55,transparent 20%),radial-gradient(circle at 20% 85%,#ff5cbb38,transparent 32%),linear-gradient(125deg,#07142d,#174b78 48%,#60245f)!important;border-color:#6684d8!important;box-shadow:0 18px 55px #0008,0 0 36px #4b7bff25}
+.hero-side,.metric,.director-card,.desk-card,.workflow-card,.structure-panel,.broadcast,.template-card{background:linear-gradient(145deg,#172447f5,#0b1329f7)!important;border:1px solid #46558e!important;box-shadow:0 12px 34px #0006,0 0 18px #5964b51a!important;color:#f7f8ff!important}
+.side-stat,.org-branch{background:linear-gradient(135deg,#142b4d,#211a43)!important;border-color:#4a6ca4!important}
+.side-stat span,.section-head p,.director-card p,.desk-card p,.workflow-card p,.vfx p,.template-card p,.filter-note,.empty,.template-note{color:#c0cce4!important}
+.side-stat small,.director-card small,.desk-card small{color:#7cecff!important}
+.side-stat strong,.metric b,.eyebrow,.section-head em,.branch-count,.workflow-card .step,.template-number{color:#61efff!important;text-shadow:0 0 15px #43efff45}
+.metric span,.section-head h2,.org-branch h3,.group-title,.director-card h3,.desk-card b,.workflow-card h3,.template-card h3{color:#f7f8ff!important}
+.org-top{background:linear-gradient(110deg,#123e68,#3a245f)!important;border-color:#6a9dff!important;box-shadow:0 0 30px #43efff24!important;color:white!important}
+.org-top b{color:#67f1ff!important}.org-top small{color:#c4d3ed!important}
+.director-tools input{background:#0a1530!important;color:#fff!important;border-color:#6277b2!important}
+.director-tools input::placeholder{color:#9aadd0!important}
+.director-vector-wrap{background:radial-gradient(circle at 25% 20%,#43efff33,transparent 55%),linear-gradient(145deg,#14365b,#382052)!important;border-color:#6686d0!important;box-shadow:0 0 20px #43efff20!important}
+.director-vector-wrap svg{stroke:#6df4ff!important;filter:drop-shadow(0 0 6px #43efff88)!important}
+.director-card:after{color:#8bdbff!important}
+.director-card small:after{border-color:#46558e!important;color:#a8c8ef!important}
+.desk-template-link,.template-card a{background:linear-gradient(110deg,#123b61,#3a225b)!important;color:#8ff7ff!important;border-color:#66dff5!important}
+.breaking{background:linear-gradient(115deg,#57172e,#3b245f 55%,#0d4563)!important}
+.vfx{background:radial-gradient(circle at 90% 10%,#9b62ff44,transparent 35%),linear-gradient(130deg,#111b3a,#102d4a)!important;color:#fff!important}
+.vfx h3{color:#fff!important}
+.vfx-graphic{background:linear-gradient(120deg,transparent 20%,#39e8ff30 50%,transparent 70%),repeating-linear-gradient(90deg,transparent 0 28px,#5dd9f325 29px)!important;border-color:#55cfe5!important}
+.safety-strip{background:linear-gradient(100deg,#123c45,#18234a)!important;border-color:#58d8b4!important}
+.safety-strip span{color:#d7f8ee!important}
+.empty{background:#101a35!important;border-color:#6576b5!important}
+footer{background:linear-gradient(110deg,#030713,#111b38 60%,#291637)!important;border-color:#46558e!important;color:#e8f0ff!important}
+.footgrid h3{color:#fff!important}.footgrid p,.footgrid a{color:#c6d5ef!important}
+.section-head{border-color:#56659d!important}
+@media(max-width:760px){.navlinks{background:#0b1430!important}.navlinks a{color:#f3f6ff!important}}
+
+</style>
+<style id="acn-colourful-digital-refresh">
+:root{--acn-cyan:#54f1ff;--acn-blue:#4d7cff;--acn-violet:#a78bfa;--acn-pink:#ff65b7;--acn-amber:#ffd166;--acn-lime:#9cff75;--acn-ink:#f7f8ff;--acn-muted:#c1cde4}
+html{scroll-behavior:smooth}
+body{background-color:#07091b;background-image:radial-gradient(ellipse at 8% 0%,#1765a866 0,transparent 32%),radial-gradient(ellipse at 92% 8%,#9b37a955 0,transparent 30%),radial-gradient(ellipse at 48% 100%,#174c8b33 0,transparent 42%),linear-gradient(135deg,#07091b,#0a1027 55%,#100b24)!important}
+header{background:linear-gradient(112deg,#07152c 0%,#124d79 38%,#39245f 72%,#741e61 100%)!important;border-bottom:1px solid #5deaff99!important;box-shadow:0 10px 42px #05081799,0 1px 24px #43dfff22}
+header:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 32px,#8cecff0a 33px),repeating-linear-gradient(90deg,transparent 0 48px,#8cecff09 49px);mask-image:linear-gradient(90deg,#000,transparent 85%)}
+nav,.newsroom-nav{background:#080f25ed!important;border-color:#4b6b9d!important;box-shadow:0 8px 28px #02061599}
+a{transition:color .18s ease,border-color .18s ease,box-shadow .18s ease}
+button,.cta,.nav-action,.desk-template-link{background:linear-gradient(110deg,#087fbd,#425ee7 55%,#a23fc1)!important;border:1px solid #74ecff!important;color:#fff!important;box-shadow:0 7px 22px #365ce955,0 0 16px #41dffb22}
+button:hover,.cta:hover,.nav-action:hover{filter:brightness(1.15);box-shadow:0 8px 28px #9c4bd955,0 0 22px #54f1ff33}
+.hero-main,.hero-side,.metric,.director-card,.desk-card,.workflow-card,.structure-panel,.broadcast,.panel,.template-card,.visual-studio,.studio-card{border-color:#4a6397!important;box-shadow:0 15px 38px #02061688,0 0 24px #5967d51c!important}
+.hero-main{background:radial-gradient(circle at 82% 15%,#54f1ff55,transparent 20%),radial-gradient(circle at 12% 90%,#ff65b733,transparent 32%),radial-gradient(circle at 52% 38%,#a78bfa25,transparent 36%),linear-gradient(125deg,#07152c,#154d79 48%,#48265f 78%,#17224a)!important}
+.hero-main:before{background:linear-gradient(0deg,#060b1d 0%,transparent 76%),repeating-linear-gradient(0deg,transparent 0 31px,#8cecff12 32px),repeating-linear-gradient(90deg,transparent 0 45px,#8cecff10 46px)!important}
+.hero-side,.metric,.director-card,.desk-card,.workflow-card,.structure-panel,.template-card{background:linear-gradient(145deg,#17284aee,#0b142dee 70%,#21173aee)!important}
+.side-stat,.org-branch,.module{background:linear-gradient(135deg,#102b49,#171b3b)!important;border-color:#466d9d!important}
+.wordmark span,.eyebrow,.section-head em,.metric b,.side-stat strong,.branch-count,.workflow-card .step,.template-number{color:var(--acn-cyan)!important;text-shadow:0 0 16px #54f1ff44}
+.section-head{border-color:#6473b0!important}
+.section-head h2,.group-title{ text-shadow:0 0 18px #a78bfa30}
+.ticker{border-color:#ff65b799!important;background:linear-gradient(90deg,#30112e,#111b38)!important;box-shadow:0 0 25px #ff65b722!important}
+.ticker b,.alert{background:linear-gradient(100deg,#e52669,#ff874d)!important;box-shadow:0 0 18px #ff4b8055}
+.director-card:before,.desk-card:after,.template-card:before{background:linear-gradient(90deg,var(--acn-cyan),var(--acn-blue),var(--acn-violet),var(--acn-pink),var(--acn-amber))!important}
+.director-card:hover,.desk-card:hover,.template-card:hover{border-color:var(--acn-cyan)!important;box-shadow:0 16px 38px #020616aa,0 0 25px #54f1ff24!important}
+input,textarea,select{background:#08142c!important;color:#f7f8ff!important;border-color:#5973ae!important}
+input:focus,textarea:focus,select:focus{outline:2px solid #54f1ff!important;outline-offset:2px;box-shadow:0 0 0 5px #54f1ff20!important}
+footer{background:linear-gradient(110deg,#050a19,#10112a,#21102b)!important;border-color:#4c578b!important}
+@media(prefers-reduced-motion:no-preference){.hero-main:after{animation-duration:7s}.director-card,.desk-card,.template-card{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}}
+@media(max-width:600px){.hero-main{background-position:center!important}.section-head{align-items:flex-start}.wordmark{letter-spacing:.025em}}
+</style>
+<style id="acn-world-news-reference-theme">
+:root{--bg:#050d1b;--panel:#0b1a2d;--panel2:#10243b;--line:#314a65;--white:#f7f8fc;--muted:#b7c0ce;--cyan:#77bde8;--blue:#1766a4;--violet:#456d9b;--pink:#d71920;--gold:#d7b15b;--green:#65d6b0;--red:#d71920}
+body{background:radial-gradient(ellipse at 70% 0%,#0a3c6b88,transparent 34%),linear-gradient(145deg,#030a16,#08182c 60%,#050d1b)!important}
+header{background:radial-gradient(ellipse at 78% 28%,#0b5485 0,transparent 34%),linear-gradient(110deg,#030b19,#0a2745 62%,#061326)!important;border-bottom:2px solid #9c2028!important}
+.wordmark span,.eyebrow,.section-head em,.metric b,.side-stat strong,.branch-count,.template-number{color:#d7b15b!important;text-shadow:none!important}
+nav,.newsroom-nav{background:#061326f2!important;border-color:#354c67!important}
+.navlinks a:hover,.navlinks a:focus{background:#182e47!important;color:#fff!important;outline:1px solid #d7b15b}
+.ticker{border-color:#84212a!important;background:#0b1a2b!important}
+.ticker b,.alert{background:linear-gradient(100deg,#a90e18,#e32b32)!important}
+.hero-main{background:radial-gradient(circle at 80% 12%,#17649a66,transparent 26%),linear-gradient(125deg,#061326,#0d3153 62%,#101d31)!important}
+.hero-main:before{background:linear-gradient(0deg,#050b16 0%,transparent 78%),repeating-linear-gradient(0deg,transparent 0 35px,#9fc9ed0b 36px),repeating-linear-gradient(90deg,transparent 0 48px,#9fc9ed08 49px)!important}
+.hero-side,.metric,.director-card,.desk-card,.workflow-card,.structure-panel,.template-card,.studio-card{background:linear-gradient(145deg,#11243a,#091626)!important;border-color:#344d68!important}
+.org-top,.org-branch,.side-stat{background:linear-gradient(110deg,#0b2946,#101b2d)!important;border-color:#3b5b79!important}
+button,.cta,.nav-action,.desk-template-link{background:linear-gradient(100deg,#a90e18,#d71920 58%,#7d111a)!important;border:1px solid #d7b15b!important;color:#fff!important;box-shadow:0 6px 18px #b61b2633!important}
+.safety-strip{border-color:#7e6536!important;background:linear-gradient(100deg,#1b2530,#102138)!important}
+footer{background:#030a15!important;border-color:#354b64!important}
 </style>
 </head>
 <body>
-<div class="top"><div class="wrap"><span>AI Chronicals News</span><span>مستند خبریں · واضح ذرائع · ذمہ دارانہ صحافت</span></div></div>
-<header><div class="wrap head"><a class="brand" href="/"><img src="/graphics/ai-chronicals-news-logo.svg" alt="AI Chronicals News"><span><strong>AI <span>CHRONICALS</span> NEWS</strong><small>پاکستان اور دنیا کی خبریں</small></span></a><a class="lang" href="/en/">English</a></div></header>
-<nav><div class="wrap"><a href="#latest">تازہ خبریں</a><a href="#pakistan">پاکستان</a><a href="#world">دنیا</a><a href="#business">کاروبار</a><a href="#sports">کھیل</a><a href="/admin-news.html">ایڈمن</a></div></nav>
-<main class="wrap">
-<div class="breaking"><b>اہم اطلاع</b><span>نئی خبر صرف تصدیق اور ادارتی منظوری کے بعد شائع کی جائے گی۔</span></div>
-<section class="intro"><small>AI CHRONICALS NEWS</small><h1>خبر، سادہ انداز میں۔<br>مستند معلومات کے ساتھ۔</h1><p>پاکستان اور دنیا کی اہم خبروں تک آسان رسائی۔ ہر خبر کے ساتھ ماخذ، تاریخ اور ضروری وضاحت فراہم کی جائے گی۔</p></section>
-<section id="latest"><div class="section-title"><h2>تازہ ترین خبریں</h2><small>Latest News</small></div><div class="empty"><strong>فی الحال کوئی نئی منظور شدہ خبر موجود نہیں۔</strong><p>نئی خبریں ادارتی تصدیق کے بعد یہاں دکھائی جائیں گی۔</p></div></section>
-<section><div class="section-title"><h2>خبروں کے شعبے</h2><small>News Categories</small></div><div class="grid">
-<article class="card" id="pakistan"><small>01 · PAKISTAN</small><h3>پاکستان</h3><p>قومی، صوبائی اور مقامی اہم خبریں۔</p></article>
-<article class="card" id="world"><small>02 · WORLD</small><h3>دنیا</h3><p>عالمی حالات، خارجہ امور اور سفارت کاری۔</p></article>
-<article class="card" id="business"><small>03 · BUSINESS</small><h3>کاروبار اور معیشت</h3><p>معیشت، مارکیٹ، تجارت اور زراعت۔</p></article>
-<article class="card" id="sports"><small>04 · SPORTS</small><h3>کھیل</h3><p>قومی و بین الاقوامی کھیلوں کی خبریں۔</p></article>
-<article class="card"><small>05 · WEATHER</small><h3>موسم اور ماحول</h3><p>موسم، ماحولیات اور قدرتی آفات۔</p></article>
-<article class="card"><small>06 · SOCIETY</small><h3>صحت، تعلیم اور معاشرہ</h3><p>عوامی صحت، تعلیم، سائنس اور سماجی امور۔</p></article>
-</div></section>
-<section><div class="section-title"><h2>خبروں کا آرکائیو</h2><small>Archive</small></div><div class="grid">
-<article class="card"><small>17 نومبر 2026 · آرکائیو</small><h3><a href="/news/2026-11-17-pakistan-turkmenistan.html">پاکستان اور ترکمانستان سے متعلق خبر</a></h3><p>پرانا محفوظ شدہ مواد؛ تازہ خبر نہیں۔</p></article>
-<article class="card"><small>17 نومبر 2026 · آرکائیو</small><h3><a href="/news/2026-11-17-pakistan-daily-briefing.html">پاکستان ڈیلی بریفنگ</a></h3><p>پرانا محفوظ شدہ مواد؛ تازہ خبر نہیں۔</p></article>
-<article class="card"><small>17 نومبر 2026 · آرکائیو</small><h3><a href="/news/2026-11-17-arifwala-burewala-road-collision.html">عارف والا، بورے والا روڈ حادثہ</a></h3><p>پرانا محفوظ شدہ مواد؛ تازہ خبر نہیں۔</p></article>
-</div></section>
-<div class="notice">ادارتی اصول: ماخذ کی جانچ اور انسانی منظوری کے بغیر کوئی خبر شائع نہیں ہوگی۔</div>
+<div class="topbar"><div class="container"><span id="today">AI Chronicals Newsroom</span><span>VERIFIED FIRST · HUMAN APPROVAL REQUIRED · PUBLISHING DISABLED</span></div></div>
+<header><div class="container brand"><div class="brand-lockup"><img class="masthead-mark" src="/graphics/ai-chronicals-news-logo.svg" alt="AI Chronicals News cinematic emblem" width="58" height="58"><div><div class="wordmark">AI <span>CHRONICALS</span> NEWS</div><div class="tagline">INDEPENDENT NEWSROOM · VERIFIED FIRST</div></div></div><div class="brand-status">26 DIRECTORS · 10 EDITORIAL DESKS · ONE NEWSROOM</div></div></header>
+<nav><div class="container nav-inner"><div class="navlinks">
+<a href="#home">01 · فرنٹ ڈیسک</a>
+<a href="#structure">02 · ادارہ جاتی ڈھانچہ</a>
+<a href="#workflow">03 · نیوز ورک فلو</a>
+<a href="#visual-studio">04 · گرافکس اسٹوڈیو</a>
+<a href="/admin-news.html">05 · News Management</a>
+<a href="#broadcast">05 · براڈکاسٹ</a>
+<a href="#desks">06 · 10 مرکزی ڈیسک</a>
+<a href="#digital-templates">07 · ڈیجیٹل ٹیمپلیٹس</a>
+<a href="#directors">08 · 26 ڈائریکٹرز</a>
+</div><a class="nav-action" href="/admin.html">ADMIN NEWSROOM ↗</a></div></nav>
+<main class="container" id="home">
+<div class="ticker"><b>NEWS DESK</b><span>مستند معلومات، اصل ذرائع، واضح ادارتی ذمہ داری اور ہر خبر پر انسانی نگرانی۔</span></div>
+<section class="hero"><article class="hero-main"><div class="hero-copy"><div class="eyebrow">THE NEWSROOM CONTROL TOWER</div><h1>خبر کی تلاش سے اشاعت کی منظوری تک — ایک مربوط AI نیوز روم</h1><p>AI Chronicals News میں 26 مخصوص ڈائریکٹرز، اپنی اپنی تحقیق اور ماہر ٹیموں کے ساتھ، 10 مرکزی کوریج ڈیسک کے تحت کام کرتے ہیں۔ ہر خبر کی جانچ، ادارتی نظرثانی اور حتمی فیصلہ انسانی ایڈمن کے اختیار میں رہتا ہے۔</p><div class="hero-ctas"><a class="cta" href="#directors">26 ڈائریکٹرز دیکھیں</a><a class="cta secondary" href="/admin.html">ایڈمن کنٹرول روم کھولیں</a></div></div></article><aside class="hero-side"><div class="side-stat"><strong>26</strong><span>AI Department Directors</span><small>ہر ڈائریکٹر کی مخصوص ذمہ داری اور ٹیم ورک فلو</small></div><div class="side-stat"><strong>10</strong><span>Core Editorial Desks</span><small>یکساں کوریج معیار اور مرکزی TemplateFlyer نظام</small></div><div class="side-stat"><strong>5</strong><span>Specialist Roles / Team</span><small>Research · Storyline · Fact-check · Graphics · Presentation</small></div><div class="side-stat"><strong>01</strong><span>Human Admin Approval Gate</span><small>منظوری کے بغیر اشاعت نہیں</small></div></aside></section>
+<div class="metrics"><div class="metric"><div><b>26/26</b><span>Director roles defined</span></div><span>●</span></div><div class="metric"><div><b>10/10</b><span>Master editorial desks</span></div><span>●</span></div><div class="metric"><div><b>5×26</b><span>Specialist role structure</span></div><span>●</span></div><div class="metric"><div><b>OFF</b><span>Auto-publishing</span></div><span>●</span></div></div>
+
+
+
+
+
+
+<section id="structure"><div class="section-head"><div><h2>ادارہ جاتی ڈھانچہ — Newsroom Organization</h2><p>مرکزی قیادت، کوریج ڈائریکٹرز اور مشترکہ ادارتی/پروڈکشن یونٹس</p></div><em>OPERATING MODEL</em></div><div class="structure-panel"><div class="org-top"><b>BULAND · CENTRAL COORDINATOR</b><span>مرکزی اسائنمنٹ، ترجیح، ٹاسک تقسیم اور رن کی نگرانی</span><small>Editor-in-Chief کی ادارتی نگرانی اور Admin کی حتمی منظوری برقرار</small></div><div class="branch-flow">↓ &nbsp; ↓ &nbsp; ↓</div><div class="org-branches"><article class="org-branch"><h3>01 · قیادت و اسائنمنٹ</h3><p>Newsroom / Editor-in-Chief، Assignment Desk، Pakistan، Provincial & Local — ادارتی سمت، ترجیح اور جغرافیائی کوریج۔</p><span class="branch-count">4 DIRECTORS</span></article><article class="org-branch"><h3>02 · موضوعاتی کوریج</h3><p>Politics، World، Crime، Courts، Business، Finance، Sports، Technology، Science، Climate، Education اور Agriculture۔</p><span class="branch-count">12 DIRECTORS</span></article><article class="org-branch"><h3>03 · ادارتی معیار و پروڈکشن</h3><p>Research، OSV، Fact-check، زبان، Copy Editing، Visuals، Audience، SEO، Ethics اور Security۔</p><span class="branch-count">10 DIRECTORS</span></article></div><div class="safety-strip"><b>ADMIN CONTROL GATE</b><span>AI ٹیمیں تحقیق اور ڈرافٹ تیار کرتی ہیں؛ PASS سفارش بھی خودکار اشاعت نہیں۔ ایڈمن کی منظوری الگ اور لازمی ہے۔</span></div></div></section>
+<section id="workflow"><div class="section-head"><div><h2>خبر کی تیاری — مکمل ادارتی ورک فلو</h2><p>ہر ڈپارٹمنٹ میں پانچ specialist مراحل؛ ہر مرحلے کا نتیجہ اگلے مرحلے کے لیے واضح ہو۔</p></div><em>EDITORIAL GATE</em></div><div class="workflow">
+<article class="workflow-card"><div class="step">01</div><h3>Search & Research</h3><p>آزادانہ تلاش، بنیادی ذرائع، تاریخ، مقام اور ثبوت کا ریکارڈ۔</p></article>
+<article class="workflow-card"><div class="step">02</div><h3>Storyline</h3><p>سرخی، خلاصہ، متوازن خبر اور دعووں کی نسبت۔</p></article>
+<article class="workflow-card"><div class="step">03</div><h3>Fact-check</h3><p>دعویٰ بہ دعویٰ جانچ؛ PASS، REVISE یا HOLD کی سفارش۔</p></article>
+<article class="workflow-card"><div class="step">04</div><h3>Graphics & Visuals</h3><p>متعلقہ ماسٹر ٹیمپلیٹ، تصویر کے حقوق اور ڈیٹا کی درستگی۔</p></article>
+<article class="workflow-card"><div class="step">05</div><h3>Presentation & SEO</h3><p>ویب، سوشل، زبان، میٹا ڈیٹا اور تقسیم کا مسودہ۔</p></article>
+<article class="workflow-card"><div class="step">06</div><h3>Admin Approval</h3><p>انسانی ایڈمن کا فیصلہ، محفوظ Queue اور منظوری کے بعد ہی اگلا قدم۔</p></article>
+</div><div class="safety-strip"><b>PASS ≠ PUBLISH</b><span>AI کی PASS سفارش صرف ادارتی جائزے کے لیے ہے۔ کوئی آٹو پبلشنگ، خودکار لائیو نیوز فیڈ یا انسانی منظوری کے بغیر اشاعت فعال نہیں۔</span></div></section>
+<section id="visual-studio"><div class="section-head"><div><h2>Digital Graphics & Visual Studio</h2><p>نیوز کارڈز، ڈیجیٹل فلائرز اور cinematic broadcast visuals کے لیے مرکزی تخلیقی ڈیسک۔</p></div><em>GRAPHICS CONTROL</em></div><div class="visual-studio"><div class="studio-intro"><div><div class="studio-label">ACN / CINEMATIC VISUAL SYSTEM</div><h3>ایک رنگین، جدید اور مربوط نیوز گرافکس شناخت</h3><p>ہر گرافک میں واضح خبر، قابلِ تصدیق ماخذ، تصویر کے حقوق اور درست کریڈٹ شامل ہوں گے۔ یہ ڈیزائن پری ویوز ہیں، لائیو خبر نہیں۔</p></div><span class="brand-status">DESIGN PREVIEW · NOT LIVE</span></div><div class="studio-grid"><article class="studio-card"><div><div class="studio-label">01 / EDITORIAL MASTERS</div><h4>10 Department TemplateFlyers</h4><p>دس مرکزی نیوز ڈیسک کے لیے الگ ماسٹر لے آؤٹس؛ تمام 26 ڈائریکٹرز اپنی خبر کے موضوع کے مطابق استعمال کریں گے۔</p></div><div class="studio-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><a href="/graphics/department-templateflyers.html">OPEN MASTER FLYERS ↗</a></article><article class="studio-card"><div><div class="studio-label">02 / BROADCAST VFX</div><h4>Cinematic Broadcast Suite</h4><p>3D headline panels، breaking lower-thirds، HUD grids، light streaks اور visual transitions کے ڈیزائن نمونے۔</p></div><div class="studio-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><a href="/graphics/broadcast-vfx-template-suite.html">OPEN VFX SUITE ↗</a></article><article class="studio-card"><div><div class="studio-label">03 / SOCIAL GRAPHICS</div><h4>Ready-made Flyer Library</h4><p>سوشل میڈیا کے لیے editable flyer copies؛ ہر استعمال سے پہلے درست تصویر، متن اور source credit تبدیل کریں۔</p></div><div class="studio-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><a href="/graphics/ready-made-flyer-library.html">OPEN FLYER LIBRARY ↗</a></article></div><p class="studio-footnote">All designs remain drafts until reviewed. No videos, live broadcasts or automatic publishing are enabled by this graphics refresh.</p></div></section>
+
+<section id="desks"><div class="section-head"><div><h2>10 مرکزی کوریج ڈیسک اور Master TemplateFlyers</h2><p>تمام 26 ڈائریکٹرز ہر اسٹوری کے بنیادی موضوع کے مطابق انہی منظور شدہ ماسٹر ڈیزائنز کو استعمال کریں گے۔</p></div><em>10 EDITORIAL MASTERS</em></div><div class="desk-grid">
+<article class="desk-card"><div class="desk-index">01</div><b>سیاست و حکومت</b><a class="desk-template-link" href="/graphics/department-templateflyers.html#p1">MASTER FLYER دیکھیں ↗</a><small>POLITICS & GOVERNMENT</small><p>حکومت، پارلیمنٹ، انتخابات اور پالیسی۔</p></article>
+<article class="desk-card"><div class="desk-index">02</div><b>عدالت و عدلیہ</b><a class="desk-template-link" href="/graphics/department-templateflyers.html#p2">MASTER FLYER دیکھیں ↗</a><small>COURTS & JUDICIARY</small><p>عدالتی فیصلے، قانون اور انصاف۔</p></article>
+<article class="desk-card"><div class="desk-index">03</div><b>جرائم و عوامی تحفظ</b><a class="desk-template-link" href="/graphics/department-templateflyers.html#p3">MASTER FLYER دیکھیں ↗</a><small>CRIME & PUBLIC SAFETY</small><p>جرائم، پولیس، حادثات اور تحفظ۔</p></article>
+<article class="desk-card"><div class="desk-index">04</div><b>کاروبار و معیشت</b><a class="desk-template-link" href="/graphics/department-templateflyers.html#p4">MASTER FLYER دیکھیں ↗</a><small>BUSINESS & ECONOMY</small><p>کاروبار، مارکیٹس، مالیات اور زراعت۔</p></article>
+<article class="desk-card"><div class="desk-index">05</div><b>موسم و آفات</b><a class="desk-template-link" href="/graphics/department-templateflyers.html#p5">MASTER FLYER دیکھیں ↗</a><small>WEATHER & DISASTERS</small><p>موسم، ماحول، موسمیاتی خطرات اور آفات۔</p></article>
+<article class="desk-card"><div class="desk-index">06</div><b>صحت و سائنس</b><a class="desk-template-link" href="/graphics/department-templateflyers.html#p6">MASTER FLYER دیکھیں ↗</a><small>HEALTH & SCIENCE</small><p>صحتِ عامہ، تحقیق، سائنس اور ٹیکنالوجی۔</p></article>
+<article class="desk-card"><div class="desk-index">07</div><b>تعلیم</b><a class="desk-template-link" href="/graphics/department-templateflyers.html#p7">MASTER FLYER دیکھیں ↗</a><small>EDUCATION</small><p>اسکول، جامعات، امتحانات اور پالیسی۔</p></article>
+<article class="desk-card"><div class="desk-index">08</div><b>کھیل</b><a class="desk-template-link" href="/graphics/department-templateflyers.html#p8">MASTER FLYER دیکھیں ↗</a><small>SPORTS</small><p>مقابلے، نتائج، کھلاڑی اور تجزیہ۔</p></article>
+<article class="desk-card"><div class="desk-index">09</div><b>تفریح و ثقافت</b><a class="desk-template-link" href="/graphics/department-templateflyers.html#p9">MASTER FLYER دیکھیں ↗</a><small>ENTERTAINMENT & CULTURE</small><p>فن، ثقافت، میڈیا اور تخلیقی صنعتیں۔</p></article>
+<article class="desk-card"><div class="desk-index">10</div><b>دنیا و خارجہ امور</b><a class="desk-template-link" href="/graphics/department-templateflyers.html#p10">MASTER FLYER دیکھیں ↗</a><small>WORLD & FOREIGN AFFAIRS</small><p>عالمی خبریں، سفارت کاری اور تعلقات۔</p></article>
+</div><p style="color:var(--muted);font-size:12px;margin-top:12px">ہر کراس فنکشنل ڈائریکٹر اسٹوری کے اصل موضوع کے مطابق ماسٹر منتخب کرے گا؛ مبہم موضوع Assignment Desk کو واپس جائے گا۔ تفصیلی ٹیمپلیٹس: <a href="/graphics/department-templateflyers.html" style="color:var(--cyan)">Department Master Flyers ↗</a> · <a href="/graphics/ready-made-flyer-library.html" style="color:var(--cyan)">Ready-made Flyer Library ↗</a></p></section>
+<section id="digital-templates"><div class="section-head"><div><h2>Digital Templates Library — ڈیجیٹل ٹیمپلیٹس</h2><p>مرکزی ماسٹر ڈیزائنز، سوشل میڈیا فارمیٹس اور براڈکاسٹ گرافکس کے لیے ایک ہی رسائی کا مقام۔</p></div><em>APPROVED DESIGN LIBRARY</em></div><div class="template-grid">
+<article class="template-card"><div class="template-number">01 / 10</div><h3>10 مرکزی Master TemplateFlyers</h3><p>سیاست، عدالت، جرائم، معیشت، موسم، صحت، تعلیم، کھیل، ثقافت اور عالمی امور کے دس بنیادی نیوز ڈیزائن۔</p><a href="/graphics/department-templateflyers.html">OPEN 10 MASTER TEMPLATES ↗</a></article>
+<article class="template-card"><div class="template-number">02 / SOCIAL</div><h3>Ready-made Flyer Library</h3><p>سوشل پوسٹس اور ڈیجیٹل نیوز کارڈز کے موجودہ ڈیزائن نمونے؛ ہر استعمال سے پہلے مواد، تصویر اور ماخذ کی جانچ ضروری ہے۔</p><a href="/graphics/ready-made-flyer-library.html">OPEN FLYER LIBRARY ↗</a></article>
+<article class="template-card"><div class="template-number">03 / BROADCAST</div><h3>Broadcast VFX Template Suite</h3><p>Breaking lower-thirds، headline panels، HUD overlays اور broadcast visual layouts کے ڈیزائن نمونے۔</p><a href="/graphics/broadcast-vfx-template-suite.html">OPEN BROADCAST TEMPLATES ↗</a></article>
+</div><p class="template-note">یہ لائبریری ڈیزائن تک رسائی فراہم کرتی ہے؛ کوئی خبر خودکار طور پر منظور یا شائع نہیں ہوتی۔</p></section>
+<section id="latest"><div class="section-head"><div><h2>تازہ ترین خبریں</h2><p>صرف حالیہ، تصدیق شدہ اور حتمی ایڈمن منظوری والی خبریں یہاں دکھائی جائیں گی۔</p></div><em>LIVE FEED NOT CONNECTED</em></div>
+<div class="template-card" style="max-width:900px;min-height:0"><h3>اس وقت کوئی نئی منظور شدہ خبر شائع نہیں ہے</h3><p>اشاعت فی الحال بند ہے۔ پرانی خبریں اپنی اصل تاریخ کے ساتھ آرکائیو میں دستیاب رہیں گی؛ انہیں تازہ یا بریکنگ نیوز کے طور پر پیش نہیں کیا جائے گا۔</p><p class="template-note">ہر خبر کے لیے اصل ماخذ کی تصدیق اور حتمی انسانی ایڈمن منظوری لازمی ہے۔</p><a href="/news/2026-11-17-pakistan-turkmenistan.html">آرکائیو: پاکستان–ترکمانستان خبر، 17 نومبر 2026 ↗</a></div></section>
+<section id="directors"><div class="section-head"><div><h2>تمام 26 AI ڈائریکٹرز اور ان کی ذمہ داریاں</h2><p>ہر ڈائریکٹر اپنی مخصوص ڈومین میں سرچ، تحقیق، اسٹوری لائن، گرافکس اور پریزنٹیشن کے مراحل چلاتا ہے۔</p></div><em>26 DIRECTOR UNITS</em></div><div class="director-tools"><input id="directorSearch" type="search" placeholder="ڈائریکٹر یا ذمہ داری تلاش کریں…" aria-label="ڈائریکٹر تلاش کریں"><span class="filter-note" id="directorCount">26 میں سے 26 ڈائریکٹرز</span></div>
+<div class="director-group"><h3 class="group-title">قیادت اور اسائنمنٹ <span>01–04 · 4 UNITS</span></h3><div class="director-grid">
+<article class="director-card" data-search="newsroom editor in chief ادارتی قیادت"><div class="director-no">01</div><h3>Director Newsroom / Editor-in-Chief</h3><p>ادارتی قیادت، خبر کا زاویہ، مسودے کا معیار اور اشاعت کی سفارش۔</p><small>EDITORIAL LEADERSHIP</small></article>
+<article class="director-card" data-search="assignment desk اسائنمنٹ ترجیح"><div class="director-no">02</div><h3>Director Assignment Desk</h3><p>خبروں کی ترجیح، اسائنمنٹس، اہمیت اور مزید رپورٹنگ کا منصوبہ۔</p><small>ASSIGNMENT & PRIORITY</small></article>
+<article class="director-card" data-search="pakistan قومی وفاقی پارلیمنٹ"><div class="director-no">03</div><h3>Director Pakistan</h3><p>قومی خبریں، وفاقی ادارے، پارلیمنٹ اور ملکی پالیسی۔</p><small>NATIONAL COVERAGE</small></article>
+<article class="director-card" data-search="provincial local صوبے اضلاع شہر"><div class="director-no">04</div><h3>Director Provincial & Local</h3><p>صوبے، اضلاع، شہر اور مقامی عوامی مسائل۔</p><small>REGIONAL & LOCAL</small></article>
+</div></div>
+<div class="director-group"><h3 class="group-title">موضوعاتی کوریج ڈائریکٹرز <span>05–16 · 12 UNITS</span></h3><div class="director-grid">
+<article class="director-card" data-search="politics سیاست انتخابات جماعتیں"><div class="director-no">05</div><h3>Director Politics</h3><p>سیاست، انتخابات، جماعتیں، بیانات اور غیر جانب دار تجزیہ۔</p><small>POLITICS DESK</small></article>
+<article class="director-card" data-search="world عالمی سفارت کاری بین الاقوامی"><div class="director-no">06</div><h3>Director World</h3><p>عالمی واقعات، سفارت کاری اور بین الاقوامی تناظر۔</p><small>WORLD AFFAIRS</small></article>
+<article class="director-card" data-search="crime public safety جرائم پولیس حادثات"><div class="director-no">07</div><h3>Director Crime & Public Safety</h3><p>جرائم، پولیس، حادثات اور متاثرین کا تحفظ۔</p><small>PUBLIC SAFETY</small></article>
+<article class="director-card" data-search="courts legal affairs عدالتی قانونی فیصلے"><div class="director-no">08</div><h3>Director Courts & Legal Affairs</h3><p>عدالتی کارروائی، فیصلے، قانونی اصطلاحات اور due process۔</p><small>COURTS & JUSTICE</small></article>
+<article class="director-card" data-search="business economy تجارت صنعت مہنگائی روزگار"><div class="director-no">09</div><h3>Director Business & Economy</h3><p>تجارت، صنعت، مہنگائی، روزگار اور معیشت۔</p><small>BUSINESS & ECONOMY</small></article>
+<article class="director-card" data-search="finance markets اسٹاک کرنسی بینکنگ شرح سود"><div class="director-no">10</div><h3>Director Finance & Markets</h3><p>اسٹاک، کرنسی، بینکنگ، شرحِ سود اور مارکیٹ ڈیٹا۔</p><small>FINANCE & MARKETS</small></article>
+<article class="director-card" data-search="sports کھیل ٹیمیں کھلاڑی مقابلے"><div class="director-no">11</div><h3>Director Sports</h3><p>کھیل، ٹیمیں، کھلاڑی، مقابلے، اسکور اور ریکارڈ۔</p><small>SPORTS COVERAGE</small></article>
+<article class="director-card" data-search="technology ai ٹیکنالوجی سافٹ ویئر ٹیلی کام سائبر"><div class="director-no">12</div><h3>Director Technology & AI</h3><p>ٹیکنالوجی، AI، سافٹ ویئر، ٹیلی کام اور سائبر سکیورٹی۔</p><small>TECHNOLOGY & AI</small></article>
+<article class="director-card" data-search="science health سائنس طب صحت"><div class="director-no">13</div><h3>Director Science & Health</h3><p>سائنسی تحقیق، طب، صحتِ عامہ اور شواہد کا معیار۔</p><small>SCIENCE & HEALTH</small></article>
+<article class="director-card" data-search="climate environment موسم آفات آلودگی ماحولیات"><div class="director-no">14</div><h3>Director Climate & Environment</h3><p>موسم، آفات، آلودگی اور ماحولیات۔</p><small>CLIMATE & ENVIRONMENT</small></article>
+<article class="director-card" data-search="education اسکول جامعات امتحانات پالیسیاں"><div class="director-no">15</div><h3>Director Education</h3><p>اسکول، جامعات، امتحانات اور تعلیمی پالیسیاں۔</p><small>EDUCATION DESK</small></article>
+<article class="director-card" data-search="agriculture rural affairs فصلیں کسان زرعی منڈیاں آبپاشی"><div class="director-no">16</div><h3>Director Agriculture & Rural Affairs</h3><p>فصلیں، کسان، زرعی منڈیاں، آبپاشی اور دیہی معیشت۔</p><small>AGRICULTURE & RURAL</small></article>
+</div></div>
+<div class="director-group"><h3 class="group-title">ادارتی معیار، تحقیق اور پروڈکشن <span>17–26 · 10 UNITS</span></h3><div class="director-grid">
+<article class="director-card" data-search="research پس منظر دستاویزات اعدادوشمار بنیادی ذرائع"><div class="director-no">17</div><h3>Director Research</h3><p>پس منظر، دستاویزات، اعدادوشمار اور بنیادی ذرائع کی تلاش۔</p><small>RESEARCH UNIT</small></article>
+<article class="director-card" data-search="open source verification osint آن لائن ذرائع ڈیجیٹل مواد"><div class="director-no">18</div><h3>Director Open-Source Verification</h3><p>آن لائن ذرائع اور ڈیجیٹل مواد کی تصدیقی حدود اور اصل ماخذ۔</p><small>OSV / SOURCE CHECK</small></article>
+<article class="director-card" data-search="fact check دعوے تضادات ثبوت"><div class="director-no">19</div><h3>Director Fact-Check</h3><p>دعویٰ بہ دعویٰ جانچ، تضادات اور ثبوت کی درجہ بندی۔</p><small>EVIDENCE AUDIT</small></article>
+<article class="director-card" data-search="urdu english ترجمہ املا دو لسانی"><div class="director-no">20</div><h3>Director Urdu & English</h3><p>ترجمہ، ناموں کا درست املا اور دو لسانی معیار۔</p><small>LANGUAGE DESK</small></article>
+<article class="director-card" data-search="copy editing سرخیاں زبان ساخت پروف ریڈنگ"><div class="director-no">21</div><h3>Director Copy Editing</h3><p>سرخیاں، زبان، ساخت، وضاحت اور پروف ریڈنگ۔</p><small>COPY DESK</small></article>
+<article class="director-card" data-search="photo visuals تصاویر کیپشن گرافکس حقوق"><div class="director-no">22</div><h3>Director Photo & Visuals</h3><p>تصاویر، کیپشن، گرافکس، حقوق اور بصری صداقت۔</p><small>VISUAL PRODUCTION</small></article>
+<article class="director-card" data-search="audience social media قارئین سوشل میڈیا"><div class="director-no">23</div><h3>Director Audience & Social Media</h3><p>قارئین کی ضرورت اور ذمہ دار سوشل میڈیا مواد۔</p><small>AUDIENCE & SOCIAL</small></article>
+<article class="director-card" data-search="seo distribution سرچ میٹا ڈیٹا تقسیم"><div class="director-no">24</div><h3>Director SEO & Distribution</h3><p>سرچ، میٹا ڈیٹا اور تقسیم کی منصوبہ بندی۔</p><small>SEO & DISTRIBUTION</small></article>
+<article class="director-card" data-search="ethics standards غیر جانب داری رازداری انصاف نقصان"><div class="director-no">25</div><h3>Director Ethics & Standards</h3><p>غیر جانب داری، رازداری، انصاف اور نقصان سے بچاؤ۔</p><small>ETHICS & STANDARDS</small></article>
+<article class="director-card" data-search="security privacy ذرائع تحفظ ڈیٹا اکاؤنٹ سکیورٹی"><div class="director-no">26</div><h3>Director Security & Privacy</h3><p>ذرائع کا تحفظ، ڈیٹا کی حفاظت اور اکاؤنٹ سکیورٹی۔</p><small>SECURITY & PRIVACY</small></article>
+</div></div><div class="no-results" id="noDirectors">اس تلاش کے مطابق کوئی ڈائریکٹر نہیں ملا۔</div></section>
+<section id="broadcast" class="newsroom-vfx-section"><div class="section-head"><div><h2>Newsroom VFX Template Suite — براڈکاسٹ گرافکس</h2><p>چار cinematic 16:9 گرافک فارمیٹس: Breaking lower-third، 3D headline، HUD data explainer اور cinematic bulletin۔</p></div><em>VFX DESIGN SYSTEM · 16:9</em></div><div class="vfx-intro"><div><span class="vfx-kicker">AI CHRONICALS / VISUAL SYSTEM</span><h3>Newsroom visuals with cinematic impact.</h3><p>Neon HUD grids، dimensional headline panels، light streaks، broadcast alert rails اور layered glow۔ تمام نمونے editable ہیں؛ placeholders کو تصدیق شدہ خبر، درست اعداد اور cleared visuals سے تبدیل کرنا ضروری ہے۔</p></div><a class="vfx-open" href="/graphics/broadcast-vfx-template-suite.html">OPEN FULL VFX TEMPLATE SUITE ↗</a></div><div class="vfx-embed-wrap"><iframe class="vfx-embed" src="/graphics/broadcast-vfx-template-suite.html" title="Newsroom VFX Template Suite — four editable broadcast compositions" loading="lazy"></iframe></div><p class="vfx-footnote">ڈیزائن پری ویو ہے، لائیو نشریات نہیں۔ کوئی placeholder headline، آرائشی چارٹ یا غیر تصدیق شدہ مواد خودکار طور پر شائع نہیں ہوگا۔</p></section><section id="latest-published" class="container"><aside id="homeLowerThird" hidden aria-live="polite" style="margin:0 0 20px;padding:18px 20px;border:1px solid #5479a5;border-left:5px solid #d71935;border-radius:12px;background:linear-gradient(110deg,#071629,#153354 65%,#281b43);box-shadow:0 12px 30px #0005"></aside><div class="section-head"><div><h2>تازہ شائع شدہ خبریں</h2><p>صرف ایڈمن کی تصدیق مکمل ہونے کے بعد شائع شدہ خبریں</p></div><em>VERIFIED · PUBLISHED</em></div><div id="publishedNews" class="desk-grid"><p class="muted">تازہ خبریں لوڈ ہو رہی ہیں…</p></div></section>
 </main>
-<footer><div class="wrap"><p>© AI Chronicals News — تمام حقوق محفوظ ہیں۔</p><p><a href="/admin-news.html">News Management</a> · <a href="/en/">English</a></p></div></footer>
+<footer id="about"><div class="container"><div class="footgrid"><div><h3>AI CHRONICALS NEWS</h3><p>آزادانہ تحقیق، اصل ذرائع، غیر جانب دار صحافت اور واضح ادارتی جواب دہی۔</p><p>INDEPENDENT NEWSROOM · VERIFIED FIRST</p></div><div><h3>نیوز روم</h3><p><a href="#directors">تمام 26 ڈائریکٹرز</a></p><p><a href="#desks">10 مرکزی ڈیسک</a></p><p><a href="#workflow">ادارتی ورک فلو</a></p></div><div><h3>آپریشنز</h3><p><a href="/admin.html">Admin Control Room</a></p><p><a href="/admin-news.html">News Management / خبر مینجمنٹ</a></p><p><a href="/graphics/department-templateflyers.html">Department Master Flyers</a></p><p><a href="/graphics/ready-made-flyer-library.html">Ready-made Flyer Library</a></p></div></div><div class="copyright">© <span id="year"></span> AI Chronicals News. All rights reserved. · All public articles require final human Admin approval; automatic publishing is disabled. Video publishing remains disabled.</div></div></footer>
+<script>
+document.getElementById("year").textContent=new Date().getFullYear();
+// Public website feed: only published articles that passed admin verification and source checks are returned.
+(async()=>{
+ const root=document.getElementById("publishedNews");
+ try{
+  const response=await fetch("/api/health?news=published",{headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("feed unavailable");
+  const data=await response.json();
+  root.replaceChildren();
+  const items=Array.isArray(data.items)?data.items:[];
+  const lower=document.getElementById("homeLowerThird");
+  if(lower){
+   lower.replaceChildren();
+   if(items.length){
+    const latest=items[0];
+    const rail=document.createElement("div");rail.textContent="LATEST VERIFIED UPDATE";rail.style.cssText="display:inline-block;background:#b91c35;color:#fff;font-weight:900;letter-spacing:.12em;padding:6px 10px;border-radius:4px;font-size:10px";
+    const title=document.createElement("h3");title.textContent=String(latest.headline||"");title.style.cssText="font-size:clamp(18px,3vw,28px);margin:10px 0;color:#fff";
+    const summary=document.createElement("p");summary.textContent=String(latest.summary||latest.body||"");summary.style.cssText="margin:0;color:#d9e8f7;font-size:13px";
+    const meta=document.createElement("small");meta.textContent="VERIFIED · PUBLISHED · "+new Date(latest.created_at).toLocaleString("ur-PK");meta.style.cssText="display:block;margin-top:9px;color:#8cecff;font-size:10px";
+    lower.append(rail,title,summary,meta);lower.hidden=false;
+   }else lower.hidden=true;
+  }
+  if(!items.length){root.textContent="اس وقت کوئی نئی شائع شدہ خبر موجود نہیں۔";return;}
+  for(const item of items){
+   const card=document.createElement("article");card.className="desk-card";
+   const tag=document.createElement("div");tag.className="eyebrow";tag.textContent=String(item.category||"NEWS")+" · "+(item.language==="en"?"ENGLISH":"اردو");card.appendChild(tag);
+   const title=document.createElement("h3");title.textContent=String(item.headline||"");card.appendChild(title);
+   const summary=document.createElement("p");summary.textContent=String(item.summary||item.body||"");card.appendChild(summary);
+   const meta=document.createElement("small");meta.className="muted";meta.textContent="شائع شدہ: "+new Date(item.created_at).toLocaleString("ur-PK");card.appendChild(meta);
+   for(const source of (Array.isArray(item.sources)?item.sources:[])){
+    const link=document.createElement("a");link.href=source.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.source_title||source.publisher||"اصل ذریعہ";link.style.display="inline-block";link.style.marginInlineEnd="12px";card.appendChild(link);
+   }
+   root.appendChild(card);
+  }
+ }catch{
+  root.textContent="تازہ خبریں عارضی طور پر دستیاب نہیں؛ براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں۔";
+ }
+})();
+
+document.getElementById("today").textContent=new Date().toLocaleDateString("ur-PK",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+const directorCards=[...document.querySelectorAll(".director-card")];
+const vectorSprite="/graphics/newsroom-vector-sprite.svg";
+directorCards.forEach(card=>{
+ const no=String(card.querySelector(".director-no")?.textContent||"").trim().padStart(2,"0");
+ if(no.length!==2||Number(no)<1||Number(no)>26)return;
+ const wrap=document.createElement("span");wrap.className="director-vector-wrap";wrap.setAttribute("aria-hidden","true");
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 64 64");svg.setAttribute("focusable","false");
+ const use=document.createElementNS("http://www.w3.org/2000/svg","use");use.setAttribute("href",vectorSprite+"#d"+no);svg.appendChild(use);wrap.appendChild(svg);
+ card.insertBefore(wrap,card.querySelector(".director-no"));
+ card.dataset.vectorIcon="d"+no;
+});
+const search=document.getElementById("directorSearch");
+const count=document.getElementById("directorCount");
+const noResults=document.getElementById("noDirectors");
+search.addEventListener("input",()=>{
+ const q=search.value.trim().toLocaleLowerCase();
+ let visible=0;
+ directorCards.forEach(card=>{
+  const match=(card.textContent+" "+(card.dataset.search||"")).toLocaleLowerCase().includes(q);
+  card.hidden=!match;
+  if(match)visible++;
+ });
+ document.querySelectorAll(".director-group").forEach(group=>{
+  group.hidden=!group.querySelector(".director-card:not([hidden])");
+ });
+ count.textContent=visible+" میں سے 26 ڈائریکٹرز";
+ noResults.style.display=visible?"none":"block";
+});
+</script>
 </body></html>
