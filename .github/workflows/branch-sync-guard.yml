@@ -1,0 +1,44 @@
+name: Branch Sync Guard
+
+on:
+  push:
+    branches:
+      - ai-newsroom-foundation
+  pull_request:
+    branches:
+      - ai-newsroom-foundation
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: branch-sync-guard-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-main-ancestry:
+    name: Ensure working branch includes main
+    if: github.event_name != 'pull_request' || github.event.pull_request.base.ref == 'ai-newsroom-foundation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out full Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compare working branch with main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          BEHIND="$(git rev-list --count HEAD..origin/main)"
+          AHEAD="$(git rev-list --count origin/main..HEAD)"
+          echo "Working branch is ahead by ${AHEAD} commit(s) and behind main by ${BEHIND} commit(s)."
+          if [ "${BEHIND}" -gt 0 ]; then
+            echo "::error::ai-newsroom-foundation is behind main by ${BEHIND} commit(s). Reconcile main into the working branch through a reviewed pull request; never force-push or merge feature work into main as part of this check."
+            exit 1
+          fi
+          echo "Branch ancestry is synchronized with main.";
