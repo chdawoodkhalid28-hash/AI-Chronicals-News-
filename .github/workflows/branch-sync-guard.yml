@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - ai-newsroom-foundation
+  pull_request:
+    branches:
+      - ai-newsroom-foundation
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
@@ -12,12 +15,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: branch-sync-guard
+  group: branch-sync-guard-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   check-main-ancestry:
     name: Ensure working branch includes main
+    if: github.event_name != 'pull_request' || github.event.pull_request.base.ref == 'ai-newsroom-foundation'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
