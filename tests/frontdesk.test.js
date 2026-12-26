@@ -47,6 +47,8 @@ test("Admin executes one Buland request and no department fan-out", () => {
   assert.doesNotMatch(admin, /callDepartmentTeam\(/);
   assert.doesNotMatch(admin, /const departments=\[/);
   assert.doesNotMatch(admin, /teamRosterPanel/);
+  assert.doesNotMatch(admin, /26 شعبہ جاتی ڈائریکٹرز/);
+  assert.doesNotMatch(admin, /<details[^>]*>[\\s\\S]*?26/);
   assert.match(admin, /credentials:"same-origin"/);
 });
 
