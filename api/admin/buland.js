@@ -87,7 +87,7 @@ export default async function handler(req, res) {
       return res.status(200).json({
         ok: true, agent: "Buland", provider: result.provider, researchBrief: result.brief,
         sources: result.sources, sourceCount: result.sources.length,
-        nextStep: "26 department agents can now prepare and review an unpublished draft."
+        nextStep: "Buland is the single active newsroom controller; verify original source pages before any editorial decision."
       });
     } catch (error) {
       openAIError = error.message;
@@ -102,7 +102,7 @@ export default async function handler(req, res) {
         fallbackUsed: Boolean(openAIError || !process.env.OPENAI_API_KEY),
         fallbackReason: openAIError || (!process.env.OPENAI_API_KEY ? "OpenAI key not configured" : undefined),
         researchBrief: result.brief, sources: result.sources, sourceCount: result.sources.length,
-        nextStep: "26 department agents can now prepare and review an unpublished draft."
+        nextStep: "Buland is the single active newsroom controller; verify original source pages before any editorial decision."
       });
     } catch (error) {
       return res.status(502).json({

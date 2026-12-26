@@ -91,6 +91,16 @@ table{color:#f4f6ff}th{background:#1d3159!important;color:#fff!important}td{bord
 .status,.notice,.alert{background:#16264a!important;color:#e9f4ff!important;border-color:#596bb0!important}
 hr{border-color:#46558e}
 
+:root{--bg:#edf2f8;--ink:#152238;--blue:#135f9e;--red:#c6283d}
+body{background:radial-gradient(circle at 90% 0%,#dcecff 0,transparent 34%),#edf2f8;color:var(--ink)}
+header{position:relative;box-shadow:0 12px 34px #071a3520}main{width:min(1180px,94%);margin:24px auto 56px}
+.panel{border:1px solid #dce5ef;box-shadow:0 8px 28px #102d4a0c;border-radius:14px;padding:clamp(16px,2.2vw,26px)}
+#dashboardPanel{background:linear-gradient(135deg,#fff,#f5f9ff)}#assignmentPanel{border-top:4px solid #1675ae}
+.newsroom-nav{box-shadow:0 8px 24px #071a3522}button{transition:transform .15s ease,filter .15s ease}
+button:hover{filter:brightness(1.06);transform:translateY(-1px)}
+input:focus,textarea:focus,select:focus{outline:3px solid #4b9bd455;border-color:#287db8}
+.report-card{border-color:#d8e4ef;box-shadow:0 5px 18px #102d4a0b}.status{border:1px solid #d8e3ef;background:#f4f8fc}
+@media(max-width:680px){main{width:96%;margin:12px auto 36px}.panel{padding:14px}.newsroom-nav{border-radius:10px}.newsroom-nav a{padding:9px 10px}header .admin-brand img{width:42px;height:42px}}
 </style>
 <style id="acn-colourful-admin-refresh">
 :root{color-scheme:dark!important;--navy:#0b1734;--blue:#4d7cff;--red:#ff65a6;--bg:#080d20;--ink:#f7f8ff}
@@ -169,10 +179,9 @@ a{color:#e5c77f}
 <p class="muted">ہر ڈائریکٹر اپنی رپورٹ میں شعبہ جاتی نتائج، فیصلوں کی وجہ، ایکشن پلان، مسائل، مزید تصدیق کی ضرورت اور واضح سفارش دے گا۔</p>
 </details>
 </section>
-<section class="panel" id="teamRosterPanel"><h2>تمام 26 شعبہ جاتی Head Agents اور ان کی پانچ رکنی AI ٹیمیں</h2><p class="muted">ہر Head Agent کے تحت پانچ الگ specialist model roles موجود ہیں۔ یہ on-demand teams ہیں: Admin کی اسائنمنٹ پر چلتی ہیں، مسلسل پس منظر میں نہیں۔ رن کے دوران ہر شعبے کی live progress نیچے دکھائی جائے گی۔</p><div id="teamRosterGrid" class="team-roster-grid"></div></section>
 <section class="panel" id="assignmentPanel">
 <h2>اسائنمنٹ سینٹر — Buland Coordinator</h2>
-<p class="muted">یہاں سے مرکزی ہدایت دیں؛ Buland کے بعد 26 شعبہ جاتی ٹیمیں مرحلہ وار کام کریں گی۔ مکمل رن مہنگا ہو سکتا ہے، اس لیے صرف واضح Admin action پر شروع ہوگا۔</p>
+<p class="muted">ایک واضح ہدایت دیں۔ Buland ایک ہی رن میں دستیاب ذرائع کے ساتھ تحقیق کرے گا اور رپورٹ محفوظ کرے گا؛ کوئی دوسرا ڈائریکٹر یا agent نہیں چلایا جائے گا۔</p>
 <label for="password">ایڈمن پاس ورڈ</label>
 <input id="password" type="password" autocomplete="current-password" placeholder="Vercel میں محفوظ ایڈمن پاس ورڈ">
 <label for="adminOtp">آپ کے ای میل پر موصول ہونے والا 6 ہندسوں کا OTP</label>
@@ -183,12 +192,12 @@ a{color:#e5c77f}
 <label for="language">ڈرافٹ کی زبان</label>
 <select id="language"><option value="ur">اردو</option><option value="en">English</option></select>
 <button id="generate">بلند کو ہدایت دیں — کام شروع کریں</button>
-<div id="progress" class="status" aria-live="polite">بلند اور 26 شعبہ جاتی AI ٹیموں کی پیش رفت یہاں نظر آئے گی۔</div><div id="departmentProgress" class="department-progress" aria-live="polite"></div>
+<div id="progress" class="status" aria-live="polite">Buland کی واحد پیش رفت یہاں نظر آئے گی۔</div>
 <div id="status" class="status" role="status">سسٹم تیار ہے۔</div>
 </section>
 <section class="panel" id="researchPanel">
 <h2>ریسرچ اور فیکٹ چیک — Research & Fact-check</h2>
-<p class="muted">ہر شعبے کے نتائج، ذرائع، ثبوت، تضادات اور مزید تصدیق کی ضرورت کو رپورٹ میں دیکھیں۔ سرچ citation خود بخود اس بات کا ثبوت نہیں کہ اصل صفحہ آزادانہ طور پر verify کیا گیا ہے۔</p>
+<p class="muted">Buland کی تحقیق، ذرائع، ثبوت، تضادات اور مزید تصدیق کی ضرورت ایک ہی رپورٹ میں دیکھیں۔ سرچ citation خود بخود اس بات کا ثبوت نہیں کہ اصل صفحہ آزادانہ طور پر verify کیا گیا ہے۔</p>
 <section class="panel" id="diagnosticsPanel"><h3>سسٹم تشخیص — System Diagnostics</h3><p class="muted">یہ چیک صرف کنفیگریشن کی موجودگی بتاتا ہے؛ کوئی API key یا پاس ورڈ ظاہر نہیں کرتا۔</p><button id="diagnosticsButton" type="button">سسٹم چیک کریں</button><div id="diagnosticsResult" class="status" role="status">ابھی تشخیص نہیں چلائی گئی۔</div></section>
 <section class="panel" id="outputPanel" hidden>
 <h2>غیر شائع شدہ ڈرافٹ <span class="tag">منظوری درکار</span></h2>
@@ -197,8 +206,8 @@ a{color:#e5c77f}
 </section>
 <section class="panel" id="graphicsPanel">
 <h2>گرافکس اور پریزنٹیشن اسٹوڈیو — Graphics & Presentation</h2>
-<p class="muted">ہر ڈپارٹمنٹ رپورٹ میں Graphics Designer کا visual brief اور presentation plan شامل ہوگا۔ اصل تصویر صرف متعلقہ رپورٹ کے Generate Graphics بٹن پر Admin کی کارروائی سے بنے گی؛ کوئی تصویر یا ویڈیو خودکار طور پر شائع نہیں ہوگی۔</p>
-<p class="muted">پہلے Assignment Center سے نیوز روم رن مکمل کریں، پھر Research رپورٹ میں مطلوبہ شعبے کا graphics action استعمال کریں۔ استعمال شدہ تصویر، ماخذ اور حقوق کی حیثیت کی جانچ اشاعت سے پہلے لازم ہے۔</p>
+<p class="muted">Buland کی رپورٹ کے بعد ایڈمن دستی طور پر گرافکس تیار اور محفوظ کر سکتا ہے۔ کوئی تصویر یا ویڈیو خودکار طور پر شائع نہیں ہوگی۔</p>
+<p class="muted">پہلے Buland کی تحقیق مکمل کریں، پھر دستی طور پر مطلوبہ گرافک تیار کریں۔ استعمال شدہ تصویر، ماخذ اور حقوق کی حیثیت کی جانچ اشاعت سے پہلے لازم ہے۔</p>
 <p><a href="/graphics/department-templateflyers.html" target="_blank" rel="noopener">10 Department Master TemplateFlyers — تمام شعبہ جاتی ماسٹر گرافکس کھولیں</a></p><p><a href="/graphics/drafts/newsroom-layout-final-review.html" target="_blank" rel="noopener">Newsroom Layout — Final Review Draft کھولیں</a></p><p><a href="/graphics/drafts/departmental-templates-final-review.html" target="_blank" rel="noopener">Departmental Templates — Final Review Draft کھولیں</a></p><p><a href="/graphics/drafts/breaking-news-final-review.html" target="_blank" rel="noopener">Breaking News Graphics — Final Review Draft کھولیں</a></p><p><a href="/graphics/broadcast-vfx-template-suite.html" target="_blank" rel="noopener">Broadcast VFX Template Suite کھولیں</a></p><p class="muted">یہ تمام لنکس review/preview assets ہیں؛ اشاعت سے پہلے ایڈمن کی منظوری، story-specific verified copy اور image rights check لازم ہے۔</p><p class="muted">اس Draft میں newsroom dashboard، Breaking News، lower-third، social card، vertical story، data explainer اور editorial status slate شامل ہیں۔ متن براہ راست تبدیل اور Print / Save PDF کیا جا سکتا ہے۔</p>
 <div class="panel"><h3>نجی Graphics Library</h3><p class="muted">محفوظ شدہ گرافکس صرف Admin تصدیق کے بعد نجی Blob storage سے کھلیں گے۔ ہر نئی تصویر کے حقوق کی حیثیت پہلے Pending Review ہوگی۔</p><p><a href="/media-library.html" target="_blank" rel="noopener">Private Media Library — Images, Videos, Rights & Deletion کھولیں</a></p><button id="loadGraphicsLibrary" type="button">محفوظ گرافکس لوڈ کریں</button><div id="graphicsLibraryStatus" class="status" role="status">ابھی لائبریری لوڈ نہیں ہوئی۔</div><div id="graphicsLibrary" class="department-progress"></div></div>
 <a href="#researchPanel">تازہ Research Report دیکھیں</a>
@@ -219,111 +228,21 @@ let activeAdminPassword="";
 let adminSessionActive=false;
 function addText(parent,tag,textValue,className){const el=document.createElement(tag);el.textContent=textValue==null?"":String(textValue);if(className)el.className=className;parent.appendChild(el);return el;}
 function renderReport(data){
-  currentReport=data;reportView.replaceChildren();
-  const summary=data.executionSummary||{};
-  const top=document.createElement("article");top.className="report-card";
-  addText(top,"h3","نیوز روم رن کا خلاصہ");
-  addText(top,"p",(summary.completedDepartments||0)+"/"+(summary.requestedDepartments||26)+" شعبے مکمل | PASS: "+(summary.passRecommendations||0)+" | REVISE: "+(summary.reviseRecommendations||0)+" | HOLD: "+(summary.holdRecommendations||0)+" | ناکام: "+(summary.failedDepartments||0));
-  addText(top,"p","اشاعتی حالت: "+(summary.editorialStatus||"PENDING_ADMIN_APPROVAL")+" — اشاعت مکمل طور پر بند ہے۔","report-meta");
-  const retryableFailures=Array.isArray(summary.failures)?summary.failures:[];
-  if(retryableFailures.length){
-    const retryButton=document.createElement("button");retryButton.type="button";retryButton.textContent="ناکام شعبوں کو دوبارہ چلائیں ("+retryableFailures.length+")";
-    retryButton.addEventListener("click",async()=>{
-      if(!adminSessionActive){statusBox.textContent="دوبارہ کوشش کے لیے ایڈمن سیشن درکار ہے۔";return;}
-      retryButton.disabled=true;statusBox.textContent="صرف ناکام شعبہ جاتی ٹیموں کو دوبارہ چلایا جا رہا ہے…";
-      const retryPayload={instruction:data.buland&&data.buland.instruction||"",centralBrief:data.buland&&data.buland.centralResearchBrief||"",language:data.language||"ur"};
-      const remaining=[];
-      for(let i=0;i<retryableFailures.length;i+=2){
-        const batch=retryableFailures.slice(i,i+2);
-        const settled=await Promise.allSettled(batch.map(f=>callDepartmentTeam(f.department,retryPayload,activeAdminPassword)));
-        settled.forEach((result,index)=>{
-          const key=batch[index].department;
-          if(result.status==="fulfilled")data.departmentTeams[key]=result.value;
-          else remaining.push({department:key,error:result.reason&&result.reason.message||"Retry failed"});
-        });
-      }
-      summary.failures=remaining;
-      summary.completedDepartments=Object.keys(data.departmentTeams||{}).length;
-      summary.failedDepartments=remaining.length;
-      const teams=Object.values(data.departmentTeams||{});
-      summary.passRecommendations=teams.filter(x=>x.status==="PASS").length;
-      summary.reviseRecommendations=teams.filter(x=>x.status==="REVISE").length;
-      summary.holdRecommendations=teams.filter(x=>x.status==="HOLD").length;
-      renderReport(data);
-      try{saveRunToQueue(data);}catch(error){statusBox.textContent="دوبارہ کوشش مکمل، مگر مقامی Queue محفوظ نہیں ہو سکی۔ JSON Export کریں۔";}
-      statusBox.textContent=remaining.length?"کچھ شعبے اب بھی ناکام ہیں؛ انہیں دوبارہ چلایا جا سکتا ہے۔":"تمام سابقہ ناکام شعبے کامیابی سے دوبارہ مکمل ہو گئے۔ اب مکمل رپورٹ کا ادارتی جائزہ لیں۔";
-    });
-    top.appendChild(retryButton);
-  }
-  reportView.appendChild(top);
-  Object.entries(data.departmentTeams||{}).forEach(([key,team])=>{
-    const card=document.createElement("article");card.className="report-card";
-    addText(card,"h3",team.directorTitle||key);
-    addText(card,"p","Director recommendation: "+(team.status||"HOLD"),"report-meta");
-    const story=team.storylineTeam||{};
-    addText(card,"h4",story.headline||"سرخی دستیاب نہیں");
-    if(story.dek)addText(card,"p",story.dek);
-    if(story.article)addText(card,"p",story.article);
-    const research=team.researchTeam||{};
-    if(Array.isArray(research.keyFacts)&&research.keyFacts.length){addText(card,"h4","اہم حقائق");research.keyFacts.forEach(x=>addText(card,"p",typeof x==="string"?x:JSON.stringify(x)));}
-    const fact=team.factCheckTeam||{};
-    if(fact.overallStatus)addText(card,"p","Evidence audit: "+fact.overallStatus,"report-meta");
-    if(Array.isArray(fact.missingEvidence)&&fact.missingEvidence.length){addText(card,"h4","مزید تصدیق درکار");fact.missingEvidence.forEach(x=>addText(card,"p",typeof x==="string"?x:JSON.stringify(x)));}
-    const graphic=team.graphicsTeam||{};
-    if(graphic.visualConcept)addText(card,"h4","Graphics concept");
-    if(graphic.visualConcept)addText(card,"p",graphic.visualConcept);
-    if(graphic.imagePrompt){
-       addText(card,"p","Image prompt: "+graphic.imagePrompt);
-       const directorName=(team.directorTitle||key).replace(/^Director\s+/,"").trim();
-       const requiresAssignment=inheritedTemplateDepartments.has(key);
-       let assignedDesk="";
-       if(requiresAssignment){
-         addText(card,"label","اس ڈائریکٹر کے لیے تصدیق شدہ Assignment Desk منتخب کریں (لازمی):","report-meta");
-         const assignmentSelect=document.createElement("select");
-         assignmentSelect.setAttribute("aria-label","Verified Assignment Desk for "+directorName);
-         assignmentSelect.style.cssText="display:block;width:100%;max-width:420px;margin:8px 0;padding:10px;border:1px solid #3b829e;border-radius:8px;background:#101d2a;color:#fff";
-         const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="— پہلے Assignment Desk منتخب کریں —";placeholder.disabled=true;placeholder.selected=true;assignmentSelect.appendChild(placeholder);
-         graphicsAssignmentOptions.filter(name=>name!==directorName).forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;assignmentSelect.appendChild(option);});
-         card.appendChild(assignmentSelect);
-         assignmentSelect.addEventListener("change",()=>{assignedDesk=assignmentSelect.value;});
-       }
-       const graphicButton=document.createElement("button");
-       graphicButton.type="button";
-       graphicButton.textContent="اصل گرافک تیار کریں";
-       const graphicStatus=addText(card,"p",requiresAssignment?"گرافک بنانے سے پہلے تصدیق شدہ Assignment Desk منتخب کریں۔":"Approved master template اس شعبے اور خبر کے موضوع کے مطابق منتخب ہوگا۔","report-meta");
-       graphicButton.addEventListener("click",async()=>{
-         if(!activeAdminPassword&&!adminSessionActive){graphicStatus.textContent="ایڈمن سیشن دستیاب نہیں؛ دوبارہ لاگ اِن کریں۔";return;}
-         if(requiresAssignment&&!assignedDesk){graphicStatus.textContent="روٹنگ روک دی گئی: پہلے حقیقی Assignment Desk منتخب کریں۔";return;}
-         graphicButton.disabled=true;graphicStatus.textContent="گرافک روٹنگ اور تیاری جاری ہے…";
-         try{
-           const response=await fetch("/api/admin/graphics",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({prompt:graphic.imagePrompt,headline:story.headline||"",altText:graphic.altText||story.headline||"Editorial newsroom graphic",director:directorName,assignedDesk,storyBeat:story.category||story.desk||""})});
-           const result=await response.json();
-           if(!response.ok)throw new Error(result.detail||result.error||"Graphics request failed");
-           graphicStatus.textContent="Selected master: "+result.templateName+" — "+(result.storyBeat||"fixed department mapping");
-           const image=document.createElement("img");
-           image.src="data:"+result.mimeType+";base64,"+result.imageData;
-           image.alt=graphic.altText||"Editorial TemplateFlyer graphic";
-           image.style.cssText="display:block;width:100%;max-width:640px;height:auto;border-radius:12px;margin:12px 0;";
-           card.insertBefore(image,graphicButton);
-           if(result.asset){
-             const assetInfo=addText(card,"p","نجی اسٹوریج میں محفوظ: "+result.asset.id+" | حقوق: Pending Review","report-meta");
-             card.insertBefore(assetInfo,graphicButton);
-           }
-           const download=document.createElement("a");
-           download.href=image.src;download.download=(key||"newsroom")+(result.mimeType==="image/svg+xml"?".svg":".png");download.textContent="گرافک ڈاؤن لوڈ کریں";
-           card.insertBefore(download,graphicButton);
-           graphicStatus.textContent="گرافک تیار ہے۔ اسے دیکھ کر اور حقوق/درستگی جانچ کر استعمال کریں۔";
-         }catch(error){graphicStatus.textContent="گرافک نہیں بن سکا: "+error.message;}
-         finally{graphicButton.disabled=false;}
-       });
-       card.appendChild(graphicButton);
-     }
-    const present=team.presentationTeam||{};
-    if(present.seoTitle)addText(card,"p","SEO: "+present.seoTitle);
-    const sources=(team.searchResearch&&team.searchResearch.sources)||team.searchTeam?.sources||[];
-    if(sources.length){addText(card,"h4","ذرائع");sources.forEach(s=>{if(/^https:\/\//i.test(s.url||"")){const a=document.createElement("a");a.href=s.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=s.title||s.url;card.appendChild(a);}});}
-    reportView.appendChild(card);
-  });
+  currentReport=data;reportView.replaceChildren();const summary=data.executionSummary||{};
+  const top=document.createElement("article");top.className="report-card";addText(top,"h3","Buland تحقیق کا خلاصہ");
+  addText(top,"p","ایک مرکزی Buland run مکمل | قابلِ حوالہ ذرائع: "+((data.buland&&data.buland.sources)||[]).length);
+  addText(top,"p","Evidence audit: HOLD — اصل صفحات اور ہر اہم دعوے کی مزید تصدیق لازم ہے۔","report-meta");
+  addText(top,"p","اشاعتی حالت: "+(summary.editorialStatus||"PENDING_ADMIN_APPROVAL")+" — اشاعت بند ہے۔","report-meta");reportView.appendChild(top);
+  const team=data.departmentTeams&&data.departmentTeams.buland;
+  if(team){const card=document.createElement("article");card.className="report-card";addText(card,"h3","Buland · Central Newsroom");
+    addText(card,"h4",team.storylineTeam&&team.storylineTeam.headline||"Research report");
+    if(team.storylineTeam&&team.storylineTeam.dek)addText(card,"p",team.storylineTeam.dek);
+    if(team.storylineTeam&&team.storylineTeam.article)addText(card,"p",team.storylineTeam.article);
+    const gaps=team.factCheckTeam&&team.factCheckTeam.missingEvidence||[];
+    if(gaps.length){addText(card,"h4","مزید تصدیق درکار");gaps.forEach(v=>addText(card,"p",String(v)));}
+    const sources=team.searchResearch&&team.searchResearch.sources||[];
+    if(sources.length){addText(card,"h4","اصل ذرائع");sources.forEach(source=>{if(!source||!/^https:\/\//i.test(source.url||""))return;const link=document.createElement("a");link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.title||source.url;card.appendChild(link);});}
+    reportView.appendChild(card);}
   resultBox.textContent=JSON.stringify(data,null,2);
 }
 function exportJson(data,name){const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=name;link.click();URL.revokeObjectURL(url);}
@@ -380,7 +299,7 @@ function renderQueue(){
   items.forEach(item=>{
     const card=document.createElement("article");card.className="panel";
     const heading=document.createElement("h3");heading.textContent=item.instruction||"Newsroom run";card.appendChild(heading);
-    const meta=document.createElement("p");meta.className="muted";meta.textContent=new Date(item.savedAt).toLocaleString()+" | "+(item.completedDepartments||0)+"/26 شعبے | "+item.decision;card.appendChild(meta);
+    const meta=document.createElement("p");meta.className="muted";meta.textContent=new Date(item.savedAt).toLocaleString()+" | "+(item.completedDepartments||0)+"/1 Buland run | "+item.decision;card.appendChild(meta);
     const view=document.createElement("button");view.type="button";view.textContent="مکمل رپورٹ دیکھیں";view.addEventListener("click",()=>{renderReport(item.payload);outputPanel.hidden=false;outputPanel.scrollIntoView({behavior:"smooth"});});card.appendChild(view);
     const approve=document.createElement("button");approve.type="button";approve.textContent="Admin review: Approved";approve.addEventListener("click",()=>updateDecision(item.id,"APPROVED_BY_ADMIN — NOT PUBLISHED"));card.appendChild(approve);
     const revise=document.createElement("button");revise.type="button";revise.textContent="Revision درکار";revise.addEventListener("click",()=>updateDecision(item.id,"REVISION_REQUIRED"));card.appendChild(revise);
@@ -473,266 +392,33 @@ document.getElementById("diagnosticsButton").addEventListener("click",async()=>{
   }catch(error){output.textContent="تشخیص ناکام: "+error.message;}
   finally{button.disabled=false;}
 });
-const departments=[
-  ["newsroom","Director Newsroom"],
-  ["assignment_desk","Director Assignment Desk"],
-  ["pakistan_desk","Director Pakistan"],
-  ["provincial_local_desk","Director Provincial & Local"],
-  ["politics_desk","Director Politics"],
-  ["world_desk","Director World"],
-  ["crime_desk","جرائم و عوامی تحفظ"],
-  ["courts_legal_desk","عدالتی و قانونی امور"],
-  ["business_economy_desk","کاروبار و معیشت"],
-  ["finance_markets_desk","مالیاتی مارکیٹس"],
-  ["sports_desk","کھیل"],
-  ["technology_ai_desk","ٹیکنالوجی و AI"],
-  ["science_health_desk","سائنس و صحت"],
-  ["climate_environment_desk","ماحول و آب و ہوا"],
-  ["education_desk","تعلیم"],
-  ["agriculture_desk","زراعت و دیہی امور"],
-  ["research_desk","تحقیق"],
-  ["open_source_verification_desk","اوپن سورس تصدیق"],
-  ["fact_check_desk","فیکٹ چیک"],
-  ["urdu_english_desk","اردو و انگریزی"],
-  ["copy_editing_desk","کاپی ایڈیٹنگ"],
-  ["photo_visuals_desk","تصاویر و بصری مواد"],
-  ["audience_social_desk","آڈینس و سوشل میڈیا"],
-  ["seo_distribution_desk","SEO و تقسیم"],
-  ["ethics_standards_desk","اخلاقیات و ادارتی معیار"],
-  ["security_privacy_desk","سکیورٹی و پرائیویسی"]
-];
-
-const specialistRoles = [
-  "Research & Source Analyst",
-  "Storyline & News Writer",
-  "Fact-check & Evidence Auditor",
-  "Graphics & Visuals Designer",
-  "Presentation & Distribution Producer"
-];
-
-const masterTemplateByDepartment = {
-  politics_desk:["Politics & Government","p1"],
-  world_desk:["World & Foreign Affairs","p10"],
-  crime_desk:["Crime & Public Safety","p3"],
-  courts_legal_desk:["Courts & Judiciary","p2"],
-  business_economy_desk:["Business & Economy","p4"],
-  finance_markets_desk:["Business & Economy","p4"],
-  sports_desk:["Sports","p8"],
-  technology_ai_desk:["Health & Science","p6"],
-  science_health_desk:["Health & Science","p6"],
-  climate_environment_desk:["Weather & Disasters","p5"],
-  education_desk:["Education","p7"],
-  agriculture_desk:["Business & Economy (default); Weather & Disasters for weather/disaster coverage","p4"]
-};
-const inheritedTemplateDepartments = new Set([
-  "newsroom","assignment_desk","pakistan_desk","provincial_local_desk",
-  "research_desk","open_source_verification_desk","fact_check_desk",
-  "urdu_english_desk","copy_editing_desk","photo_visuals_desk",
-  "audience_social_desk","seo_distribution_desk","ethics_standards_desk",
-  "security_privacy_desk"
-]);
-const graphicsAssignmentOptions = ["Assignment Desk","Politics","World","Crime & Public Safety","Courts & Legal Affairs","Business & Economy","Finance & Markets","Sports","Technology & AI","Science & Health","Climate & Environment","Education","Agriculture & Rural Affairs"];
-function renderTeamRoster(){
-  const root=document.getElementById("teamRosterGrid");
-  if(!root)return;
-  root.replaceChildren();
-  departments.forEach(([key,label],index)=>{
-    const card=document.createElement("article");
-    card.className="team-roster-card";
-    const icon=document.createElementNS("http://www.w3.org/2000/svg","svg");
-    icon.setAttribute("viewBox","0 0 64 64");icon.setAttribute("class","team-vector-icon");icon.setAttribute("aria-hidden","true");
-    const use=document.createElementNS("http://www.w3.org/2000/svg","use");use.setAttribute("href","/graphics/newsroom-vector-sprite.svg#d"+String(index+1).padStart(2,"0"));icon.appendChild(use);card.appendChild(icon);
-    const title=document.createElement("b");
-    title.textContent=String(index+1).padStart(2,"0")+" · "+label;
-    card.appendChild(title);
-    const state=document.createElement("small");
-    state.textContent="HEAD AGENT + 5 SPECIALIST ROLES · ON-DEMAND";
-    card.appendChild(state);
-    const master=masterTemplateByDepartment[key];
-    const templateLink=document.createElement("a");
-    templateLink.href=master?"/graphics/department-templateflyers.html#"+master[1]:"/graphics/department-templateflyers.html";
-    templateLink.textContent=master?"MASTER TEMPLATE · "+master[0]:(inheritedTemplateDepartments.has(key)?"MASTER TEMPLATE · STORY-BEAT ROUTING":"MASTER TEMPLATE · ASSIGNMENT DESK ROUTING");
-    templateLink.style.cssText="display:block;margin:8px 0;padding:6px 8px;border:1px solid #3b829e;border-radius:6px;color:#62e8f2;font:800 10px Arial,sans-serif;text-decoration:none";
-    templateLink.setAttribute("aria-label","Open assigned department master template");
-    card.appendChild(templateLink);
-    const team=document.createElement("p");
-    team.textContent=specialistRoles.join(" · ");
-    card.appendChild(team);
-    root.appendChild(card);
-  });
-}
-renderTeamRoster();
-
-fetch("/api/admin/access",{method:"GET",credentials:"same-origin",cache:"no-store"})
-  .then(response=>response.ok?response.json():null)
-  .then(data=>{
-    if(!data?.ok)return;
-    adminSessionActive=true;
-    document.getElementById("connectorsAdminLink").hidden=false;
-    document.getElementById("adminToolStatus").textContent="محفوظ Admin session فعال ہے؛ دوبارہ لاگ اِن کی ضرورت نہیں۔";
-  })
-  .catch(()=>{});
-
-document.getElementById("sendAdminOtp").addEventListener("click",async()=>{
-  const password=document.getElementById("password").value;
-  const status=document.getElementById("adminToolStatus");
-  const button=document.getElementById("sendAdminOtp");
-  if(!password){status.textContent="پہلے ایڈمن پاس ورڈ درج کریں۔";return;}
-  button.disabled=true;status.textContent="آپ کے ای میل پر OTP بھیجا جا رہا ہے…";
-  try{
-    const response=await fetch("/api/admin/otp",{method:"POST",headers:{"Authorization":"Bearer "+password,"Accept":"application/json"},credentials:"same-origin",cache:"no-store"});
-    const data=await response.json();
-    if(!response.ok||!data.ok)throw new Error(data.error||"OTP email could not be sent");
-    status.textContent="OTP آپ کے رجسٹرڈ ای میل "+data.destination+" پر بھیج دیا گیا ہے۔ پانچ منٹ میں درج کریں۔";
-  }catch(error){status.textContent="OTP بھیجنے میں مسئلہ: "+error.message;}
-  finally{button.disabled=false;}
-});
-
-document.getElementById("verifyAdminTools").addEventListener("click",async()=>{
-  const password=document.getElementById("password").value;
-  const otp=document.getElementById("adminOtp").value.trim();
-  const status=document.getElementById("adminToolStatus");
-  const button=document.getElementById("verifyAdminTools");
-  const link=document.getElementById("connectorsAdminLink");
-  link.hidden=true;
-  if(!password||!/^\d{6}$/.test(otp)){status.textContent="ایڈمن پاس ورڈ اور ای میل سے موصول ہونے والا 6 ہندسوں کا OTP درج کریں۔";return;}
-  button.disabled=true;status.textContent="ای میل OTP کی تصدیق ہو رہی ہے…";
-  try{
-    const response=await fetch("/api/admin/access",{method:"POST",headers:{"Authorization":"Bearer "+password,"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify({otp}),credentials:"same-origin",cache:"no-store"});
-    const data=await response.json();
-    if(!response.ok||!data.ok)throw new Error(data.error||"Admin verification failed");
-    activeAdminPassword="";
-    adminSessionActive=true;
-    link.hidden=false;
-    status.textContent="ای میل OTP تصدیق کامیاب۔ محفوظ Admin session فعال ہے۔";
-  }catch(error){status.textContent="تصدیق ناکام: "+error.message;}
-  finally{button.disabled=false;}
-});
-
-function renderDepartmentProgress(states){
-  const root=document.getElementById("departmentProgress");root.replaceChildren();
-  departments.forEach(([key,label])=>{
-    const state=states[key]||"QUEUED";
-    const item=document.createElement("div");item.className="department-state "+(state==="RUNNING"?"state-running":state==="SUCCESS"?"state-success":state==="FAILED"?"state-failed":"");
-    const name=document.createElement("span");name.textContent=label;item.appendChild(name);
-    const value=document.createElement("small");value.textContent=state==="SUCCESS"?"مکمل":state==="RUNNING"?"کام جاری":state==="FAILED"?"ناکام":"قطار میں";item.appendChild(value);
-    root.appendChild(item);
-  });
-}
-
-async function callDepartmentTeam(department,payload,password){
-  let lastError;
-  for(let attempt=0;attempt<2;attempt++){
-    try{
-      const response=await fetch("/api/admin/department-team",{
-        method:"POST",
-        headers:{"Content-Type":"application/json"},credentials:"same-origin",
-        body:JSON.stringify({...payload,department})
-      });
-      let data;
-      try{data=await response.json();}catch{throw new Error("سرور نے قابلِ مطالعہ JSON جواب نہیں دیا۔");}
-      if(!response.ok){const error=new Error((data.error||"Department team failed")+(data.detail?": "+data.detail:""));error.status=response.status;throw error;}
-      if(!data||!data.result||typeof data.result!=="object")throw new Error("Department response schema is incomplete.");
-      return data.result;
-    }catch(error){
-      lastError=error;
-      const retryable=!error.status||error.status===429||error.status>=500;
-      if(attempt===0&&retryable){await new Promise(resolve=>setTimeout(resolve,1400));continue;}
-      throw error;
-    }
-  }
-  throw lastError||new Error("Department team failed");
-}
+const inheritedTemplateDepartments = new Set();
+const graphicsAssignmentOptions = [];
 
 button.addEventListener("click",async()=>{
-  const password=document.getElementById("password").value;
-  activeAdminPassword=password;
-  const instruction=document.getElementById("instruction").value.trim();
-  const language=document.getElementById("language").value;
-  if(!adminSessionActive||!instruction){
-    statusBox.textContent="براہ کرم فعال Admin session اور بلند کے لیے ہدایت درج کریں۔";return;
-  }
-  button.disabled=true;
-  outputPanel.hidden=true;
-  resultBox.textContent="";
-  const headers={"Content-Type":"application/json"};
-  const departmentTeams={};
-  const failures=[];
-  const departmentStates=Object.fromEntries(departments.map(([key])=>[key,"QUEUED"]));
-  let completed=0;
-  let research=null;
-  renderDepartmentProgress(departmentStates);
+  const instruction=document.getElementById("instruction").value.trim(),language=document.getElementById("language").value;
+  if(!adminSessionActive||!instruction){statusBox.textContent="فعال Admin OTP session اور Buland کے لیے ہدایت درکار ہے۔";return;}
+  button.disabled=true;outputPanel.hidden=true;resultBox.textContent="";progressBox.textContent="Buland تحقیق شروع کر رہا ہے…";
+  statusBox.textContent="ایک مرکزی Buland run جاری ہے؛ کوئی اضافی agent یا director نہیں چلایا جائے گا۔";
   try{
-    statusBox.textContent="بلند مرکزی اسائنمنٹ تیار کر رہا ہے…";
-    progressBox.textContent="مرحلہ 1 / 3 — بلند مرکزی تحقیق اور assignment brief تیار کر رہا ہے";
-    const researchResponse=await fetch("/api/admin/buland",{
-      method:"POST",headers,
-      body:JSON.stringify({instruction,language})
-    });
-    research=await researchResponse.json();
-    if(!researchResponse.ok)throw new Error((research.error||"Buland research failed")+(research.detail?": "+research.detail:""));
-    progressBox.textContent="مرحلہ 2 / 3 — 26 ڈائریکٹرز اپنی الگ سرچ و ریسرچ ٹیمیں چلا رہے ہیں";
-    statusBox.textContent="بلند کا مرکزی brief تیار ہے۔ اب ہر شعبہ اپنی تازہ ویب سرچ، تحقیق، اسٹوری لائن، گرافکس اور پریزنٹیشن تیار کرے گا…";
-    const payload={instruction,centralBrief:research.researchBrief,language};
-    const batchSize=2;
-    for(let i=0;i<departments.length;i+=batchSize){
-      const batch=departments.slice(i,i+batchSize);
-      batch.forEach(([key])=>{departmentStates[key]="RUNNING";});
-      renderDepartmentProgress(departmentStates);
-      const settled=await Promise.allSettled(batch.map(async([key])=>{
-        const result=await callDepartmentTeam(key,payload,password);
-        return [key,result];
-      }));
-      for(let j=0;j<settled.length;j++){
-        const item=settled[j], key=batch[j][0];
-        if(item.status==="fulfilled"){departmentTeams[item.value[0]]=item.value[1];departmentStates[key]="SUCCESS";}
-        else{departmentStates[key]="FAILED";failures.push({department:key,error:item.reason&&item.reason.message?item.reason.message:"Department team failed"});}
-        completed++;
-        progressBox.textContent=completed+" / 26 شعبہ جاتی ٹیمیں مکمل — "+failures.length+" ناکام";
-        renderDepartmentProgress(departmentStates);
-      }
-      if(i+batchSize<departments.length)await new Promise(resolve=>setTimeout(resolve,650));
-    }
-    const allTeams=Object.values(departmentTeams);
-    const held=allTeams.filter(x=>x.status==="HOLD").length;
-    const revise=allTeams.filter(x=>x.status==="REVISE").length;
-    const pass=allTeams.filter(x=>x.status==="PASS").length;
-    const result={
-      buland:{instruction,centralResearchBrief:research.researchBrief,sources:research.sources},
-      language,
-      departmentTeams,
-      executionSummary:{
-        requestedDepartments:26,completedDepartments:allTeams.length,failedDepartments:failures.length,
-        passRecommendations:pass,reviseRecommendations:revise,holdRecommendations:held,failures,
-        editorialStatus:"PENDING_ADMIN_APPROVAL",publication:"DISABLED"
-      },
-      limitations:[
-        "Each department makes its own web-search request and produces a structured package through Search, Research, Storyline, Graphics and Presentation workstreams.",
-        "The team roles are coordinated stages in the department workflow, not separate persistent hosted services.",
-        "Graphics briefs are generated by the department workflow; an actual image is generated only when an admin clicks the per-department graphics button.",
-        "Search citations do not prove that every linked page was opened or independently authenticated.",
-        "The approval queue uses private server-side Vercel Blob storage when authenticated; browser localStorage is a local fallback and can be synchronized with the server. Export JSON backups regularly."
-      ],
-      note:"No story is published. All packages remain PENDING_ADMIN_APPROVAL and publishing is disabled."
-    };
-    renderReport(result);
-    outputPanel.hidden=false;
-    try{saveRunToQueue(result);statusBox.textContent+=" ڈرافٹ اس براؤزر کی مقامی Approval Queue میں محفوظ کر دیا گیا ہے۔"}catch(storageError){statusBox.textContent+=" مقامی اسٹوریج دستیاب نہیں؛ براہ کرم رپورٹ فوراً JSON میں محفوظ کریں۔";}
-    statusBox.textContent=failures.length
-      ?"شعبہ جاتی کام جزوی طور پر مکمل ہوا۔ کچھ ٹیمیں ناکام ہوئیں؛ تمام نتائج غیر شائع شدہ ہیں اور ایڈمن منظوری درکار ہے۔"
-      :"بلند اور 26 شعبہ جاتی ٹیموں کا کام مکمل ہو گیا۔ تمام نیوز پیکجز غیر شائع شدہ ہیں اور آپ کی منظوری کے منتظر ہیں۔";
-  }catch(error){
-    statusBox.textContent="بلند/نیوز روم کام مکمل نہ کر سکا: "+error.message;
-    if(Object.keys(departmentTeams).length){
-      const partial={buland:{instruction,centralResearchBrief:research&&research.researchBrief||"",sources:research&&research.sources||[]},language,departmentTeams,executionSummary:{requestedDepartments:26,completedDepartments:Object.keys(departmentTeams).length,failedDepartments:failures.length,passRecommendations:Object.values(departmentTeams).filter(x=>x.status==="PASS").length,reviseRecommendations:Object.values(departmentTeams).filter(x=>x.status==="REVISE").length,holdRecommendations:Object.values(departmentTeams).filter(x=>x.status==="HOLD").length,failures,editorialStatus:"PENDING_ADMIN_APPROVAL",publication:"DISABLED"},partial:true,limitations:["This is a partial newsroom run. Missing departments must be retried before editorial assessment.","No story is published; admin approval remains mandatory."]};
-      renderReport(partial);outputPanel.hidden=false;
-      try{saveRunToQueue(partial);}catch(storageError){statusBox.textContent+=" جزوی رپورٹ مقامی طور پر محفوظ نہیں ہو سکی؛ فوراً JSON Export کریں۔";}
-    }
-  }finally{
-    button.disabled=false;
-  }
+    const response=await fetch("/api/admin/buland",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({instruction,language})});
+    const research=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error((research.error||"Buland research failed")+(research.detail?": "+research.detail:""));
+    if(!research.researchBrief||!Array.isArray(research.sources)||!research.sources.length)throw new Error("Buland نے قابلِ حوالہ تحقیق فراہم نہیں کی؛ رپورٹ HOLD رہے گی۔");
+    const result={buland:{instruction,centralResearchBrief:research.researchBrief,sources:research.sources},language,
+      departmentTeams:{buland:{directorTitle:"Buland · Central Newsroom",status:"HOLD",
+        storylineTeam:{headline:instruction,dek:"تحقیق مکمل؛ اشاعت سے پہلے اصل صفحات، دعووں اور ثبوت کی مزید جانچ لازم ہے۔",article:research.researchBrief},
+        researchTeam:{keyFacts:[]},factCheckTeam:{overallStatus:"HOLD",missingEvidence:["Search citations صرف سراغ ہیں۔ اصل صفحات کھول کر ہر اہم دعویٰ کی تصدیق کریں؛ یا ایک بنیادی ماخذ / دو آزاد معتبر ذرائع حاصل کریں۔"]},
+        searchResearch:{independentSearchPerformed:true,sourceCount:research.sources.length,sources:research.sources},presentationTeam:{seoTitle:""}}},
+      executionSummary:{requestedDepartments:1,completedDepartments:1,failedDepartments:0,passRecommendations:0,reviseRecommendations:0,holdRecommendations:1,failures:[],editorialStatus:"PENDING_ADMIN_APPROVAL",publication:"DISABLED"},
+      limitations:["Buland is the only active AI newsroom controller; no department agents or director fan-out is executed.","Search results are research leads. Open the original pages and verify material claims before changing HOLD.","No story is published. Human Admin approval remains mandatory."],
+      note:"Research saved for Admin review. Publication remains disabled."};
+    renderReport(result);outputPanel.hidden=false;try{saveRunToQueue(result);}catch(e){statusBox.textContent="تحقیق مکمل، مگر Queue محفوظ نہیں ہو سکی؛ JSON Export کریں۔";}
+    progressBox.textContent="Buland run مکمل — "+research.sources.length+" قابلِ حوالہ ذرائع موصول ہوئے۔";
+    statusBox.textContent="Buland کی تحقیق مکمل اور رپورٹ Queue میں محفوظ ہے۔ Evidence audit فی الحال HOLD ہے؛ کوئی خبر شائع نہیں ہوئی۔";
+  }catch(error){progressBox.textContent="Buland run ناکام";statusBox.textContent="تحقیق مکمل نہ ہو سکی: "+error.message;}
+  finally{button.disabled=false;}
 });
-
 document.getElementById("loadGraphicsLibrary").addEventListener("click",async()=>{
   const status=document.getElementById("graphicsLibraryStatus");
   const root=document.getElementById("graphicsLibrary");

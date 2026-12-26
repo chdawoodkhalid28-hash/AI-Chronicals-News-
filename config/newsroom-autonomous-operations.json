@@ -1,5 +1,5 @@
 {
-  "name": "AI Chronicals News Autonomous Newsroom",
+  "name": "AI Chronicals News — Buland Single-Control Newsroom",
   "scope": "AI Chronicals News only",
   "independentFrom": [
     "AI Workforce Enterprise"
@@ -11,43 +11,43 @@
   "stages": [
     {
       "id": "discover",
-      "owner": "News Scanner",
+      "owner": "Buland",
       "mode": "free-rss-official-source-discovery",
       "status": "scaffolded"
     },
     {
-      "id": "assign",
-      "owner": "Buland Newsroom Coordinator",
-      "mode": "department-routing",
-      "status": "scaffolded"
+      "id": "plan",
+      "owner": "Buland",
+      "mode": "single-controller-assignment-and-prioritization",
+      "status": "enabled"
     },
     {
       "id": "research",
-      "owner": "Research Teams",
+      "owner": "Buland",
       "mode": "source-evidence-gathering",
       "status": "needs-free-source-ingestion"
     },
     {
       "id": "verify",
-      "owner": "Verification & Fact Check",
+      "owner": "Buland",
       "mode": "two-source-or-allowlisted-official-source",
       "status": "scaffolded"
     },
     {
       "id": "write",
-      "owner": "News Writing Teams",
+      "owner": "Buland",
       "mode": "draft-generation",
       "status": "needs-model-or-rule-based-writer"
     },
     {
       "id": "edit",
-      "owner": "Editorial, Urdu, Legal, Ethics",
+      "owner": "Buland",
       "mode": "multi-check-review",
       "status": "scaffolded"
     },
     {
       "id": "graphics",
-      "owner": "Graphics Teams",
+      "owner": "Buland",
       "mode": "HTML-SVG-template-routing",
       "status": "scaffolded"
     },
@@ -59,19 +59,19 @@
     },
     {
       "id": "publish",
-      "owner": "Distribution",
+      "owner": "Admin",
       "mode": "web-and-authorized-social",
       "status": "locked-until-explicit-user-yes"
     },
     {
       "id": "monitor",
-      "owner": "Health Watchdog",
+      "owner": "Buland watchdog",
       "mode": "tests-logs-health-check",
       "status": "enabled"
     },
     {
       "id": "repair",
-      "owner": "Safe Self-Healer",
+      "owner": "Buland watchdog",
       "mode": "bounded-retries-cache-cleanup-quarantine",
       "status": "enabled"
     }
@@ -97,6 +97,9 @@
       "changeAuthPermissions",
       "publishNews",
       "deleteUserContent"
-    ]
+    ],
+    "singleActiveController": "Buland",
+    "departmentAgents": false,
+    "directorFanout": false
   }
 }
