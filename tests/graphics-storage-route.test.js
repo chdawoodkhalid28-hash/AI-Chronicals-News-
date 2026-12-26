@@ -81,7 +81,7 @@ test("graphics generation refuses to incur image-generation cost if private stor
   await handler({
     method: "POST",
     headers: adminSessionHeaders("graphics-test-password"),
-    body: { prompt: "A sufficiently long synthetic graphics prompt", director: "Agriculture & Rural Affairs", storyBeat: "agriculture" }
+    body: { prompt: "A sufficiently long synthetic graphics prompt", director: "Buland", assignedDesk: "Politics & Government", storyBeat: "Politics & Government" }
   }, res);
 
   assert.equal(res.statusCode, 503);
@@ -153,8 +153,9 @@ test("graphics generation uses local SVG TemplateFlyers by default without a pai
       prompt: "Create a polished editorial graphic for a verified politics update",
       headline: "Verified politics update",
       altText: "Editorial politics update graphic",
-      director: "Politics",
-      storyBeat: "politics"
+      director: "Buland",
+      assignedDesk: "Politics & Government",
+      storyBeat: "Politics & Government"
     }
   }, res);
   assert.equal(res.statusCode, 200);
