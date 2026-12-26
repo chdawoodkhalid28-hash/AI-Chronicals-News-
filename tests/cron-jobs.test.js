@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { CORE_TABLES, executeScheduledJob, persistNewsroomCandidates, probeCoreDatabase } from "../lib/cron-jobs.js";
 
 const readiness = () => ({
-  departments: Array.from({ length: 26 }, (_, index) => ({ name: "department-" + index })),
-  checks: { all26DepartmentsIncluded: true, noDuplicateDepartments: true }
+  coverageDesks: Array.from({ length: 10 }, (_, index) => ({ name: "desk-" + index })),
+  checks: { singleControllerActive: true, noDepartmentAgents: true, noDirectorFanout: true }
 });
 const storedArchive = async () => ({ ok: true, status: "stored", runId: "test-run", archivedCandidates: 2 });
 
@@ -28,7 +28,7 @@ test("newsroom job scans, routes and persists candidates without generating or p
   assert.equal(result.summary.archiveCount, 2);
   assert.equal(result.summary.candidatePreview.length, 2);
   assert.equal(result.summary.candidatePreview[0].status, "candidate_unverified");
-  assert.equal(result.summary.departmentCount, 26);
+  assert.equal(result.summary.coverageDeskCount, 10);
   assert.equal(result.summary.articleGeneration, "not_run");
   assert.equal(result.summary.publishing, "disabled_pending_admin_approval");
 });

@@ -1,12 +1,12 @@
-# AI Chronicals News — Implementation & Data-Save Status
+# AI Chronicals News — Historical Implementation Snapshot (Superseded)
 
-Updated: 2026-11-11
+Historical snapshot: 2026-11-11\nSuperseded by the Buland single-controller architecture on 2026-12-26.
 Repository: https://github.com/chdawoodkhalid28-hash/AI-Chronicals-News-
 Working branch: `ai-newsroom-foundation`
 Branch head: `6c98a117017b3d2a3752e6dbb7df678c457497b8`
 Production branch: `main` exists at `1d9cd9a28b0c0725aeb1b67e8e47cfd1e91155f0`; it is not synchronized with the current preview branch implementation.
 
-## Current implementation
+## Previous implementation (retired)\n\nThe 26-director / 130-specialist workflow described below is historical and is no longer the active operating model. The current system uses one Buland controller and ten coverage categories.\n\n## Previous implementation
 
 - 26 department-specific training tracks and 130 specialist role assignments.
 - One separate Department Head review invocation per department task.

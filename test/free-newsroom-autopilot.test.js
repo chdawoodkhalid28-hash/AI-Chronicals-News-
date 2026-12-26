@@ -1,39 +1,35 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDepartmentTrainingPlan, getFreeNewsroomPolicy, runFreeNewsroomAutopilot } from "../lib/free-newsroom-autopilot.js";
+import { getFreeNewsroomPolicy, runFreeNewsroomAutopilot } from "../lib/free-newsroom-autopilot.js";
 import curriculum from "../training/free-newsroom-curriculum.json" with { type: "json" };
 
-test("newsroom-only curriculum contains exactly 26 unique directors", () => {
-  assert.equal(curriculum.directors.length, 26);
-  assert.equal(new Set(curriculum.directors).size, 26);
+test("newsroom curriculum uses Buland and exactly ten coverage desks", () => {
+  assert.equal(curriculum.executionPolicy.singleController, "Buland");
+  assert.equal(curriculum.coverageDesks.length, 10);
+  assert.equal(curriculum.directors, undefined);
 });
 
-test("free-first policy blocks paid AI, auto-publishing and video generation", () => {
+test("free-first policy disables department agents, director fan-out and publication", () => {
   const policy = getFreeNewsroomPolicy();
+  assert.equal(policy.singleController, "Buland");
+  assert.equal(policy.coverageDeskCount, 10);
+  assert.equal(policy.departmentAgentsEnabled, false);
+  assert.equal(policy.directorFanoutEnabled, false);
   assert.equal(policy.externalModelCallsEnabled, false);
   assert.equal(policy.paidApisEnabled, false);
   assert.equal(policy.publishingEnabled, false);
   assert.equal(policy.videoGenerationEnabled, false);
   assert.equal(policy.adminApprovalRequired, true);
+  assert.equal(policy.maxDepartmentsPerRun, 1);
 });
 
-test("every director receives the same auditable training curriculum", () => {
-  for (const director of curriculum.directors) {
-    const plan = createDepartmentTrainingPlan(director);
-    assert.equal(plan.department, director);
-    assert.equal(plan.modules.length, curriculum.modules.length);
-    assert.equal(plan.publication, "DISABLED");
-    assert.equal(plan.outputState, "TRAINING_ONLY");
-  }
-});
-
-test("unknown departments are rejected", () => {
-  assert.throws(() => createDepartmentTrainingPlan("AI Workforce Enterprise"), /Unknown/);
-});
-
-test("autopilot produces a non-publishing report and never executes paid calls", () => {
+test("Buland readiness report contains no autonomous department workers", () => {
   const report = runFreeNewsroomAutopilot({ env: { OPENAI_API_KEY: "placeholder" } });
-  assert.equal(report.departments.length, 26);
+  assert.equal(report.controller, "Buland");
+  assert.equal(report.coverageDesks.length, 10);
+  assert.equal(report.checks.singleControllerActive, true);
+  assert.equal(report.checks.noDepartmentAgents, true);
+  assert.equal(report.checks.noDirectorFanout, true);
   assert.equal(report.checks.paidApiCallsExecuted, false);
   assert.equal(report.checks.externalModelCallsExecuted, false);
   assert.equal(report.checks.publishingEnabled, false);
