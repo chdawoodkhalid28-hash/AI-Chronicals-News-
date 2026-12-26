@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "project": "AI Chronicals News",
-  "scope": "Newsroom automation only; independent from AI Workforce Enterprise",
+  "scope": "One central Buland controller with ten coverage categories; no autonomous department agents or director fan-out.",
   "executionPolicy": {
     "defaultMode": "free-first",
     "paidApis": "blocked",
@@ -9,7 +9,10 @@
     "publishing": "disabled",
     "videoGeneration": "disabled",
     "adminApprovalRequired": true,
-    "maxDepartmentsPerRun": 26
+    "maxDepartmentsPerRun": 1,
+    "singleController": "Buland",
+    "departmentAgents": "disabled",
+    "directorFanout": "disabled"
   },
   "freeResources": [
     {
@@ -53,34 +56,6 @@
       "use": "Application security practices"
     }
   ],
-  "directors": [
-    "Newsroom / Editor-in-Chief",
-    "Assignment Desk",
-    "Pakistan",
-    "Provincial & Local",
-    "Politics",
-    "World",
-    "Crime & Public Safety",
-    "Courts & Legal Affairs",
-    "Business & Economy",
-    "Finance & Markets",
-    "Sports",
-    "Technology & AI",
-    "Science & Health",
-    "Climate & Environment",
-    "Education",
-    "Agriculture & Rural Affairs",
-    "Research",
-    "Open-Source Verification",
-    "Fact-Check",
-    "Urdu & English",
-    "Copy Editing",
-    "Photo & Visuals",
-    "Audience & Social Media",
-    "SEO & Distribution",
-    "Ethics & Standards",
-    "Security & Privacy"
-  ],
   "modules": [
     {
       "id": "verification",
@@ -112,5 +87,17 @@
       "exercise": "Check authentication boundaries, secret handling, input validation, logs, and personal-data minimization.",
       "pass": "No secret or private draft is exposed."
     }
+  ],
+  "coverageDesks": [
+    "Politics & Government",
+    "Courts & Judiciary",
+    "Crime & Public Safety",
+    "Business & Economy",
+    "Weather & Disasters",
+    "Health & Science",
+    "Education",
+    "Sports",
+    "Entertainment & Culture",
+    "World & Foreign Affairs"
   ]
 }

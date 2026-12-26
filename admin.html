@@ -209,6 +209,30 @@ a{color:#e5c77f}
 <p class="muted">Buland کی رپورٹ کے بعد ایڈمن دستی طور پر گرافکس تیار اور محفوظ کر سکتا ہے۔ کوئی تصویر یا ویڈیو خودکار طور پر شائع نہیں ہوگی۔</p>
 <p class="muted">پہلے Buland کی تحقیق مکمل کریں، پھر دستی طور پر مطلوبہ گرافک تیار کریں۔ استعمال شدہ تصویر، ماخذ اور حقوق کی حیثیت کی جانچ اشاعت سے پہلے لازم ہے۔</p>
 <p><a href="/graphics/department-templateflyers.html" target="_blank" rel="noopener">10 Department Master TemplateFlyers — تمام شعبہ جاتی ماسٹر گرافکس کھولیں</a></p><p><a href="/graphics/drafts/newsroom-layout-final-review.html" target="_blank" rel="noopener">Newsroom Layout — Final Review Draft کھولیں</a></p><p><a href="/graphics/drafts/departmental-templates-final-review.html" target="_blank" rel="noopener">Departmental Templates — Final Review Draft کھولیں</a></p><p><a href="/graphics/drafts/breaking-news-final-review.html" target="_blank" rel="noopener">Breaking News Graphics — Final Review Draft کھولیں</a></p><p><a href="/graphics/broadcast-vfx-template-suite.html" target="_blank" rel="noopener">Broadcast VFX Template Suite کھولیں</a></p><p class="muted">یہ تمام لنکس review/preview assets ہیں؛ اشاعت سے پہلے ایڈمن کی منظوری، story-specific verified copy اور image rights check لازم ہے۔</p><p class="muted">اس Draft میں newsroom dashboard، Breaking News، lower-third، social card، vertical story، data explainer اور editorial status slate شامل ہیں۔ متن براہ راست تبدیل اور Print / Save PDF کیا جا سکتا ہے۔</p>
+<div class="panel" id="bulandGraphicsGenerator">
+<h3>Buland — Master TemplateFlyer Generator</h3>
+<p class="muted">ایک master desk منتخب کریں، سرخی اور visual brief درج کریں۔ Buland کے مرکزی کنٹرول سے مقامی SVG گرافک تیار ہوگا اور نجی Media Library میں محفوظ ہوگا۔ حقوق کی حالت Pending Review رہے گی۔</p>
+<label for="graphicsDesk">Master Template</label>
+<select id="graphicsDesk">
+<option value="Politics & Government">Politics & Government</option>
+<option value="Courts & Judiciary">Courts & Judiciary</option>
+<option value="Crime & Public Safety">Crime & Public Safety</option>
+<option value="Business & Economy">Business & Economy</option>
+<option value="Weather & Disasters">Weather & Disasters</option>
+<option value="Health & Science">Health & Science</option>
+<option value="Education">Education</option>
+<option value="Sports">Sports</option>
+<option value="Entertainment & Culture">Entertainment & Culture</option>
+<option value="World & Foreign Affairs">World & Foreign Affairs</option>
+</select>
+<label for="graphicsHeadline">خبر کی سرخی</label>
+<input id="graphicsHeadline" maxlength="240" placeholder="صرف تصدیق شدہ خبر کی سرخی">
+<label for="graphicsPrompt">Visual brief</label>
+<textarea id="graphicsPrompt" rows="4" placeholder="گرافک میں کون سا verified موضوع، اہم نکتہ یا infographic دکھانا ہے؟"></textarea>
+<button id="generateBulandGraphic" type="button">Buland سے SVG گرافک تیار کریں</button>
+<div id="bulandGraphicsStatus" class="status" role="status">گرافک تیار کرنے کے لیے Admin OTP session درکار ہے۔</div>
+<div id="bulandGraphicsPreview"></div>
+</div>
 <div class="panel"><h3>نجی Graphics Library</h3><p class="muted">محفوظ شدہ گرافکس صرف Admin تصدیق کے بعد نجی Blob storage سے کھلیں گے۔ ہر نئی تصویر کے حقوق کی حیثیت پہلے Pending Review ہوگی۔</p><p><a href="/media-library.html" target="_blank" rel="noopener">Private Media Library — Images, Videos, Rights & Deletion کھولیں</a></p><button id="loadGraphicsLibrary" type="button">محفوظ گرافکس لوڈ کریں</button><div id="graphicsLibraryStatus" class="status" role="status">ابھی لائبریری لوڈ نہیں ہوئی۔</div><div id="graphicsLibrary" class="department-progress"></div></div>
 <a href="#researchPanel">تازہ Research Report دیکھیں</a>
 </section>
@@ -419,6 +443,30 @@ button.addEventListener("click",async()=>{
   }catch(error){progressBox.textContent="Buland run ناکام";statusBox.textContent="تحقیق مکمل نہ ہو سکی: "+error.message;}
   finally{button.disabled=false;}
 });
+document.getElementById("generateBulandGraphic").addEventListener("click",async()=>{
+  const button=document.getElementById("generateBulandGraphic");
+  const status=document.getElementById("bulandGraphicsStatus");
+  const preview=document.getElementById("bulandGraphicsPreview");
+  const desk=document.getElementById("graphicsDesk").value;
+  const headline=document.getElementById("graphicsHeadline").value.trim();
+  const prompt=document.getElementById("graphicsPrompt").value.trim();
+  if(!adminSessionActive){status.textContent="گرافک بنانے کے لیے پہلے Admin password اور email OTP verify کریں۔";return;}
+  if(!headline||prompt.length<20){status.textContent="سرخی اور کم از کم 20 حروف پر مشتمل visual brief درج کریں۔";return;}
+  button.disabled=true;preview.replaceChildren();status.textContent="Buland منتخب master template پر SVG گرافک تیار اور محفوظ کر رہا ہے…";
+  try{
+    const response=await fetch("/api/admin/graphics",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},credentials:"same-origin",cache:"no-store",
+      body:JSON.stringify({director:"Buland",assignedDesk:desk,storyBeat:desk,headline,prompt,summary:prompt,altText:headline,sources:[]})});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.detail||result.error||"Graphics generation failed");
+    const image=document.createElement("img");image.src="data:"+result.mimeType+";base64,"+result.imageData;image.alt=headline;
+    image.style.cssText="display:block;width:100%;max-width:760px;height:auto;border-radius:12px;margin:14px 0;border:1px solid #ccd8e5";
+    preview.appendChild(image);
+    const download=document.createElement("a");download.href=image.src;download.download="acn-"+desk.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".svg";download.textContent="SVG گرافک ڈاؤن لوڈ کریں";preview.appendChild(download);
+    status.textContent="گرافک تیار اور نجی اسٹوریج میں محفوظ ہے۔ Master: "+result.templateName+" | Rights: "+result.rightsStatus+" | Publication: DISABLED";
+  }catch(error){status.textContent="گرافک تیار نہیں ہو سکا: "+error.message;}
+  finally{button.disabled=false;}
+});
+
 document.getElementById("loadGraphicsLibrary").addEventListener("click",async()=>{
   const status=document.getElementById("graphicsLibraryStatus");
   const root=document.getElementById("graphicsLibrary");

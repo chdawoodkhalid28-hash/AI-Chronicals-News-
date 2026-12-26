@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "purpose": "Route every one of the 26 director workflows to one of the 10 approved department master TemplateFlyers. Cross-functional directors inherit the story's assigned beat; they do not create additional master templates.",
+  "purpose": "Route Buland's single newsroom workflow to one of the 10 approved master TemplateFlyers. Coverage desks are template categories, not autonomous agents or directors.",
   "masters": [
     "Politics & Government",
     "Courts & Judiciary",
@@ -47,114 +47,55 @@
   },
   "directors": [
     {
-      "director": "Newsroom / Editor-in-Chief",
-      "template": "Dynamic: select master from approved story beat; no fixed desk identity."
+      "director": "Buland",
+      "template": "Dynamic: select one of the ten approved master templates."
     },
     {
-      "director": "Assignment Desk",
-      "template": "Dynamic: route each assignment by its primary verified story beat."
-    },
-    {
-      "director": "Pakistan",
-      "template": "Dynamic: geographic overlay; use the relevant Pakistan story beat master."
-    },
-    {
-      "director": "Provincial & Local",
-      "template": "Dynamic: provincial/local overlay; use the relevant story beat master."
-    },
-    {
-      "director": "Politics",
+      "director": "Politics & Government",
       "template": "Politics & Government"
     },
     {
-      "director": "World",
-      "template": "World & Foreign Affairs"
+      "director": "Courts & Judiciary",
+      "template": "Courts & Judiciary"
     },
     {
       "director": "Crime & Public Safety",
       "template": "Crime & Public Safety"
     },
     {
-      "director": "Courts & Legal Affairs",
-      "template": "Courts & Judiciary"
-    },
-    {
       "director": "Business & Economy",
       "template": "Business & Economy"
     },
     {
-      "director": "Finance & Markets",
-      "template": "Business & Economy"
-    },
-    {
-      "director": "Sports",
-      "template": "Sports"
-    },
-    {
-      "director": "Technology & AI",
-      "template": "Health & Science"
-    },
-    {
-      "director": "Science & Health",
-      "template": "Health & Science"
-    },
-    {
-      "director": "Climate & Environment",
+      "director": "Weather & Disasters",
       "template": "Weather & Disasters"
+    },
+    {
+      "director": "Health & Science",
+      "template": "Health & Science"
     },
     {
       "director": "Education",
       "template": "Education"
     },
     {
-      "director": "Agriculture & Rural Affairs",
-      "template": "Business & Economy (default); Weather & Disasters for weather/disaster-led coverage."
+      "director": "Sports",
+      "template": "Sports"
     },
     {
-      "director": "Research",
-      "template": "Dynamic: follow the assigned desk's master."
+      "director": "Entertainment & Culture",
+      "template": "Entertainment & Culture"
     },
     {
-      "director": "Open-Source Verification",
-      "template": "Dynamic: follow the assigned desk's master."
-    },
-    {
-      "director": "Fact-Check",
-      "template": "Dynamic: follow the assigned desk's master."
-    },
-    {
-      "director": "Urdu & English",
-      "template": "Dynamic: follow the assigned desk's master; language treatment only."
-    },
-    {
-      "director": "Copy Editing",
-      "template": "Dynamic: follow the assigned desk's master; copy treatment only."
-    },
-    {
-      "director": "Photo & Visuals",
-      "template": "Dynamic: follow the assigned desk's master; visual production only."
-    },
-    {
-      "director": "Audience & Social Media",
-      "template": "Dynamic: follow the assigned desk's master; adapt approved crops/formats."
-    },
-    {
-      "director": "SEO & Distribution",
-      "template": "Dynamic: follow the assigned desk's master; metadata/distribution only."
-    },
-    {
-      "director": "Ethics & Standards",
-      "template": "Dynamic: follow the assigned desk's master; standards overlay only."
-    },
-    {
-      "director": "Security & Privacy",
-      "template": "Dynamic: follow the assigned desk's master; privacy/safety overlay only."
+      "director": "World & Foreign Affairs",
+      "template": "World & Foreign Affairs"
     }
   ],
   "safeguards": [
-    "Do not fabricate a department assignment when the story beat is unclear; hold for Assignment Desk.",
-    "All 26 director workflows reuse exactly one of the 10 masters per story package.",
+    "Buland is the only active AI newsroom controller; coverage categories are routing labels, not autonomous agents.",
+    "Every graphic must use one of the ten approved master TemplateFlyers.",
+    "Do not fabricate a department assignment when the story beat is unclear; hold for Admin review.",
     "Keep source credits, timestamps, verification labels and image-rights notes visible.",
-    "All outputs remain unpublished and pending admin approval."
+    "All outputs remain unpublished; image rights status starts at pending_review."
   ]
 }
