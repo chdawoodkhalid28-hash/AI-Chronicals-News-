@@ -201,8 +201,9 @@ test("local SVG TemplateFlyer output passes the real media upload validator and 
       prompt: "Create a polished editorial graphic for a verified politics update",
       headline: "Verified politics update",
       altText: "Editorial politics update graphic",
-      director: "Politics",
-      storyBeat: "politics"
+      director: "Buland",
+      assignedDesk: "Politics & Government",
+      storyBeat: "Politics & Government"
     }
   }, res);
   assert.equal(res.statusCode, 200);
