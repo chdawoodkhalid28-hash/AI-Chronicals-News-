@@ -53,23 +53,14 @@ test("Admin Graphics workspace links directly to the ten master flyers", () => {
   assert.match(admin, /href="\/graphics\/department-templateflyers\.html"/);
 });
 
-test("Admin requires an explicit verified desk for dynamic directors and forwards it to routing", () => {
-  assert.match(admin, /const requiresAssignment=inheritedTemplateDepartments\.has\(key\)/);
-  assert.match(admin, /if\(requiresAssignment&&!assignedDesk\)/);
-  assert.match(admin, /assignedDesk,storyBeat/);
-  const generationHandler = admin.match(/graphicButton\.addEventListener\("click",async\(\)=>\{([\s\S]*?)\n\s*\}\);/);
-  assert.ok(generationHandler, "graphics generation click handler must exist");
-  const graphicsRequests = generationHandler[1].match(/fetch\("\/api\/admin\/graphics"/g) || [];
-  assert.equal(graphicsRequests.length, 1, "Each Generate Graphics click must make exactly one image-generation request");
+test("Admin uses one Buland controller and keeps graphics tools available", () => {
+  assert.match(admin, /fetch\("\/api\/admin\/buland"/);
+  assert.doesNotMatch(admin, /callDepartmentTeam\(/);
+  assert.doesNotMatch(admin, /const departments=\[/);
+  assert.match(admin, /href="\/graphics\/department-templateflyers\.html"/);
+  assert.match(admin, /href="\/graphics\/broadcast-vfx-template-suite\.html"/);
   assert.match(admin, /loadGraphicsLibrary/);
-  assert.match(admin, /fetch\("\/api\/admin\/graphics",\{headers/);
-  assert.match(admin, /director:directorName,assignedDesk,storyBeat/);
-  const optionBlock = admin.match(/const graphicsAssignmentOptions = \[([^\]]+)\]/);
-  assert.ok(optionBlock, "Admin assignment options must be present");
-  const options = [...optionBlock[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
-  assert.equal(new Set(options).size, options.length);
-  assert.ok(options.length >= 10);
-  for (const option of options) assert.ok(authoritativeDirectors.includes(option), "assignment option is not in the authoritative roster: " + option);
+  assert.match(admin, /fetch\("\/api\/admin\/graphics"/);
 });
 
 test("the old incorrect downstream count is absent", () => {

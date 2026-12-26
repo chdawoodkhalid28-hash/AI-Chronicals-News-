@@ -3,57 +3,70 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const english = await readFile(new URL("../en/index.html", import.meta.url), "utf8");
+const admin = await readFile(new URL("../admin.html", import.meta.url), "utf8");
 
-test("front desk lists all 26 configured director roles exactly once", () => {
-  const expected = [
-    "Director Newsroom / Editor-in-Chief","Director Assignment Desk","Director Pakistan","Director Provincial & Local",
-    "Director Politics","Director World","Director Crime & Public Safety","Director Courts & Legal Affairs",
-    "Director Business & Economy","Director Finance & Markets","Director Sports","Director Technology & AI",
-    "Director Science & Health","Director Climate & Environment","Director Education","Director Agriculture & Rural Affairs",
-    "Director Research","Director Open-Source Verification","Director Fact-Check","Director Urdu & English",
-    "Director Copy Editing","Director Photo & Visuals","Director Audience & Social Media","Director SEO & Distribution",
-    "Director Ethics & Standards","Director Security & Privacy"
-  ];
-  const cards = [...html.matchAll(/<article class="director-card"[^>]*>[\s\S]*?<h3>([\s\S]*?)<\/h3>/g)]
-    .map(match => match[1].replace(/&amp;/g, "&").trim());
-  assert.equal(cards.length, 26, "front desk must contain exactly 26 director cards");
-  assert.deepEqual(cards, expected);
+test("public front desks identify Buland as the single newsroom controller", () => {
+  assert.match(html, /BULAND · واحد AI نیوز روم کنٹرولر/);
+  assert.match(english, /BULAND · CENTRAL NEWSROOM CONTROLLER/);
+  assert.doesNotMatch(html, /<article class="director-card"/);
+  assert.doesNotMatch(english, /<article class="director-card"/);
+  assert.doesNotMatch(html, /<section id="directors"/);
+  assert.doesNotMatch(english, /<section id="directors"/);
 });
 
-test("front desk exposes the 4 + 12 + 10 newsroom organization", () => {
-  for (const marker of ["4 DIRECTORS", "12 DIRECTORS", "10 DIRECTORS", "01–04 · 4 UNITS", "05–16 · 12 UNITS", "17–26 · 10 UNITS"]) {
-    assert.ok(html.includes(marker), "missing organization group: " + marker);
+test("both front desks retain exactly ten useful coverage categories", () => {
+  assert.equal((html.match(/class="desk-card"/g) || []).length, 10);
+  assert.equal((english.match(/class="desk-card"/g) || []).length, 10);
+  for (const marker of ["Politics & Government","Courts & Judiciary","Crime & Public Safety","Business & Economy","Weather & Disasters","Health & Science","Education","Sports","Entertainment & Culture","World & Foreign Affairs"]) {
+    assert.ok(english.includes(marker), "missing coverage desk: " + marker);
   }
-  assert.equal((html.match(/class="desk-card"/g) || []).length, 10, "must show 10 core editorial desks");
 });
 
-test("front desk includes all six editorial workflow gates and admin control", () => {
-  for (const marker of ["Search & Research", "Storyline", "Fact-check", "Graphics & Visuals", "Presentation & SEO", "Admin Approval", "PASS ≠ PUBLISH", "PUBLISHING DISABLED"]) {
+test("editorial workflow preserves evidence review and human publication gate", () => {
+  for (const marker of ["Search & Research","Storyline","Fact-check","Graphics & Visuals","Presentation & SEO","Admin Approval","PASS ≠ PUBLISH","PUBLISHING DISABLED"]) {
     assert.ok(html.includes(marker), "missing workflow/safety marker: " + marker);
+    assert.ok(english.includes(marker) || marker === "PUBLISHING DISABLED", "missing English workflow marker: " + marker);
   }
+  assert.match(html, /NO AUTO-PUBLISH/);
+  assert.match(english, /NO AUTO-PUBLISH/);
 });
 
-test("director search, admin route and graphics libraries are wired", () => {
-  for (const marker of ['id="directorSearch"', 'id="directorCount"', 'href="/admin.html"', 'href="/admin-news.html"', '05 · News Management', 'href="/graphics/department-templateflyers.html"', 'href="/graphics/ready-made-flyer-library.html"']) {
-    assert.ok(html.includes(marker), "missing front desk control/link: " + marker);
+test("public navigation connects Admin, News Management and graphics libraries", () => {
+  for (const marker of ['href="/admin.html"','href="/admin-news.html"','href="/graphics/department-templateflyers.html"','href="/graphics/ready-made-flyer-library.html"']) {
+    assert.ok(html.includes(marker), "missing Urdu front desk link: " + marker);
   }
+  assert.ok(english.includes('href="/admin.html"'));
+  assert.ok(admin.includes('id="assignmentPanel"'));
+  assert.ok(admin.includes('id="graphicsPanel"'));
+  assert.ok(admin.includes('id="queuePanel"'));
 });
 
-test("all in-page navigation targets resolve to unique IDs", () => {
-  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
-  assert.equal(new Set(ids).size, ids.length, "duplicate HTML id found");
-  const targets = [...html.matchAll(/href="#([^"]+)"/g)].map(match => match[1]);
-  for (const target of targets) assert.ok(ids.includes(target), "broken navigation target: " + target);
+test("Admin executes one Buland request and no department fan-out", () => {
+  assert.match(admin, /fetch\("\/api\/admin\/buland"/);
+  assert.doesNotMatch(admin, /callDepartmentTeam\(/);
+  assert.doesNotMatch(admin, /const departments=\[/);
+  assert.doesNotMatch(admin, /teamRosterPanel/);
+  assert.match(admin, /credentials:"same-origin"/);
 });
 
-test("front desk uses the live verified-published feed and never labels archived stories as current", () => {
+test("public pages use the verified published feed and never auto-publish", () => {
   assert.ok(html.includes('id="latest-published"'));
   assert.ok(html.includes('id="publishedNews"'));
   assert.ok(html.includes('fetch("/api/health?news=published"'));
+  assert.ok(english.includes('fetch(" /api/health?news=published"') === false);
+  assert.ok(english.includes('fetch("/api/health?news=published"'));
   assert.ok(html.includes("VERIFIED · PUBLISHED"));
-  assert.ok(html.includes("اس وقت کوئی نئی شائع شدہ خبر موجود نہیں۔"));
-  assert.ok(!html.includes("LIVE FEED NOT CONNECTED"));
-  assert.ok(!html.includes("2 VERIFIED STORIES · PUBLISHED"));
+  assert.ok(english.includes("VERIFIED · PUBLISHED"));
   assert.ok(!html.includes("Website articles publish automatically"));
-  assert.ok(html.includes("All public articles require final human Admin approval"));
+  assert.ok(!english.includes("Website articles publish automatically"));
+});
+
+test("all public in-page navigation targets resolve to unique IDs", () => {
+  for (const page of [html, english]) {
+    const ids = [...page.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(new Set(ids).size, ids.length, "duplicate HTML id found");
+    const targets = [...page.matchAll(/href="#([^"]+)"/g)].map(match => match[1]);
+    for (const target of targets) assert.ok(ids.includes(target), "broken navigation target: " + target);
+  }
 });
