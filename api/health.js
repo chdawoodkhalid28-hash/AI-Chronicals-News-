@@ -31,7 +31,7 @@ export default async function handler(req, res) {
       const query = new URLSearchParams({
         select: "id,headline,summary,body,language,category,assigned_desk,created_at,updated_at",
         publication_status: "eq.published",
-        editorial_status: "eq.verified",
+        editorial_status: "eq.approved_not_published",
         order: "created_at.desc",
         limit: "50"
       });
