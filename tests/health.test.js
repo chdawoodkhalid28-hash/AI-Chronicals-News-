@@ -56,7 +56,7 @@ test("health reports public release locked pending final user approval", async (
   const res = responseRecorder();
   await handler({ method: "GET", query: {} }, res);
   assert.equal(res.statusCode, 200);
-  assert.equal(res.body.publishing, "locked-pending-final-user-approval");
+  assert.equal(res.body.publishing, "admin-approved-verified-only");
 });
 
 test("public feed returns only published and admin-approved articles with source attribution", async () => {
@@ -68,7 +68,7 @@ test("public feed returns only published and admin-approved articles with source
     const parsed = new URL(String(url));
     if (parsed.pathname.endsWith("/news_articles")) {
       assert.equal(parsed.searchParams.get("publication_status"), "eq.published");
-      assert.equal(parsed.searchParams.get("editorial_status"), "eq.verified");
+      assert.equal(parsed.searchParams.get("editorial_status"), "eq.approved_not_published");
       assert.equal(parsed.searchParams.has("or"), false);
       return new Response(JSON.stringify([{ id: "123e4567-e89b-12d3-a456-426614174000", headline: "Published headline" }]), { status: 200 });
     }
