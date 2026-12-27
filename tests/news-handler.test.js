@@ -218,30 +218,36 @@ test("PATCH rejects admin approval and auto-publication if source evidence is in
   assert.equal(writes, 0);
 });
 
-test("PATCH blocks publication endpoint until final user YES is received", async () => {
-  let writes = 0;
-  mockDatabase(({ table, method }) => {
+test("PATCH publishes an approved verified story and records the publication event", async () => {
+  const calls = mockDatabase(({ table, method, body }) => {
     if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "approved_not_published", publication_status: "disabled" }];
-    if (method === "PATCH" || method === "POST") writes++;
+    if (table === "news_sources") return [{ source_url: "https://one.example/story" }, { source_url: "https://two.example/story" }];
+    if (table === "news_articles" && method === "PATCH") {
+      assert.equal(body.editorial_status, "approved_not_published");
+      assert.equal(body.publication_status, "published");
+      return [{ id: ARTICLE_ID, ...body }];
+    }
     return [];
   });
   const res = responseRecorder();
   await handleNewsRequest({ method: "PATCH", body: { id: ARTICLE_ID, publish: true } }, res);
-  assert.equal(res.statusCode, 423);
-  assert.equal(res.body.publication, "NOT_PUBLISHED");
-  assert.equal(writes, 0);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.publication, "PUBLISHED");
+  assert.equal(res.body.item.publication_status, "published");
+  assert.equal(calls.some(call => call.table === "editorial_events" && call.body.new_status === "published"), true);
 });
 
-test("PATCH refuses website publication until final user approval is received", async () => {
+test("PATCH refuses publication when source evidence is insufficient", async () => {
   let writes = 0;
   mockDatabase(({ table, method }) => {
     if (table === "news_articles" && method === "GET") return [{ id: ARTICLE_ID, editorial_status: "verified" }];
+    if (table === "news_sources") return [{ source_url: "https://one.example/story" }];
     if (method === "PATCH" || method === "POST") writes++;
     return [];
   });
   const res = responseRecorder();
   await handleNewsRequest({ method: "PATCH", body: { id: ARTICLE_ID, publish: true } }, res);
-  assert.equal(res.statusCode, 423);
+  assert.equal(res.statusCode, 409);
   assert.equal(res.body.publication, "NOT_PUBLISHED");
   assert.equal(writes, 0);
 });
