@@ -63,6 +63,8 @@ a{color:#e5c77f}
 <main>
 <section class="panel">
 <h2>ایڈمن تصدیق</h2><label for="adminPassword">Admin Password</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="اپنا Admin password درج کریں">
+<label for="otpCode">Email OTP Code</label><input id="otpCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="ای میل پر موصول ہونے والا 6 ہندسوں کا کوڈ">
+<div class="actions"><button id="requestOtp" type="button">ای میل OTP بھیجیں</button></div>
 <div class="actions"><button id="connect">محفوظ Database سے رابطہ کریں</button><button id="refresh" disabled>فہرست Refresh کریں</button></div>
 <div id="connectionStatus" class="status" role="status">Password صرف اس صفحے کی موجودہ نشست میں استعمال ہوگا؛ براؤزر میں محفوظ نہیں کیا جائے گا۔</div>
 </section>
@@ -138,19 +140,31 @@ function render(items){
     catch(e){alert(e.message);b.disabled=false;}
    });actions.appendChild(b);
   }
+  if(["verified","approved_not_published"].includes(item.editorial_status)&&item.publication_status!=="published"){
+   const publish=node("button","ویب سائٹ پر شائع کریں");publish.type="button";
+   publish.addEventListener("click",async()=>{
+    if(!confirm("یہ تصدیق شدہ خبر عوامی ویب سائٹ پر شائع ہوگی۔ کیا آپ جاری رکھنا چاہتے ہیں؟"))return;
+    publish.disabled=true;
+    try{const result=await api("PATCH",{id:item.id,publish:true});if(result.publication!=="PUBLISHED")throw new Error("Server did not confirm publication");await load();}
+    catch(error){alert(error.message);publish.disabled=false;}
+   });
+   actions.appendChild(publish);
+  }
   card.appendChild(actions);root.appendChild(card);
  }
 }
-async function load(){const data=await api("GET");window.__acnArticles=data.items||[];fillArticleOptions(data.items||[]);render(data.items||[]);$("connectionStatus").textContent="Database connected. "+(data.items||[]).length+" records loaded. Verification is complete only after source checks. Public release remains locked until the user gives final explicit YES.";}
+async function load(){const data=await api("GET");window.__acnArticles=data.items||[];fillArticleOptions(data.items||[]);render(data.items||[]);$("connectionStatus").textContent="Database connected. "+(data.items||[]).length+" records loaded. Verification is complete only after source checks. Public release requires verified source evidence and authenticated Admin action.";}
 function resetForm(){editingId="";$("headline").value="";$("summary").value="";$("body").value="";$("sources").value="";$("official").checked=false;$("save").textContent="Draft کو PostgreSQL میں محفوظ کریں";$("cancelEdit").hidden=true;}
 $("cancelEdit").addEventListener("click",resetForm);
 async function establishAdminSession(){
  const supplied=$("adminPassword").value.trim();
+ const otp=$("otpCode").value.trim();
  const response=await fetch("/api/admin/access",{
   method:supplied?"POST":"GET",
   credentials:"same-origin",
   cache:"no-store",
-  headers:supplied?{"Authorization":"Bearer "+supplied,"Accept":"application/json"}:{"Accept":"application/json"}
+  headers:supplied?{"Authorization":"Bearer "+supplied,"Content-Type":"application/json","Accept":"application/json"}:{"Accept":"application/json"},
+  ...(supplied?{body:JSON.stringify({otp})}:{})
  });
  const data=await response.json().catch(()=>({}));
  if(!response.ok||!data.ok)throw new Error(data.error||"Admin session expired. Enter the Admin password again.");
@@ -158,6 +172,18 @@ async function establishAdminSession(){
  $("adminPassword").value="";
  return true;
 }
+$("requestOtp").addEventListener("click",async()=>{
+ const supplied=$("adminPassword").value.trim();
+ if(!supplied){$("connectionStatus").textContent="پہلے Admin password درج کریں۔";return;}
+ const button=$("requestOtp");button.disabled=true;
+ try{
+  const response=await fetch("/api/admin/otp",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Authorization":"Bearer "+supplied,"Accept":"application/json"}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.error||"Email OTP request failed");
+  $("connectionStatus").textContent="OTP ای میل پر بھیج دیا گیا ہے ("+(data.destination||"admin mailbox")+"). کوڈ درج کرکے Connect کریں۔";
+ }catch(error){$("connectionStatus").textContent=error.message;}
+ finally{button.disabled=false;}
+});
 $("connect").addEventListener("click",async()=>{
  try{
   await establishAdminSession();
