@@ -241,7 +241,7 @@ export default async function handler(req, res) {
     status: "online",
     mode: "foundation",
     capabilities,
-    publishing: "locked-pending-final-user-approval",
+    publishing: "admin-approved-verified-only",
     checkedAt: new Date().toISOString()
   });
 }
